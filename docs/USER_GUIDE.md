@@ -37,9 +37,11 @@ It doesn't ask for Administrator rights. Afterwards you can delete the extracted
 | Scroll on it, or drag with the right button | Turn it around; it faces you again after a few seconds |
 | Right-click, or right-click the tray icon | Open the menu |
 
-The menu has **Hide Than**, **PC stats**, **Settings**, **Crash log**, **Do not disturb** and **Quit**.
+The menu has **Hide Than**, **PC stats**, **Settings**, **Crash log**, **Stay in place**, **Do not disturb** and **Quit**.
 
 When the PC is fine, Than looks at you, wags its tail and blinks. Every 18 to 40 seconds it does one of its 42 tricks, takes a stroll, or hunts a chicken, a rabbit or a crab.
+
+Tick **Stay in place** to keep it where it stands. It then only does tricks on the spot: no strolls, hunts or skateboarding. You can still drag it elsewhere.
 
 In full-screen apps Than fades and clicks pass through it. It then only speaks up about overheating or a low battery.
 

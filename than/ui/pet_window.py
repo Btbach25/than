@@ -256,7 +256,7 @@ class PetWindow(QWidget):
     def set_config(self, config: Config) -> None:
         """Apply size, look and walking. Doesn't move Than to `pos_x`."""
         self._config = config.sanitized()
-        if self._state is State.STROLL and not self._config.walk:
+        if not self._config.walk and self._moves() and self._state in (State.STROLL, State.ONCE):
             self._end_stroll()
         self._frame = min(self._frame, self._info().frames - 1)
         self.reclamp()

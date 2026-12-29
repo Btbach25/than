@@ -691,6 +691,28 @@ def test_mute_from_tray_survives_open_dialog(shown, tmp_path):
     assert load_config(tmp_path / "config.json") == shown.config
 
 
+def test_stay_in_place_from_the_menu(shown, monkeypatch, tmp_path):
+    feed(shown)
+    shown.pet.play_once("skateboard")
+    shown.tray.stay_changed.emit(True)
+    assert shown.pet.state is State.BASE
+    where = shown.pet._feet.x()
+    for chance in (0.0, 0.3, 0.9) * 20:
+        play_idle(shown, monkeypatch, chance)
+        for _ in range(50):
+            shown.pet.tick(100)
+    assert shown.pet._feet.x() == where
+    assert shown.tray._stay_action.isChecked()
+    assert load_config(tmp_path / "config.json").walk is False
+
+
+def test_stay_in_place_survives_open_dialog(shown):
+    shown.open_settings()
+    shown.tray.stay_changed.emit(True)
+    save_dialog(shown)
+    assert shown.config.walk is False
+
+
 def test_only_one_dialog_and_it_can_reopen(shown):
     shown.open_settings()
     first = shown._dialog

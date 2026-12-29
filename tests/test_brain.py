@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from than.core import brain as brain_module
-from than.core.brain import BRIEF_MOODS, BRIEF_S, IDLE_WEIGHTS, Brain, Latch
+from than.core.brain import BRIEF_MOODS, BRIEF_S, IDLE_WEIGHTS, MOVING_TRICKS, Brain, Latch
 from than.core.config import Config
 from than.core.lines import APP_CRASH_LINES, LINES
 from than.core.types import CrashInfo, Decision, Mood, Snapshot
@@ -589,6 +589,11 @@ def test_small_gestures_are_more_frequent_than_big_props() -> None:
     small = ("lookaround", "stretch", "scratch", "swinglegs")
     big = ("read", "typing", "marshmallow", "coffee", "gardening")
     assert min(counts[name] for name in small) > 2 * max(counts[name] for name in big)
+
+
+def test_only_tricks_on_the_spot_when_staying_in_place() -> None:
+    brain = Brain(Config(walk=False), random.Random(0))
+    assert {brain.next_idle() for _ in range(5000)} == set(IDLE_WEIGHTS) - MOVING_TRICKS
 
 
 def test_idle_sequence_is_reproducible() -> None:

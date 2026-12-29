@@ -73,6 +73,7 @@ IDLE_WEIGHTS: dict[str, int] = {
     "skateboard": 3,
     "sandcastle": 3,
 }
+MOVING_TRICKS = frozenset({"skateboard"})  # these carry Than across the screen
 
 
 class Latch:
@@ -215,7 +216,8 @@ class Brain:
 
     def next_idle(self) -> str:
         """The name of an idle animation, never the same one twice in a row."""
-        names = [name for name in IDLE_WEIGHTS if name != self._last_idle]
+        skip = {self._last_idle} if self._config.walk else {self._last_idle, *MOVING_TRICKS}
+        names = [name for name in IDLE_WEIGHTS if name not in skip]
         weights = [IDLE_WEIGHTS[name] for name in names]
         self._last_idle = self._rng.choices(names, weights)[0]
         return self._last_idle

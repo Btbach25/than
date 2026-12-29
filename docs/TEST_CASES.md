@@ -52,6 +52,7 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | HU-02 | No hunt | Walking off, in a game, busy, or no room | Than stays where it is | `test_hunt_refused` |
 | HU-03 | Interrupted | Click, game, new mood, walking off, hide | The hunt stops at once | `test_hunt_can_be_interrupted` |
 | HU-04 | Art for every critter | Load chicken, rabbit and crab at each level | All scenes exist and move | `test_every_hunt_scene_exists_and_moves` |
+| HU-05 | Stay in place | Tick it in the menu | Only tricks on the spot, Than never moves | `test_stay_in_place_from_the_menu` |
 
 ## Mouse
 

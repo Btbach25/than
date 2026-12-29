@@ -107,6 +107,9 @@ class SettingsDialog(QDialog):
         values["look"] = self._looks.checkedId()
         return replace(self._original, **values).sanitized()
 
+    def show_walk(self, walk: bool) -> None:
+        self._switches["walk"].setChecked(walk)
+
     def accept(self) -> None:
         for box in self._numbers.values():
             box.interpretText()  # a number just typed, with the cursor still in the box

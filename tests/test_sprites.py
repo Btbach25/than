@@ -4,7 +4,7 @@ import shutil
 
 import pytest
 
-from than.core.brain import IDLE_WEIGHTS
+from than.core.brain import IDLE_WEIGHTS, MOVING_TRICKS
 from than.core.types import Mood
 from than.ui.pet_window import PREY
 from than.ui.sprites import SPRITE_DIR, SpriteBook, SpriteError
@@ -106,6 +106,11 @@ def test_every_hunt_scene_exists_and_moves(prey):
         for scene in ("sneak", "chase", "catch", "miss"):
             info = book.info(f"{scene}_{prey}", stage)
             assert max(info.speed_at(frame) for frame in range(info.frames)) > 0
+
+
+def test_moving_tricks_are_marked():
+    book = SpriteBook()
+    assert {name for name in IDLE_WEIGHTS if book.info(name, 1).speed} == MOVING_TRICKS
 
 
 def test_default_pose_faces_the_user():

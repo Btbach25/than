@@ -14,7 +14,7 @@ A voxel dragon that lives on your taskbar and keeps an eye on your PC. When the 
 - **Keeps a crash log:** every PC or app crash is saved with the temperature, RAM and battery just before it.
 - **Links with Claude Code (optional):** it forges iron while Claude works, holds up a sign when Claude is done or needs you, and shows your weekly limit in the stats panel.
 - **Knows when to be quiet:** in full-screen apps it fades and lets clicks through, and only speaks up about overheating or a dying battery.
-- **Entertains itself:** 42 idle tricks, from juggling to skateboarding, plus strolls and hunting trips.
+- **Entertains itself:** 42 idle tricks, from juggling to skateboarding, plus strolls and hunting trips. Tick **Stay in place** in its menu to keep it on one spot.
 - **Grows up:** 10 hours together unlock its teenage form and 50 hours the adult one. You can go back to an earlier look in Settings.
 
 ![Some of its idle tricks](docs/images/idle.gif)
@@ -37,7 +37,7 @@ Run `install.bat` from a newer version to update, and `uninstall.bat` to remove 
 | Double-click | Open the stats |
 | Hold and drag | Carry it somewhere else |
 | Scroll on it, or drag with the right button | Turn it around |
-| Right-click | Open the menu: mute, settings, hide, quit |
+| Right-click | Open the menu: stay in place, mute, settings, hide, quit |
 
 ## Link with Claude Code
 

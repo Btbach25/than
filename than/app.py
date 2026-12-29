@@ -93,6 +93,7 @@ class ThanApp(QObject):
         self.panel = StatsPanel(self.config)
         self.tray = Tray(book, self)
         self.tray.set_muted(self.config.muted)
+        self.tray.set_stay(not self.config.walk)
 
         self._thread = QThread()
         self.worker = MonitorWorker(folder, self.config.sample_s, self.config.keep_days, last_error)
@@ -127,6 +128,7 @@ class ThanApp(QObject):
         self.tray.open_panel.connect(self.open_panel)
         self.tray.open_settings.connect(self.open_settings)
         self.tray.open_incidents.connect(self.open_incidents)
+        self.tray.stay_changed.connect(self.set_stay)
         self.tray.mute_changed.connect(self.set_muted)
         self.tray.quit_requested.connect(QApplication.quit)
 
@@ -366,6 +368,11 @@ class ThanApp(QObject):
             config = replace(config, claude=self._toggle_claude(config.claude))
         self.apply_config(replace(config, pos_x=self.config.pos_x, muted=self.config.muted))
 
+    def set_stay(self, stay: bool) -> None:
+        self.apply_config(replace(self.config, walk=not stay))
+        if self._dialog:
+            self._dialog.show_walk(not stay)  # or Save would bring the old choice back
+
     def set_muted(self, muted: bool) -> None:
         self.apply_config(replace(self.config, muted=muted))
 
@@ -379,6 +386,7 @@ class ThanApp(QObject):
         self.pet.set_config(config)
         self.panel.set_config(config)
         self.tray.set_muted(config.muted)
+        self.tray.set_stay(not config.walk)
         self._configure_worker.emit(config.sample_s, config.keep_days)
         self._save()
 
