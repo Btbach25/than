@@ -68,6 +68,8 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | MO-08 | Click a transparent area | Click beside the body | Than doesn't react | `test_transparent_pixels_ignore_clicks` |
 | MO-09 | Turn with the wheel | Scroll over Than | It turns, then faces front again after a while | `test_wheel_turns_than_and_it_faces_front_again` |
 | MO-10 | Turn by dragging | Drag sideways with the right button | It turns and the menu stays closed | `test_right_drag_turns_instead_of_opening_the_menu` |
+| MO-11 | An act while Than is turned | Turn Than, then let it do a trick | It turns to the right angle for the act, then back to where you left it | `test_an_act_plays_at_its_own_angle_then_the_pose_returns` |
+| MO-12 | Turn during an act | Scroll while it juggles | It goes back to the right angle within about a second | `test_turning_during_an_act_goes_back_soon` |
 
 ## Moods
 

@@ -668,6 +668,39 @@ def test_wheel_turns_than_and_it_faces_front_again(pet):
     assert pet._turn == 0
 
 
+def test_an_act_plays_at_its_own_angle_then_the_pose_returns(pet):
+    wheel(pet, 4)
+    pose = pet._turn
+    pet.play_once("juggling", min_ms=2000)
+    for _ in range(50):
+        pet.tick(16)
+    assert pet._turn == 0
+    tick_until(pet, State.BASE, ms=16)
+    for _ in range(80):
+        pet.tick(16)
+    assert pet._turn == pytest.approx(pose)
+    for _ in range(600):
+        pet.tick(16)
+    assert pet._turn == 0
+
+
+def test_turning_during_an_act_goes_back_soon(pet):
+    pet.play_once("juggling", min_ms=8000)
+    wheel(pet, 3)
+    assert pet._turn
+    for _ in range(100):
+        pet.tick(16)
+    assert pet.anim == "juggling" and pet._turn == 0
+
+
+def test_moods_are_shown_at_their_own_angle(pet):
+    wheel(pet, 9)
+    pet.set_base("charging")
+    for _ in range(60):
+        pet.tick(16)
+    assert pet._turn == 0
+
+
 def test_right_drag_turns_instead_of_opening_the_menu(pet, qtbot):
     start = body(pet)
     with qtbot.assertNotEmitted(pet.menu_requested):

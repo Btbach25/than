@@ -34,7 +34,7 @@ It doesn't ask for Administrator rights. Afterwards you can delete the extracted
 | Click | Pet Than |
 | Double-click | Open the stats |
 | Hold and drag | Carry it; it drops back onto the taskbar |
-| Scroll on it, or drag with the right button | Turn it around; it faces you again after a few seconds |
+| Scroll on it, or drag with the right button | Turn it around; tricks still play at their proper angle, and it faces you again after a few seconds |
 | Right-click, or right-click the tray icon | Open the menu |
 
 The menu has **Hide Than**, **PC stats**, **Settings**, **Crash log**, **Stay in place**, **Do not disturb** and **Quit**.
@@ -99,6 +99,7 @@ Tick **Link with Claude Code** in Settings and open a new Claude Code session.
 
 - Than forges iron while Claude works, and holds up a sign when Claude is done or needs you. Answers quicker than 20 seconds aren't announced.
 - The stats panel shows your weekly and 5-hour limits. The numbers come from Claude Code's status line, so they only update while you use it in a terminal, on a Pro plan or higher.
+- Until the first numbers arrive, the panel says **Waiting for Claude Code**. Run `claude` in a terminal and send one message to fill it in. The Claude desktop app and claude.ai don't provide these numbers to Than.
 - If you already have your own status line, Than leaves it alone and can't show limits.
 - Than never asks for or reads your Claude login. Your `settings.json` is backed up before the first change.
 

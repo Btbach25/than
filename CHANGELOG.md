@@ -10,6 +10,6 @@ The first public version.
 - Optional Claude Code link: working, done, waiting and weekly usage.
 - 42 idle tricks, strolls, and hunts for chickens, rabbits and crabs.
 - "Stay in place" keeps Than on one spot, with tricks that don't move it.
-- Turns in 3D with the mouse wheel or a right-button drag.
+- Turns in 3D with the mouse wheel or a right-button drag. Acts still play at their proper angle.
 - Grows up after 10 and 50 hours together. Earlier looks can be picked again in Settings.
 - Double-click installer and uninstaller for Windows 10 and 11.

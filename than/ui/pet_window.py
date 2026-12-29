@@ -45,6 +45,7 @@ MAX_TICK_MS = 200.0  # after a hiccup, carry on instead of jumping ahead
 EARLY_MS = 3.0  # a tick this close to the next frame counts as on time
 SPIN_PER_NOTCH = math.radians(20)  # per wheel notch
 SPIN_PER_PIXEL = 1 / 60  # radians, while dragging sideways with the right button
+SPIN_REST_MS = 700.0  # when turned during an act, go back to the right angle this soon
 SPIN_HOLD_MS = 6000.0  # after the user turns Than, keep the angle this long before easing back
 SPIN_HALF_LIFE_MS = 70.0  # the remaining angle halves every this many ms
 PREY = ("chicken", "rabbit", "crab")
@@ -121,7 +122,9 @@ class PetWindow(QWidget):
         self._quiet = False
         self._press_at: QPoint | None = None  # global position where the left button went down
         self._turn = 0.0  # extra angle on top of the animation's own, in radians
-        self._turn_hold_ms = 0.0
+        self._pose = 0.0  # the turn the user left Than in, restored after each act
+        self._pose_ms = 0.0  # how much longer to keep it
+        self._spin_rest_ms = 0.0
         self._spin_at: QPoint | None = None  # last right-button position while it's held
         self._spun = False  # whether this right-button press has become a turn
         self._picture_key: tuple[object, ...] = ()
@@ -281,22 +284,37 @@ class PetWindow(QWidget):
         self._unwind(ms)
         self._advance_frame(ms)
 
+    def _goal(self) -> float:
+        """Where the turn should settle: the user's angle while idle, the art's own angle for any act."""
+        return self._pose if self._anim == "idle" else 0.0
+
     def _unwind(self, ms: float) -> None:
-        """Ease back to the animation's own angle after the user turned Than or the action changed."""
-        if not self._turn or self._spin_at is not None:
+        """Ease towards the goal. The pose the user chose survives acts, and is dropped after a while idle."""
+        if self._spin_at is not None:
             return
-        if self._turn_hold_ms > 0:
-            self._turn_hold_ms -= ms
+        off = math.remainder(self._turn - self._goal(), math.tau)
+        if not off:
+            if self._anim == "idle" and self._pose:
+                self._pose_ms -= ms
+                if self._pose_ms <= 0:
+                    self._pose = 0.0
+                    self._timer.setInterval(self._interval())
             return
-        self._turn *= 0.5 ** (ms / SPIN_HALF_LIFE_MS)
-        if abs(self._turn) < 0.03:
-            self._turn = 0.0
+        if self._spin_rest_ms > 0:
+            self._spin_rest_ms -= ms
+            return
+        off *= 0.5 ** (ms / SPIN_HALF_LIFE_MS)
+        self._turn = self._goal() + (off if abs(off) >= 0.03 else 0.0)
+        if self._turn == self._goal():
             self._timer.setInterval(self._interval())
         self.update()
 
     def _spin(self, angle: float) -> None:
         self._turn = math.remainder(self._turn + angle, math.tau)
-        self._turn_hold_ms = SPIN_HOLD_MS
+        if self._anim == "idle":
+            self._pose, self._pose_ms = self._turn, SPIN_HOLD_MS
+        else:
+            self._spin_rest_ms = SPIN_REST_MS
         self._timer.setInterval(self._interval())
         self.update()
 
@@ -338,6 +356,7 @@ class PetWindow(QWidget):
         self._state, self._anim = state, anim
         self._frame, self._frame_ms = 0, 0.0
         self._turn_from(facing)
+        self._spin_rest_ms = 0.0
         self._timer.setInterval(self._interval())
         self._place()
         self.update()
@@ -345,7 +364,7 @@ class PetWindow(QWidget):
     def _interval(self) -> int:
         if self._state is State.STROLL or self._moves():
             return SMOOTH_TICK_MS
-        if self._state is State.FALL or self._turn:
+        if self._state is State.FALL or self._turn != self._goal():
             return SMOOTH_TICK_MS
         return round(1000 / self._info().fps)
 
