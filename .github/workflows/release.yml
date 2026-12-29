@@ -1,0 +1,35 @@
+name: Release
+
+# Pushing a tag such as v1.0.0 tests the code, packs it, and publishes than.zip on the Releases page.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check that the tag matches the version
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          [ "v$version" = "$TAG" ] || { echo "Tag $TAG does not match version $version"; exit 1; }
+      - run: pip install -e .[dev]
+      - run: pytest
+      - run: git archive --format=zip --prefix=than/ -o than.zip HEAD
+      - name: Write the release notes
+        run: python tools/release_notes.py "${TAG#v}" > notes.md
+      - run: gh release create "$TAG" than.zip --title "Than $TAG" --notes-file notes.md
