@@ -966,7 +966,7 @@ def test_weekly_usage_reaches_the_panel_and_warns(linked):
     assert linked.panel.claude_week.isVisible()
     assert linked.panel.claude_week.value.text() == "82%"
     assert linked.panel.claude_week.state.text() == "3 days left"
-    assert linked.panel.claude_five_hour.value.text() == "No data yet"
+    assert linked.panel.claude_five_hour.value.text() == "Waiting for Claude Code"
     assert linked.pet._bubble.isVisible()
 
 

@@ -33,7 +33,8 @@ PROC_VALUE_WIDTH = 64
 CLOSE_SIZE = 28
 GPU_BUSY = 70  # Config has no threshold of its own for GPU load
 UNREADABLE = "Not available"
-NO_USAGE = "No data yet"
+NO_USAGE = "Waiting for Claude Code"
+USAGE_HELP = "Appears after Claude answers in Claude Code in a terminal, on a Pro plan or higher."
 CLAUDE_WARN, CLAUDE_BAD = 80, 95  # percent of the limit
 GPU_RESTING = "Paused on battery"
 
@@ -201,7 +202,7 @@ class StatsPanel(QWidget):
         now = time.time() if now is None else now
         _show_usage(self.claude_week, usage.week if usage else None, now)
         _show_usage(self.claude_five_hour, usage.five_hour if usage else None, now)
-        tip = f"Updated {time.strftime('%H:%M on %d %b', time.localtime(usage.ts))}" if usage else ""
+        tip = f"Updated {time.strftime('%H:%M on %d %b', time.localtime(usage.ts))}" if usage else USAGE_HELP
         self.claude_week.setToolTip(tip)
         self.claude_five_hour.setToolTip(tip)
         self._show_claude_rows()
