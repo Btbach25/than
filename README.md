@@ -1,0 +1,74 @@
+# Than
+
+A voxel dragon that lives on your taskbar and keeps an eye on your PC. When the graphics card overheats it breathes fire, when RAM fills up it looks stuffed, and when the battery runs low it goes flat.
+
+**[Download for Windows (than.zip)](../../releases/latest/download/than.zip)** or read the [user guide](docs/USER_GUIDE.md).
+
+![Than reacting to the PC](docs/images/states.gif)
+
+## What it does
+
+- **Watches your PC:** graphics card, RAM, battery, disk, network and CPU load. When something happens it changes its act, says a line, then goes back to normal.
+- **Shows the numbers:** double-click it for a stats panel with the 5 apps using the most RAM or CPU.
+- **Remembers sudden shutdowns:** after a crash it's dizzy and tells you when the PC cut out.
+- **Keeps a crash log:** every PC or app crash is saved with the temperature, RAM and battery just before it.
+- **Links with Claude Code (optional):** it forges iron while Claude works, holds up a sign when Claude is done or needs you, and shows your weekly limit in the stats panel.
+- **Knows when to be quiet:** in full-screen apps it fades and lets clicks through, and only speaks up about overheating or a dying battery.
+- **Entertains itself:** 42 idle tricks, from juggling to skateboarding, plus strolls and hunting trips.
+- **Grows up:** 10 hours together unlock its teenage form and 50 hours the adult one. You can go back to an earlier look in Settings.
+
+![Some of its idle tricks](docs/images/idle.gif)
+
+![Than hunting a rabbit](docs/images/hunt.gif)
+
+## Install
+
+You need Windows 10 or 11.
+
+1. Download [than.zip](../../releases/latest/download/than.zip) and extract the whole folder.
+2. Double-click `install.bat`. If Python 3.11 or newer is missing, it offers to install it.
+3. From then on, open Than from the Desktop or the Start Menu.
+
+Run `install.bat` from a newer version to update, and `uninstall.bat` to remove it. Windows may ask before running a file from the internet. Both files only call the scripts in the `scripts` folder, which you can open and read.
+
+| Do this | To get this |
+|---|---|
+| Click | Pet it |
+| Double-click | Open the stats |
+| Hold and drag | Carry it somewhere else |
+| Scroll on it, or drag with the right button | Turn it around |
+| Right-click | Open the menu: mute, settings, hide, quit |
+
+## Link with Claude Code
+
+![Than while Claude works, finishes, waits and runs out of usage](docs/images/claude.gif)
+
+In Settings, tick **Link with Claude Code**, then open a new Claude Code session. Than adds a few hooks and a status line to `~/.claude/settings.json` after making a backup. Untick it to remove them all.
+
+- You get news wherever Claude Code runs hooks on your PC. Ordinary chats on claude.ai have no hooks, so Than can't see them.
+- The weekly limit only updates while you use Claude Code in a terminal, on a Pro plan or higher. The **Claude usage** button opens the official usage page.
+- Than never asks for or reads your Claude login.
+
+This is an independent project, not made or endorsed by Anthropic.
+
+## Privacy
+
+Than sends nothing anywhere. Measurements stay in `%LOCALAPPDATA%\Than` and are deleted after 30 days; the crash log keeps the latest 200 entries. When linked with Claude Code, it stores only event types and usage percentages, never chat text. It doesn't log keys, take screenshots, read window titles, touch other processes or need Administrator rights.
+
+## Limits
+
+- No CPU temperature. Reading it takes a kernel driver, which some anti-cheat software blocks.
+- Graphics card temperature works on NVIDIA only, and pauses on battery so the card can sleep.
+- Than can tell when the PC cut out, not why.
+
+## Contributing
+
+Bug reports and ideas are welcome in Issues. Only the owner pushes to this repository; [Contributing](CONTRIBUTING.md) explains how to run the code, test it and suggest a change.
+
+[Architecture](docs/ARCHITECTURE.md) explains the layers and the mood rules. [Test cases](docs/TEST_CASES.md) lists what is tested automatically and what has to be tried by hand on Windows. [Changelog](CHANGELOG.md) lists what is new in each version.
+
+The art is drawn by code. Edit `tools/dragon.js`, then run `python tools/build_sprites.py` (needs Node.js) to rebuild all of it.
+
+## License
+
+Code under [MIT](LICENSE). Art and character under [CC BY 4.0](than/assets/LICENSE.md).

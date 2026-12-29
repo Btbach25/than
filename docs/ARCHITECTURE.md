@@ -1,0 +1,88 @@
+# Architecture
+
+```
+Sampler ──Snapshot──▶ Brain ──Decision──▶ PetWindow
+   │                    ▲                    │ click / drag
+   └──▶ Store           └── Config ──────────┴──▶ StatsPanel, SettingsDialog, Tray
+```
+
+| Layer | Job | May import |
+|---|---|---|
+| `than/core` | Data types, settings, mood rules, growth | Standard library only |
+| `than/monitor` | Reads the PC, writes SQLite, notices sudden shutdowns | `core`, psutil, pynvml, ctypes |
+| `than/claude` | Claude Code hooks, file mailbox, edits Claude's `settings.json` | `core`, `monitor.winapi`, standard library |
+| `than/ui` | Drawing and mouse | `core`, `monitor.incidents`, PySide6 |
+| `than/worker.py` | Background thread that runs `monitor` | `core`, `monitor`, PySide6 |
+| `than/diagnostics.py` | Catches unhandled errors and writes the log | PySide6 |
+| `than/app.py` | Wires the layers together | Everything |
+
+`core` doesn't know Qt exists, so it can be tested with a fake clock. `monitor` runs in its own thread, so a slow measurement never freezes the picture.
+
+## Mood rules
+
+Highest priority first, in the order `Mood` declares them, with three exceptions:
+
+- `GAMING` while a full-screen app is open: only `HOT` and `LOW_BATTERY` may interrupt. `CRASHED` waits until the game closes.
+- `MUTED` while the user asked for quiet: only `HOT` and `LOW_BATTERY` may interrupt, and other moods say nothing.
+- `COOLED` shows for 5 seconds right after `HOT` ends, and ranks above `WARM` during that time.
+
+**Brief news.** `RAM_FULL`, `DISK_FULL`, `NO_NETWORK`, `WARM`, `CHARGING` and `BUSY` show for 8 seconds, then Than goes back to normal even if the cause is still there. All but `CHARGING` and `BUSY` are shown again every `say_cooldown_s`. A charger that was already plugged in at startup isn't news.
+
+Idle tricks play while the mood is `IDLE` or `CHARGING`.
+
+To avoid flickering:
+
+- `HOT` starts at `gpu_temp >= gpu_hot` for `hot_hold_s` seconds and ends at `gpu_temp < gpu_hot - 5`.
+- `WARM` starts at `gpu_temp >= gpu_warm` for `warm_hold_s` seconds and ends at `gpu_temp < gpu_warm - 5`.
+- `RAM_FULL` starts at `ram_full` and ends below `ram_full - 5`. `DISK_FULL` starts below `disk_low` and ends from `disk_low + 2`.
+- `LOW_BATTERY` needs `battery_percent <= battery_low` without a charger. It ends when plugged in or above `battery_low + 2`.
+- `NO_NETWORK` needs `net_ok is False` for 10 seconds. `BUSY` needs CPU `>= cpu_busy` for 5 seconds and ends below `cpu_busy - 10`.
+- `CHARGING` means plugged in below 100%. `SLEEPING` means `idle_seconds >= idle_sleep_s`.
+- A gap of more than 60 seconds between samples (the PC just woke up) restarts every countdown.
+- A field that is `None` switches off the rules that use it.
+
+Than speaks only when the mood has just changed, and at most once per mood every `say_cooldown_s`.
+
+## Growing up
+
+`Growth` counts the time the user is at the PC while it isn't overheating, and saves it in `growth.json`. At 10 and 50 hours Than is ready for the next level. The level only goes up once the evolution can be seen: Than visible, idle, and nothing full-screen.
+
+The level and the look are separate. `Config.look` picks an unlocked form, or 0 for the newest. An evolution always plays from the real level, then Than returns to the picked look.
+
+## Animation
+
+- `tools/dragon.js` builds the dragon from voxels and draws each frame at its default angle, front-facing unless the action turns. The result is one PNG sheet per animation plus the raw voxels (`.vox`).
+- The app shows the PNG sheets. Only while Than is turned does `Turntable` draw the voxels with QPainter, using the same projection and light, which are stored in `manifest.json`.
+- When an action starts at another angle, the body turns into it instead of jumping.
+- `speed` in the manifest is in voxels per second. The window moves at exactly that speed, so planted feet don't slide.
+- A hunt is a queue of scenes: `sneak_*`, `chase_*`, then `catch_*` or `miss_*`.
+- Idle tricks repeat whole loops until at least 8 seconds have passed.
+
+## When things break
+
+- A broken sensor only turns its own field into `None`. Anything that slips through is written to `than.log` and the app carries on.
+- `session.json` holds a heartbeat. If the last run didn't end cleanly, `SessionGuard` tells a dead PC from a dead app.
+- Both kinds go into `incidents.jsonl` with the last sample and the highest temperature of the 10 minutes before. App crashes also get the traceback from `crash.log`. The latest 200 are kept.
+- If the data folder isn't writable, Than uses a temporary one.
+
+## The Claude Code link
+
+```
+Claude Code ──hooks, status line──▶ than.claude.hook ──JSON files──▶ ClaudeInbox ──▶ ClaudeTracker ──▶ PetWindow
+```
+
+When the user turns it on, `connect()` adds five background hooks (`UserPromptSubmit`, `Stop`, `StopFailure`, `SessionEnd`, `Notification`) and a status line to Claude Code's `settings.json`. The original is backed up first, and an odd or corrupt file is left alone. An existing status line stays, in which case Than has no usage numbers. `disconnect()` removes only the entries marked `than.claude.hook`.
+
+- The hook keeps only the event type, session id, time and usage percentages. Chat text is dropped inside the hook process.
+- Usage comes from the `rate_limits` field Claude Code hands to status lines, so it's only fresh while Claude Code runs in a terminal, on a Pro plan or higher.
+- Than doesn't use Claude logins, tokens or private APIs: the [terms](https://code.claude.com/docs/en/legal-and-compliance) don't allow that for third-party software.
+
+## Why there is no CPU temperature
+
+Windows only lets kernel drivers read that sensor. The most common driver today (PawnIO) makes FACEIT refuse to run and needs Administrator rights, so Than relies on GPU temperature through NVML and on CPU load.
+
+## What Than doesn't do
+
+It doesn't read other processes' memory or inject code, log keys, take screenshots, need Administrator rights or send data anywhere. The network check only looks at the state of local adapters. Idle time comes from `GetLastInputInfo`, which returns a single timestamp.
+
+At startup, if the last run didn't end cleanly, Than runs `wevtutil` to ask the Windows system log for an abnormal shutdown (event 41 or 6008). It reads no other events.

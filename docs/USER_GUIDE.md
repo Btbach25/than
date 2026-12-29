@@ -1,0 +1,128 @@
+# User guide
+
+- [Install, update, remove](#install-update-remove)
+- [Everyday use](#everyday-use)
+- [What Than's moods mean](#what-thans-moods-mean)
+- [Stats panel](#stats-panel)
+- [Settings](#settings)
+- [Growing up](#growing-up)
+- [Crash log](#crash-log)
+- [Claude Code](#claude-code)
+- [Where files are kept](#where-files-are-kept)
+- [Troubleshooting](#troubleshooting)
+
+## Install, update, remove
+
+**Install.** Download [than.zip](../../../releases/latest/download/than.zip), extract the whole folder, then double-click `install.bat`. It needs Windows 10 or 11 and an internet connection.
+
+The installer works in three steps and shows its progress:
+
+1. It creates a private Python environment in `%LOCALAPPDATA%\Programs\Than`. If Python 3.11 or newer is missing, it asks before installing it through winget.
+2. It downloads the libraries Than uses (Qt, psutil and NVIDIA's NVML bindings), about 100 MB the first time.
+3. It creates shortcuts on the Desktop and in the Start Menu, then opens Than.
+
+It doesn't ask for Administrator rights. Afterwards you can delete the extracted folder.
+
+**Update.** Quit Than, download the new zip, and run its `install.bat`. Settings, history and hours together are kept.
+
+**Remove.** Run `uninstall.bat` from the zip. It removes the program, the shortcuts, the startup entry and the Claude Code hooks. Your data stays in `%LOCALAPPDATA%\Than`; delete that folder too if you don't need it.
+
+## Everyday use
+
+| Do this | To get this |
+|---|---|
+| Click | Pet Than |
+| Double-click | Open the stats |
+| Hold and drag | Carry it; it drops back onto the taskbar |
+| Scroll on it, or drag with the right button | Turn it around; it faces you again after a few seconds |
+| Right-click, or right-click the tray icon | Open the menu |
+
+The menu has **Hide Than**, **PC stats**, **Settings**, **Crash log**, **Do not disturb** and **Quit**.
+
+When the PC is fine, Than looks at you, wags its tail and blinks. Every 18 to 40 seconds it does one of its 42 tricks, takes a stroll, or hunts a chicken, a rabbit or a crab.
+
+In full-screen apps Than fades and clicks pass through it. It then only speaks up about overheating or a low battery.
+
+## What Than's moods mean
+
+| Mood | When | How long |
+|---|---|---|
+| Too hot, breathing fire | Graphics card at 83 °C or more for 30 seconds | Until it cools down |
+| Low battery, lying flat | 15% or less without a charger | Until plugged in |
+| The PC cut out, dizzy | The PC shut down without warning last time | Until you pet it or open the stats |
+| RAM nearly full | 88% or more | 8 seconds, again after 10 minutes |
+| Disk nearly full | Less than 10% free | 8 seconds, again after 10 minutes |
+| Offline | No network for 10 seconds | 8 seconds, again after 10 minutes |
+| Getting warm | Graphics card at 72 °C or more for 10 seconds | 8 seconds, again after 10 minutes |
+| Charging | The charger was just plugged in | 8 seconds |
+| Working hard | CPU at 70% or more for 5 seconds | 8 seconds |
+| Asleep | No keyboard or mouse for 5 minutes | Until you're back |
+
+These are the defaults. The limits can be changed in Settings.
+
+## Stats panel
+
+Double-click Than to see GPU temperature and load, CPU load, RAM, battery, free disk space and network, plus the 5 heaviest apps by RAM or CPU. Click anywhere else to close it.
+
+GPU readings need an NVIDIA card. On battery they pause so the card can sleep.
+
+## Settings
+
+- **Warnings:** the limits in the table above.
+- **Behaviour:** when Than naps, how often it repeats a warning, how often it checks the PC, whether it walks and hunts, and whether it starts with Windows.
+- **Display:** Than's size and look.
+- **Claude:** the link with Claude Code.
+
+Nothing changes until you press **Save**.
+
+## Growing up
+
+Than grows with the hours you spend at the PC together. Hours when you're away or the graphics card is overheating don't count.
+
+| Level | Look | Hours together |
+|---|---|---|
+| 1 | Baby | 0 |
+| 2 | Teen | 10 |
+| 3 | Adult | 50 |
+
+Under **Settings, Look** you can go back to any form you've unlocked. **Newest** always follows the current level. The evolution itself always plays from Than's real level.
+
+## Crash log
+
+Every time the PC cuts out or Than crashes, an entry is saved with the time, the last temperature, the peak of the 10 minutes before, RAM and battery. Open it from the menu. Than can say when it happened, not why. A temperature near the limit is a hint about heat, and a normal one points elsewhere, for example to power or a driver.
+
+## Claude Code
+
+Tick **Link with Claude Code** in Settings and open a new Claude Code session.
+
+- Than forges iron while Claude works, and holds up a sign when Claude is done or needs you. Answers quicker than 20 seconds aren't announced.
+- The stats panel shows your weekly and 5-hour limits. The numbers come from Claude Code's status line, so they only update while you use it in a terminal, on a Pro plan or higher.
+- If you already have your own status line, Than leaves it alone and can't show limits.
+- Than never asks for or reads your Claude login. Your `settings.json` is backed up before the first change.
+
+## Where files are kept
+
+Everything is in `%LOCALAPPDATA%\Than`:
+
+| File | Content |
+|---|---|
+| `config.json` | Settings |
+| `growth.json` | Hours together and level |
+| `history.db` | Measurements of the last 30 days |
+| `incidents.jsonl` | The latest 200 crashes |
+| `session.json` | The heartbeat used to notice sudden shutdowns |
+| `than.log` | Errors, for bug reports |
+
+## Troubleshooting
+
+**Windows warns about `install.bat`.** It does that for files from the internet that aren't signed. The file only starts `scripts\install.ps1`, which you can open in Notepad and read first.
+
+**The install stops at step 2.** Check the internet connection and run `install.bat` again. A failed download is safe to repeat.
+
+**Than isn't on the screen.** Look for its icon in the tray, also behind the small arrow, and choose **Show Than**.
+
+**GPU temperature says "Not available".** Than reads NVIDIA cards only, and pauses on battery.
+
+**Why is there no CPU temperature?** Reading it takes a kernel driver that some anti-cheat software blocks.
+
+**Something else.** Open an issue as described in [Contributing](../CONTRIBUTING.md).
