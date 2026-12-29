@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "than-pet"
+version = "0.2.1"
+description = "Than: a tiny voxel dragon that lives on your taskbar and watches over your PC"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["PySide6-Essentials>=6.7", "psutil>=5.9", "nvidia-ml-py>=12.535"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-qt>=4.4", "pytest-cov>=5", "ruff>=0.6", "pillow>=10"]
+
+[project.gui-scripts]
+than = "than.app:main"
+
+[tool.setuptools.packages.find]
+include = ["than*"]
+
+[tool.setuptools.package-data]
+than = ["assets/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyside6"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "N"]
+ignore = ["N802"]
