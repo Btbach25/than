@@ -39,14 +39,14 @@ Run `install.bat` from a newer version to update, and `uninstall.bat` to remove 
 | Scroll on it, or drag with the right button | Turn it around |
 | Right-click | Open the menu: stay in place, mute, settings, hide, quit |
 
-## Link with Claude Code
+## Link with Claude
 
 ![Than while Claude works, finishes, waits and runs out of usage](docs/images/claude.gif)
 
-In Settings, tick **Link with Claude Code**, then open a new Claude Code session. Than adds a few hooks and a status line to `~/.claude/settings.json` after making a backup. Untick it to remove them all.
+Quit the Claude desktop app if you use it. In Settings, tick **Link with Claude**, then open a new Claude Code session or the app. Than adds a few hooks and a status line to `~/.claude/settings.json` after making a backup. Untick it to remove them all.
 
 - You get news wherever Claude Code runs hooks on your PC.
-- Chats in the Claude desktop app have no hooks. If the app is installed, linking also adds a `notify` tool to it: Claude calls it when a longer reply is done or needs you. Quit the app completely and reopen it, and allow the tool the first time it asks. Claude decides when to call it, so some replies go unannounced.
+- Chats in the Claude desktop app have no hooks. If the app is installed, linking also adds a `notify` tool to it: Claude calls it when a longer reply is done or needs you. Allow the tool the first time it asks. Claude decides when to call it, so some replies go unannounced.
 - Chats on claude.ai in a browser aren't covered.
 - The weekly limit only updates while you use Claude Code in a terminal, on a Pro plan or higher. The **Claude usage** button opens the official usage page.
 - Than never asks for or reads your Claude login.

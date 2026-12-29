@@ -123,3 +123,13 @@ def test_no_claude_app(settings, monkeypatch):
     monkeypatch.setattr(c, "_hook_works", lambda: True)
     assert c.desktop_configs() == []
     assert c.connect(settings) is c.Outcome.OK
+
+
+def test_the_app_alone_can_be_linked(config, tmp_path):
+    """Many people have the Claude app but not Claude Code."""
+    settings = tmp_path / "missing" / "settings.json"
+    assert c.connect(settings) is c.Outcome.OK
+    assert c.is_connected(settings) and not c.needs_repair(settings)
+    assert not settings.exists()
+    assert c.disconnect(settings) is c.Outcome.OK
+    assert not c.is_connected(settings)

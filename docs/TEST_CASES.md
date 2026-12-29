@@ -238,6 +238,7 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | CL-34 | Odd or foreign app config | Bad JSON, or another server called `than` | Not a byte changes | `test_odd_or_foreign_app_config_is_left_alone` |
 | CL-35 | Linked before this version | Than reopens | The server is added | `test_an_older_link_gets_the_server` |
 | CL-36 | Real use with the Claude app | See the list to try by hand | Than announces chat replies | Manual |
+| CL-37 | Only the Claude app | No Claude Code on the PC | Linking still works | `test_the_app_alone_can_be_linked` |
 
 ## Performance
 

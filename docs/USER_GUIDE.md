@@ -95,10 +95,10 @@ Every time the PC cuts out or Than crashes, an entry is saved with the time, the
 
 ## Claude Code
 
-Tick **Link with Claude Code** in Settings and open a new Claude Code session.
+Tick **Link with Claude** in Settings and open a new Claude Code session.
 
 - Than forges iron while Claude works, and holds up a sign when Claude is done or needs you. Answers quicker than 20 seconds aren't announced.
-- **Chats in the Claude desktop app** have no hooks, so linking also adds a small tool called `notify` to the app's `claude_desktop_config.json`. Quit the app completely (also from the system tray), reopen it, and allow the tool when it first asks. Claude chooses when to call it. If it often forgets, add this to your personal preferences in the app: *When a longer task is done or you need my answer, call Than's notify tool.*
+- **Chats in the Claude desktop app** have no hooks, so linking also adds a small tool called `notify` to the app's `claude_desktop_config.json`. Quit the app completely before linking (also from the system tray), because a running app can overwrite its config. Then open it again and allow the tool when it first asks. Claude chooses when to call it. If it often forgets, add this to your personal preferences in the app: *When a longer task is done or you need my answer, call Than's notify tool.*
 - The stats panel shows your weekly and 5-hour limits. The numbers come from Claude Code's status line, so they only update while you use it in a terminal, on a Pro plan or higher.
 - Until the first numbers arrive, the panel says **Waiting for Claude Code**. Run `claude` in a terminal and send one message to fill it in. The Claude desktop app and claude.ai don't provide these numbers to Than.
 - If you already have your own status line, Than leaves it alone and can't show limits.

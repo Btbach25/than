@@ -54,21 +54,24 @@ def desktop_configs() -> list[Path]:
 def connect(path: Path | None = None) -> Outcome:
     """Write the hooks, status line and MCP server. Calling again never doubles them, only updates."""
     path = path or settings_path()
-    if not path.parent.is_dir():
+    has_code, apps = path.parent.is_dir(), desktop_configs()
+    if not has_code and not apps:
         return Outcome.NO_CLAUDE
     # The test run can take seconds. Do it before reading the file, or we could overwrite someone's edit.
     if not _hook_works():
         return Outcome.HOOK_BROKEN
-    outcome = _edit(path, _add_ours)
-    if outcome is not Outcome.OK:
+    if has_code and (outcome := _edit(path, _add_ours)) is not Outcome.OK:
         return outcome
+    results = {config: _edit(config, _add_server) for config in apps}
+    for config, result in results.items():
+        if result is not Outcome.OK:
+            log.warning("Could not add Than to %s: %s", config, result.name)
+    if not has_code:
+        return Outcome.OK if Outcome.OK in results.values() else next(iter(results.values()))
     # The app is a bonus: if its config can't be changed, the Claude Code link still stands.
-    for config in desktop_configs():
-        if (failed := _edit(config, _add_server)) is not Outcome.OK:
-            log.warning("Could not add Than to %s: %s", config, failed.name)
     if not _is_ours((_load(path) or {}).get("statusLine")):
         return Outcome.OK_WITHOUT_USAGE
-    return outcome
+    return Outcome.OK
 
 
 def disconnect(path: Path | None = None) -> Outcome:
@@ -83,21 +86,25 @@ def disconnect(path: Path | None = None) -> Outcome:
 
 
 def is_connected(path: Path | None = None) -> bool:
-    """Whether settings.json has any entry from Than."""
+    """Whether Claude Code or the Claude app has any entry from Than."""
     settings = _load(path or settings_path())
-    return bool(settings) and _remove_ours(settings)
+    if settings and _remove_ours(settings):
+        return True
+    return any(_remove_server(_load(config) or {}) for config in desktop_configs())
 
 
 def needs_repair(path: Path | None = None) -> bool:
     """Linked, but the command is out of date, for example after Than was installed elsewhere."""
-    settings = _load(path or settings_path())
-    if not settings:
+    path = path or settings_path()
+    if not is_connected(path):
         return False
-    if not _remove_ours(deepcopy(settings)):
-        return False
-    wanted = deepcopy(settings)
-    _add_ours(wanted)
-    return wanted != settings or any(map(_server_outdated, desktop_configs()))
+    settings = _load(path)
+    if settings and _remove_ours(deepcopy(settings)):
+        wanted = deepcopy(settings)
+        _add_ours(wanted)
+        if wanted != settings:
+            return True
+    return any(map(_server_outdated, desktop_configs()))
 
 
 def _server_outdated(config: Path) -> bool:

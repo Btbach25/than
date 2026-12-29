@@ -50,7 +50,7 @@ CLAUDE_USAGE_URL = "https://claude.ai/settings/usage"
 CLAUDE_REPEAT_SAY_S = 5.0  # several sessions ending together get one line
 GROWN_UP_LINE = "Look, I grew up! You can pick my older looks in Settings."
 CLAUDE_PROBLEMS = {
-    Outcome.NO_CLAUDE: "Claude Code was not found on this PC. Install it, open it once, then try again.",
+    Outcome.NO_CLAUDE: "Claude was not found. Install Claude Code or the Claude app and open it once.",
     Outcome.BAD_SETTINGS: "Claude Code's settings.json could not be read, so Than left it alone.",
     Outcome.HOOK_BROKEN: "The hook command did not run. Reinstall Than, then try again.",
     Outcome.WRITE_FAILED: "Claude's settings could not be saved.",

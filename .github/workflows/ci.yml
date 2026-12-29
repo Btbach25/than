@@ -48,6 +48,13 @@ jobs:
           if (-not (Test-Path "$app\Scripts\than.exe") -or -not (Test-Path $link)) { exit 1 }
           & "$app\Scripts\python.exe" -P -m than.claude.hook check
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          # The Claude app keeps this server running, and an update must still go through.
+          $info = New-Object Diagnostics.ProcessStartInfo "$app\Scripts\python.exe", '-P -m than.claude.mcp'
+          $info.RedirectStandardInput = $true
+          $info.UseShellExecute = $false
+          $server = [Diagnostics.Process]::Start($info)
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/install.ps1 -NoLaunch
+          if ($LASTEXITCODE -ne 0 -or -not $server.HasExited) { exit 1 }
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall.ps1
           if ($LASTEXITCODE -ne 0 -or (Test-Path $app) -or (Test-Path $link)) { exit 1 }
           exit 0

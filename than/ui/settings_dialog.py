@@ -55,7 +55,8 @@ SWITCHES = (
 LOOKS = ("Newest", "Baby", "Teen", "Adult")  # index = Config.look
 CLAUDE_HELP = (
     "Than tells you when Claude finishes or needs you, and shows your weekly limit. "
-    "This adds a few lines to the settings of Claude Code and the Claude app. Untick to remove them."
+    "This adds a few lines to the settings of Claude Code and the Claude app. "
+    "Quit the Claude app before you save. Untick to remove them."
 )
 
 
@@ -220,7 +221,7 @@ class SettingsDialog(QDialog):
 
     def _claude_group(self) -> QGroupBox:
         group = QGroupBox("Claude")
-        box = QCheckBox("Link with Claude Code")
+        box = QCheckBox("Link with Claude")
         self._switches["claude"] = box
         help_text = plain_label(CLAUDE_HELP, size=12)
         help_text.setWordWrap(True)

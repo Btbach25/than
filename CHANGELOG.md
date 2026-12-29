@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Linking with Claude also covers chats in the Claude desktop app, through a `notify` tool.
+- Linking with Claude also covers chats in the Claude desktop app, through a `notify` tool. Claude Code is no longer required.
 
 ## 0.3.0
 
