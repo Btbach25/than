@@ -49,6 +49,7 @@ Keep movement believable: thrown things follow `toss`, tails follow `whip`, walk
 ## Releasing (owner only)
 
 1. Update `version` in `pyproject.toml` and `than/__init__.py`, and add a section to `CHANGELOG.md`.
-2. Commit, then `git tag v1.2.3` and `git push origin main v1.2.3`.
+2. Commit and push to `main`.
+3. On GitHub, open **Actions**, **Release**, then press **Run workflow**.
 
-The release workflow runs the tests and publishes `than.zip`. The download link in the README always points to the latest one.
+It runs the tests, tags the version and publishes `than.zip`. The download link in the README always points to the latest one.
