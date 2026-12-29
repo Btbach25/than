@@ -1,0 +1,449 @@
+"""Entry point: wires the monitor thread, the brain and the UI together."""
+
+from __future__ import annotations
+
+import logging
+import os
+import random
+import sys
+import tempfile
+import time
+from dataclasses import replace
+from pathlib import Path
+
+from PySide6.QtCore import QLockFile, QObject, QPoint, Qt, QThread, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+
+from than import diagnostics
+from than.claude.connect import Outcome, connect, disconnect, is_connected, needs_repair
+from than.claude.inbox import ClaudeInbox
+from than.core.brain import Brain
+from than.core.claude import ClaudeTracker, Notice
+from than.core.config import Config, data_dir, load_config, save_config
+from than.core.growth import Growth
+from than.core.lines import mood_text
+from than.core.types import CrashInfo, Decision, Mood, Snapshot
+from than.monitor.autostart import is_autostart, set_autostart
+from than.monitor.incidents import IncidentLog
+from than.ui.incidents_dialog import IncidentsDialog
+from than.ui.panel import StatsPanel
+from than.ui.pet_window import PetWindow
+from than.ui.settings_dialog import SettingsDialog
+from than.ui.sprites import SpriteBook
+from than.ui.tray import Tray
+from than.worker import MonitorWorker
+
+log = logging.getLogger(__name__)
+
+IDLE_GAP_MS = (18_000, 40_000)  # from the start of one trick to the start of the next
+IDLE_MIN_MS = 8_000  # every trick runs at least this long
+STROLL_CHANCE = 0.2
+HUNT_CHANCE = 0.2
+CALM_MOODS = {Mood.IDLE, Mood.CHARGING, Mood.BUSY, Mood.SLEEPING}  # these give way to Claude's news
+PLAYFUL_MOODS = {Mood.IDLE, Mood.CHARGING}  # plugged in all day should still mean playtime
+PROCESS_REFRESH_MS = 3_000
+GROWTH_SAVE_S = 300.0  # at most this much time together is lost in a power cut
+STOP_TIMEOUT_MS = 3_000
+CLAUDE_POLL_MS = 1_000
+CLAUDE_USAGE_URL = "https://claude.ai/settings/usage"
+CLAUDE_REPEAT_SAY_S = 5.0  # several sessions ending together get one line
+GROWN_UP_LINE = "Look, I grew up! You can pick my older looks in Settings."
+CLAUDE_PROBLEMS = {
+    Outcome.NO_CLAUDE: "Claude Code was not found on this PC. Install it, open it once, then try again.",
+    Outcome.BAD_SETTINGS: "Claude Code's settings.json could not be read, so Than left it alone.",
+    Outcome.HOOK_BROKEN: "The hook command did not run. Reinstall Than, then try again.",
+    Outcome.WRITE_FAILED: "Claude Code's settings.json could not be saved.",
+    Outcome.OK_WITHOUT_USAGE: "Linked. You have your own status line, so Than can't show usage limits.",
+}
+
+
+class ThanApp(QObject):
+    """Owns the parts of the app and passes signals between them."""
+
+    _configure_worker = Signal(int, int)
+    _fetch_processes = Signal(str)
+    _stop_worker = Signal()
+
+    def __init__(self, folder: Path, rng: random.Random | None = None, last_error: str | None = None) -> None:
+        super().__init__()
+        self._folder = folder
+        self._config_path = folder / "config.json"
+        self.config = load_config(self._config_path)
+        self._growth_path = folder / "growth.json"
+        self.growth = Growth.load(self._growth_path)
+        self._growth_saved = self.growth.seconds
+        self._rng = rng or random.Random()
+        self._mood = Mood.IDLE
+        self._mood_label = mood_text(Mood.IDLE)
+        self._calm: str | None = Mood.IDLE.value  # base animation while the PC has nothing to report
+        self._snap: Snapshot | None = None
+        self._crash: CrashInfo | None = None
+        self._crash_note: str | None = None  # when the PC cut out; stays on the panel until it closes
+        self._dialog: SettingsDialog | None = None
+        self._incidents: QDialog | None = None
+        self._stopped = False
+
+        self.brain = Brain(self.config, self._rng)
+        self.claude = ClaudeTracker(self._rng)
+        self._inbox = ClaudeInbox(folder)
+        self._claude_said_at = float("-inf")
+        book = SpriteBook()
+        self.pet = PetWindow(book, self.config, self.growth.level)
+        self.panel = StatsPanel(self.config)
+        self.tray = Tray(book, self)
+        self.tray.set_muted(self.config.muted)
+
+        self._thread = QThread()
+        self.worker = MonitorWorker(folder, self.config.sample_s, self.config.keep_days, last_error)
+        self.worker.moveToThread(self._thread)
+
+        self._idle_timer = QTimer(self, singleShot=True)
+        self._process_timer = QTimer(self, interval=PROCESS_REFRESH_MS)
+        self._claude_timer = QTimer(self, interval=CLAUDE_POLL_MS)
+        self._connect()
+
+    def _connect(self) -> None:
+        self._thread.started.connect(self.worker.start)
+        self.worker.sampled.connect(self.on_snapshot)
+        self.worker.crashed.connect(self.on_crash)
+        self.worker.processes.connect(self.panel.update_processes)
+        # Direct: stop() blocks the UI thread, so a queued signal would never arrive.
+        self.worker.finished.connect(self._thread.quit, Qt.ConnectionType.DirectConnection)
+        self._configure_worker.connect(self.worker.configure)
+        self._fetch_processes.connect(self.worker.fetch_processes)
+        self._stop_worker.connect(self.worker.stop)
+
+        self.pet.petted.connect(self._on_petted)
+        self.pet.clicked.connect(self.open_panel)
+        self.pet.moved.connect(self._remember_position)
+        self.pet.menu_requested.connect(self._show_menu)
+        self.panel.settings_requested.connect(self.open_settings)
+        self.panel.incidents_requested.connect(self.open_incidents)
+        self.panel.claude_page_requested.connect(self._open_claude_page)
+        self.panel.sort_changed.connect(self._fetch_processes)
+
+        self.tray.toggle_visible.connect(self.toggle_pet)
+        self.tray.open_panel.connect(self.open_panel)
+        self.tray.open_settings.connect(self.open_settings)
+        self.tray.open_incidents.connect(self.open_incidents)
+        self.tray.mute_changed.connect(self.set_muted)
+        self.tray.quit_requested.connect(QApplication.quit)
+
+        self._idle_timer.timeout.connect(self._play_idle)
+        self._process_timer.timeout.connect(self._refresh_processes)
+        self._claude_timer.timeout.connect(self.poll_claude)
+
+    def start(self) -> None:
+        self.tray.show()
+        self.pet.show()
+        self.pet.play_once("hello")
+        self._thread.start()
+        self._schedule_idle()
+        self._inbox.take(time.time())  # ignore anything that happened before Than opened
+        if self.config.claude:
+            if needs_repair():
+                connect()
+            self._claude_timer.start()
+
+    def stop(self) -> bool:
+        """Stop the background thread and mark a clean exit. False if the monitor is still stuck."""
+        if self._stopped:
+            return not self._thread.isRunning()
+        self._stopped = True
+        self._save_growth()
+        self._claude_timer.stop()
+        self._idle_timer.stop()
+        self._process_timer.stop()
+        self.tray.hide()
+        if not self._thread.isRunning():
+            return True
+        self.worker.leave_cleanly()
+        self._stop_worker.emit()
+        stopped = self._thread.wait(STOP_TIMEOUT_MS)
+        if not stopped:
+            log.warning("The monitor thread did not stop in time")
+        return stopped
+
+    def prepare_for_shutdown(self) -> None:
+        """Windows is asking before shutdown. It may still be cancelled, so mark it but stop nothing."""
+        self._save()
+        self._save_growth()
+        self.worker.mark_clean()
+
+    # --- data from the background thread ---
+
+    def on_snapshot(self, snap: Snapshot) -> None:
+        self._snap = snap
+        self._apply(snap, self.brain.update(snap))
+        self._grow(snap)
+        if self.panel.isVisible():
+            self.panel.update_stats(snap, self._panel_title())
+        else:
+            self._crash_note = None
+
+    def _grow(self, snap: Snapshot) -> None:
+        away = snap.idle_seconds >= self.config.idle_sleep_s
+        self.growth.spend(snap.ts, together=not away and self._mood is not Mood.HOT)
+        if self.growth.ready and self._mood is Mood.IDLE and self.pet.evolve(self.growth.level):
+            self.growth.level_up()
+            self.pet.say(GROWN_UP_LINE)
+            self._save_growth()
+        elif self.growth.seconds - self._growth_saved >= GROWTH_SAVE_S:
+            self._save_growth()
+
+    def on_crash(self, info: CrashInfo) -> None:
+        if not info.unexpected_shutdown:
+            log.info("The app was cut off last time, but the PC was not")
+            return
+        self._crash = info
+        self.brain.report_crash(info)
+
+    def acknowledge_crash(self) -> None:
+        if self._crash:
+            self._crash = None
+            self.brain.ack_crash()
+
+    def _on_petted(self) -> None:
+        self.acknowledge_crash()
+        self.claude.seen()
+
+    def _apply(self, snap: Snapshot, decision: Decision) -> None:
+        self._mood = decision.mood
+        self._mood_label = self._label_for(decision.mood)
+        # Go by the screen, not the mood: overheating mid-game must still not block the mouse.
+        self.pet.set_quiet(snap.fullscreen)
+        self._calm = decision.anim if decision.mood in CALM_MOODS else None
+        self.pet.set_base(self._with_claude(decision.anim, snap.ts))
+        if decision.say:
+            self._speak(decision)
+
+    def _speak(self, decision: Decision) -> None:
+        """Speak in a bubble. While Than is hidden, urgent news still goes through the tray."""
+        if self.pet.isVisible():
+            self.pet.say(decision.say)
+        elif decision.urgent:
+            self.tray.showMessage("Than", decision.say, self.tray.icon())
+
+    def _label_for(self, mood: Mood) -> str:
+        if mood is Mood.CRASHED and self._crash:
+            when = time.strftime("%H:%M on %d %b", time.localtime(self._crash.last_seen))
+            return f"The PC cut out around {when}"
+        return mood_text(mood)
+
+    def _panel_title(self) -> str:
+        return self._crash_note or self._mood_label
+
+    # --- Claude Code ---
+
+    def poll_claude(self) -> None:
+        now = time.time()
+        if usage := self._inbox.new_usage():
+            self.panel.update_claude(usage, now)
+            if warning := self.claude.update_usage(usage, now, self._can_chat()):
+                self._tell(warning, Notice.LIMIT)
+        for message in self._inbox.take(now):
+            if notice := self.claude.handle(message):
+                self._announce(notice, now)
+        if self._calm:
+            self.pet.set_base(self._with_claude(self._calm, now))
+
+    def _with_claude(self, anim: str, now: float) -> str:
+        if self._calm is None or not self.config.claude:
+            return anim
+        return self.claude.base_anim(now) or anim
+
+    def _can_chat(self) -> bool:
+        return not self.config.muted and not (self._snap and self._snap.fullscreen)
+
+    def _announce(self, notice: Notice, now: float) -> None:
+        if not self._can_chat() or now - self._claude_said_at < CLAUDE_REPEAT_SAY_S:
+            return
+        self._claude_said_at = now
+        self._tell(self.claude.line_for(notice), notice)
+
+    def _tell(self, text: str, notice: Notice) -> None:
+        if self.pet.isVisible():
+            if self._calm:
+                self.pet.play_once(notice.value)
+            self.pet.say(text)
+        else:
+            self.tray.showMessage("Than", text, self.tray.icon())
+
+    def _open_claude_page(self) -> None:
+        QDesktopServices.openUrl(QUrl(CLAUDE_USAGE_URL))
+
+    def _toggle_claude(self, enabled: bool) -> bool:
+        """Link or unlink, and return the real state afterwards."""
+        outcome = connect() if enabled else disconnect()
+        succeeded = outcome in (Outcome.OK, Outcome.OK_WITHOUT_USAGE)
+        linked = enabled if succeeded else not enabled
+        if linked:
+            self._claude_timer.start()
+        else:
+            self._claude_timer.stop()
+            self.claude.reset()
+            self.panel.update_claude(None)
+        if problem := CLAUDE_PROBLEMS.get(outcome):
+            QMessageBox.information(self._dialog, "Than", problem)
+        return linked
+
+    # --- idle tricks ---
+
+    def _schedule_idle(self) -> None:
+        self._idle_timer.start(self._rng.randint(*IDLE_GAP_MS))
+
+    def _play_idle(self) -> None:
+        waiting = self.pet.anim == Notice.WAITING.value  # don't wander off while waving at the user
+        if self._mood in PLAYFUL_MOODS and not waiting and self.pet.isVisible():
+            chance = self._rng.random()
+            if self.config.walk and chance < STROLL_CHANCE:
+                self.pet.stroll()
+            elif chance >= STROLL_CHANCE + HUNT_CHANCE or not self.pet.hunt():
+                self.pet.play_once(self.brain.next_idle(), IDLE_MIN_MS)
+        self._schedule_idle()
+
+    # --- windows and menu ---
+
+    def open_panel(self) -> None:
+        self._crash_note = self._label_for(Mood.CRASHED) if self._crash else None
+        self.panel.update_claude(self.claude.usage)
+        self.panel.update_stats(self._snap or Snapshot(ts=time.time()), self._panel_title())
+        self.panel.show_near(self.pet.frameGeometry())
+        self._fetch_processes.emit(self.panel.sort_by)
+        self._process_timer.start()
+        self.acknowledge_crash()
+
+    def _refresh_processes(self) -> None:
+        if self.panel.isVisible():
+            self._fetch_processes.emit(self.panel.sort_by)
+        else:
+            self._process_timer.stop()
+
+    def open_settings(self) -> None:
+        if self._dialog:
+            self._dialog.raise_()
+            self._dialog.activateWindow()
+            return
+        # The Run key and Claude's settings.json are the truth: config.json may be lost or stale.
+        actual = replace(self.config, autostart=is_autostart(), claude=is_connected())
+        self._dialog = SettingsDialog(actual, self.growth)
+        self._dialog.config_changed.connect(self._apply_dialog)
+        self._dialog.finished.connect(self._forget_dialog)
+        self._dialog.show()
+
+    def _forget_dialog(self) -> None:
+        if self._dialog:
+            self._dialog.deleteLater()
+            self._dialog = None
+
+    def open_incidents(self) -> None:
+        if self._incidents:
+            self._incidents.close()
+        dialog = IncidentsDialog(IncidentLog(self._folder / "incidents.jsonl").recent(), self._folder)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.finished.connect(lambda _result: self._forget_incidents(dialog))
+        self._incidents = dialog
+        dialog.show()
+
+    def _forget_incidents(self, closed: QDialog) -> None:
+        if self._incidents is closed:  # another window may already have replaced it
+            self._incidents = None
+
+    def _show_menu(self, pos: QPoint) -> None:
+        self.tray.menu.popup(pos)
+
+    def toggle_pet(self) -> None:
+        visible = not self.pet.isVisible()
+        self.pet.setVisible(visible)
+        self.tray.set_pet_visible(visible)
+
+    # --- settings ---
+
+    def _apply_dialog(self, config: Config) -> None:
+        """Position and mute may have changed elsewhere while the dialog was open: keep the current ones."""
+        if config.claude != is_connected() or config.claude != self.config.claude:
+            config = replace(config, claude=self._toggle_claude(config.claude))
+        self.apply_config(replace(config, pos_x=self.config.pos_x, muted=self.config.muted))
+
+    def set_muted(self, muted: bool) -> None:
+        self.apply_config(replace(self.config, muted=muted))
+
+    def apply_config(self, config: Config) -> None:
+        config = config.sanitized()
+        if config.autostart != is_autostart() and not set_autostart(config.autostart):
+            log.warning("Could not change the start-with-Windows setting")
+            config = replace(config, autostart=is_autostart())
+        self.config = config
+        self.brain.set_config(config)
+        self.pet.set_config(config)
+        self.panel.set_config(config)
+        self.tray.set_muted(config.muted)
+        self._configure_worker.emit(config.sample_s, config.keep_days)
+        self._save()
+
+    def _remember_position(self, x: int) -> None:
+        self.config = replace(self.config, pos_x=x)
+        self._save()
+
+    def _save_growth(self) -> None:
+        self._growth_saved = self.growth.seconds
+        try:
+            self.growth.save(self._growth_path)
+        except OSError as exc:
+            log.warning("Could not save growth: %s", exc)
+
+    def _save(self) -> None:
+        try:
+            save_config(self._config_path, self.config)
+        except OSError as exc:
+            log.warning("Could not save settings: %s", exc)
+
+
+def usable_folder(folder: Path) -> Path:
+    """The data folder, or a temp one if the disk is full or read-only: Than must still open."""
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryFile(dir=folder):
+            return folder
+    except OSError:
+        return Path(tempfile.mkdtemp(prefix="than-"))
+
+
+def is_already_running(lock: QLockFile) -> bool:
+    """True only if another Than holds the lock. If the lock can't be made, open anyway: two beats none."""
+    if lock.tryLock(100) or lock.error() != QLockFile.LockError.LockFailedError:
+        return False
+    has_owner, *_ = lock.getLockInfo()
+    return has_owner
+
+
+def main() -> int:
+    folder = usable_folder(data_dir())
+    diagnostics.setup_logging(folder)
+
+    qt = QApplication(sys.argv)
+    qt.setApplicationName("Than")
+    qt.setQuitOnLastWindowClosed(False)
+
+    lock = QLockFile(str(folder / "than.lock"))
+    if is_already_running(lock):
+        log.info("Than is already running")
+        return 0
+
+    last_error = diagnostics.take_last_crash(folder)
+    diagnostics.install(folder)
+    than = ThanApp(folder, last_error=last_error)
+    qt.commitDataRequest.connect(lambda _manager: than.prepare_for_shutdown())
+    than.start()
+    code = qt.exec()
+    if not than.stop():
+        # Destroying a running QThread aborts the process. The session is already marked clean, so just leave.
+        logging.shutdown()
+        lock.unlock()
+        os._exit(code)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

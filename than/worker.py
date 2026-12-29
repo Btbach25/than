@@ -1,0 +1,110 @@
+"""Background thread: samples the PC, keeps the log and the session beat. All of it lives in one QThread."""
+
+from __future__ import annotations
+
+import logging
+import time
+from pathlib import Path
+
+from PySide6.QtCore import QObject, QTimer, Signal, Slot
+
+from than.core.types import CrashInfo
+from than.monitor.incidents import LOOKBACK_S, IncidentLog, build_incident
+from than.monitor.sampler import Sampler
+from than.monitor.session import SessionGuard
+from than.monitor.store import Store
+
+log = logging.getLogger(__name__)
+
+PRUNE_EVERY_S = 24 * 3600
+BEAT_EVERY_S = 10
+
+
+class MonitorWorker(QObject):
+    """Talks to the UI thread only through signals and slots."""
+
+    sampled = Signal(object)  # Snapshot
+    crashed = Signal(object)  # CrashInfo
+    processes = Signal(object)  # list[ProcInfo]
+    finished = Signal()
+
+    def __init__(self, folder: Path, sample_s: int, keep_days: int, last_error: str | None = None) -> None:
+        """`last_error` is the last run's traceback, stored if that run crashed."""
+        super().__init__()
+        self._last_error = last_error
+        self._folder = folder
+        self._sample_s = sample_s
+        self._keep_days = keep_days
+        self._last_prune = 0.0
+        self._last_beat = 0.0
+        self._sampler: Sampler | None = None
+        self._store: Store | None = None
+        self._session: SessionGuard | None = None
+        self._timer: QTimer | None = None
+
+    @Slot()
+    def start(self) -> None:
+        """Runs in the background thread: SQLite and QTimer must be created where they're used."""
+        self._session = SessionGuard(self._folder)
+        self._store = Store(self._folder / "history.db")
+        if crash := self._session.start(time.time()):
+            self._record(crash)
+            self.crashed.emit(crash)
+        self._sampler = Sampler()
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self._timer.start(self._sample_s * 1000)
+        self._tick()
+
+    @Slot(int, int)
+    def configure(self, sample_s: int, keep_days: int) -> None:
+        self._keep_days = keep_days
+        if sample_s != self._sample_s:
+            self._sample_s = sample_s
+            if self._timer:
+                self._timer.start(sample_s * 1000)
+
+    @Slot(str)
+    def fetch_processes(self, by: str) -> None:
+        if self._sampler:
+            self.processes.emit(self._sampler.top_processes(by=by))
+
+    @Slot()
+    def stop(self) -> None:
+        """Exit cleanly, so the next run doesn't take it for a crash."""
+        if self._timer:
+            self._timer.stop()
+        for part in (self._sampler, self._store, self._session):
+            if part:
+                part.close()
+        self._sampler = self._store = self._session = None
+        self.finished.emit()
+
+    def leave_cleanly(self) -> None:
+        """Called from the UI thread at exit, as this thread may be stuck in a slow measurement."""
+        if session := self._session:
+            session.close()
+
+    def mark_clean(self) -> None:
+        """Called from the UI thread before Windows shuts down. If cancelled, the next beat fixes it."""
+        if session := self._session:
+            session.mark_clean()
+
+    def _record(self, crash: CrashInfo) -> None:
+        # The last beat can be half a minute older than the last sample, so look one minute further.
+        history = self._store.recent(LOOKBACK_S + 60, crash.last_seen + 60) if self._store else []
+        incident = build_incident(crash, time.time(), history, self._last_error)
+        IncidentLog(self._folder / "incidents.jsonl").add(incident)
+
+    def _tick(self) -> None:
+        if not (self._sampler and self._store and self._session):
+            return
+        snap = self._sampler.sample()
+        self._store.add(snap)
+        if abs(snap.ts - self._last_beat) >= BEAT_EVERY_S:
+            self._session.beat(snap.ts)
+            self._last_beat = snap.ts
+        if abs(snap.ts - self._last_prune) >= PRUNE_EVERY_S:
+            self._store.prune(self._keep_days, snap.ts)
+            self._last_prune = snap.ts
+        self.sampled.emit(snap)
