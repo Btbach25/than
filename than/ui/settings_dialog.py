@@ -55,7 +55,7 @@ SWITCHES = (
 LOOKS = ("Newest", "Baby", "Teen", "Adult")  # index = Config.look
 CLAUDE_HELP = (
     "Than tells you when Claude finishes or needs you, and shows your weekly limit. "
-    "This adds a few lines to Claude Code's settings. Untick to remove them."
+    "This adds a few lines to the settings of Claude Code and the Claude app. Untick to remove them."
 )
 
 

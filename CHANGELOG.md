@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Linking with Claude also covers chats in the Claude desktop app, through a `notify` tool.
+
 ## 0.3.0
 
 The first public version.

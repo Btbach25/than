@@ -53,7 +53,7 @@ CLAUDE_PROBLEMS = {
     Outcome.NO_CLAUDE: "Claude Code was not found on this PC. Install it, open it once, then try again.",
     Outcome.BAD_SETTINGS: "Claude Code's settings.json could not be read, so Than left it alone.",
     Outcome.HOOK_BROKEN: "The hook command did not run. Reinstall Than, then try again.",
-    Outcome.WRITE_FAILED: "Claude Code's settings.json could not be saved.",
+    Outcome.WRITE_FAILED: "Claude's settings could not be saved.",
     Outcome.OK_WITHOUT_USAGE: "Linked. You have your own status line, so Than can't show usage limits.",
 }
 
