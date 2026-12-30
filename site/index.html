@@ -30,8 +30,13 @@ canvas{image-rendering:pixelated;display:block}
 .js .rise.in{opacity:1;translate:none}
 .js .grow li.rise{opacity:1;translate:0 100%;transition:translate .7s steps(9);transition-delay:calc(var(--i,0)*180ms)}.js .grow li.rise.in{translate:none}
 #walker{position:fixed;z-index:5;left:0;bottom:-9px;width:clamp(72px,9vw,108px);height:auto;pointer-events:none;translate:0 110%;transition:translate .4s steps(6)}#walker.on{translate:none}
-@media (prefers-reduced-motion:reduce){#walker{display:none}*,*::before,*::after{animation:none!important;transition:none!important}}
+/* room for the small Than that ends up in the corner */
+@media(min-width:761px){.js footer nav{margin-right:max(0px,calc(130px - (100vw - 1120px)/2))}}
+@media(max-width:760px){.js footer{padding-bottom:110px}}
+html.plain #than{background:url(than.png) center bottom/60% no-repeat;image-rendering:pixelated}
+@media (prefers-reduced-motion:reduce){.js footer nav{margin-right:0}#walker{display:none}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<noscript><style>html body #than{background:url(than.png) center bottom/60% no-repeat;image-rendering:pixelated}</style></noscript>
 </head>
 <body>
 
@@ -290,7 +295,11 @@ const start = async () => {
     return true;
   };
   const buttons = [...document.querySelectorAll('[data-mood]')];
+  let wanted = '';
   const act = (a, ms) => {
+    // On a slow connection, wait for the picture so the words never get ahead of it.
+    wanted = a; const img = sheet(a);
+    if (!img.complete) { img.decode().catch(() => {}).then(() => { if (wanted === a) act(a, ms); }); return; }
     anim = a; t0 = performance.now(); until = ms ? t0 + ms : 0; say.textContent = pick(LINES[a]); cubes(a);
     buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.mood === a));
     if (still) paintHero(t0);
@@ -360,7 +369,8 @@ const start = async () => {
   };
   requestAnimationFrame(loop);
 };
-start();
+// Without its pictures or script, the page still shows a dragon.
+start().catch(() => document.documentElement.classList.add('plain'));
 }
 </script>
 </body>
