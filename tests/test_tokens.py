@@ -111,10 +111,10 @@ def test_only_new_lines_are_read(homes, monkeypatch):
 def test_a_slow_read_continues_next_time(homes):
     claude_log(homes, *(reply(key=str(n)) for n in range(5)))
     count = counter(homes)
-    first = count.scan(NOON, 0.0)
+    first = count.scan(NOON, -1.0)
     assert not first.complete and first.claude.today.total < 5 * 115
     for _ in range(6):
-        last = count.scan(NOON, 0.0)
+        last = count.scan(NOON, -1.0)
     assert last.complete and last.claude.today.total == 5 * 115
 
 
