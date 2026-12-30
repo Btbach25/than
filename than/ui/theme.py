@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtGui import QFont
 
 from than import macos
@@ -14,6 +16,8 @@ MUTED_INK = "#55608A"
 YELLOW = "#F6D77A"
 CORAL = "#F2B8A8"
 MINT = "#A9D8C6"
+
+CHECK = (Path(__file__).resolve().parent.parent / "assets" / "ui" / "check.png").as_posix()
 
 BORDER = 2  # border width in logical pixels
 FONT_FAMILIES = ["Helvetica Neue"] if macos.ON_MAC else ["Segoe UI", "Noto Sans", "DejaVu Sans"]
@@ -62,6 +66,15 @@ QSpinBox {{
     selection-background-color: {INDIGO}; selection-color: {WHITE};
 }}
 QSpinBox:focus {{ border-color: {INDIGO}; background: {YELLOW}; }}
+
+/* Drawn here, because the system's own boxes are white on white when the computer is in dark mode. */
+QCheckBox {{ spacing: 8px; }}
+QCheckBox::indicator {{ width: 14px; height: 14px; border: {BORDER}px solid {INK}; background: {WHITE}; }}
+QCheckBox::indicator:hover {{ background: {MINT}; }}
+QCheckBox::indicator:focus {{ background: {YELLOW}; }}
+QCheckBox::indicator:checked {{ background: {INDIGO}; image: url("{CHECK}"); }}
+QCheckBox::indicator:checked:focus {{ border-color: {YELLOW}; }}
+QToolTip {{ background: {WHITE}; color: {INK}; border: 1px solid {INK}; padding: 3px; }}
 
 QMenu {{ background: {WHITE}; border: {BORDER}px solid {INK}; padding: 4px; }}
 QMenu::item {{ padding: 6px 24px; }}

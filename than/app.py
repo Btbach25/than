@@ -490,6 +490,7 @@ def main() -> int:
     qt = QApplication(sys.argv)
     qt.setApplicationName("Than")
     qt.setQuitOnLastWindowClosed(False)
+    qt.styleHints().setColorScheme(Qt.ColorScheme.Light)  # the windows are light, whatever the system uses
     macos.hide_from_dock()
 
     lock = QLockFile(str(folder / "than.lock"))

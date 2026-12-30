@@ -97,3 +97,17 @@ jobs:
           sleep 2; open "$app"; sleep 6
           [ "$(pgrep -f Than.app/Contents/MacOS/Than | wc -l)" -eq 1 ]
           cat "$log"; grep "Called back" "$log"
+
+  panel-try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install . pyobjc-framework-Quartz
+      - run: python tools/mac_panel_check.py

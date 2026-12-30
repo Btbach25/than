@@ -1,10 +1,14 @@
+from pathlib import Path
+
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QPushButton
 
 from than.core.config import LIMITS, Config
 from than.core.growth import Growth
+from than.ui import theme
 from than.ui.settings_dialog import SettingsDialog
 
 LEFT = Qt.MouseButton.LeftButton
@@ -29,6 +33,22 @@ def click(dialog, text):
 def type_number(box, text):
     box.selectAll()
     QTest.keyClicks(box, text)
+
+
+def test_check_boxes_show_in_dark_mode(make_dialog, qapp):
+    light = qapp.palette()
+    qapp.setPalette(QPalette(QColor("#202020")))
+    try:
+        dialog = make_dialog(Config(tokens=True, claude=False))
+        assert Path(theme.CHECK).is_file()
+        shades = {}
+        for key in ("tokens", "claude"):
+            picture = dialog._switches[key].grab().toImage()
+            shades[key] = {picture.pixelColor(x, picture.height() // 2).name() for x in range(18)}
+        assert theme.INK.lower() in shades["claude"] and theme.WHITE.lower() in shades["claude"]
+        assert theme.INDIGO.lower() in shades["tokens"]
+    finally:
+        qapp.setPalette(light)
 
 
 def test_unchanged_save_round_trips(make_dialog, qtbot):

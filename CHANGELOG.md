@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Check boxes and tips are readable when the computer is in dark mode.
+
 ## 0.5.0
 
 - Counts tokens for Claude Code and Codex, for today and the last 7 days, wherever you run them. Turn it on in Settings.
