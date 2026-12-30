@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - Trial version for macOS.
 - Opening Than again brings a hidden one back.
