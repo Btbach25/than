@@ -1,9 +1,10 @@
-"""Start Than with Windows or not, for the current user only, so no Administrator rights are needed."""
+"""Start Than at login or not, for the current user only, so no Administrator rights are needed."""
 
 from __future__ import annotations
 
 import contextlib
 import logging
+import plistlib
 import sys
 from pathlib import Path
 from typing import Any
@@ -12,10 +13,13 @@ log = logging.getLogger(__name__)
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 VALUE_NAME = "Than"
+LAUNCH_AGENT = Path("Library", "LaunchAgents", "than-pet.plist")  # under the home folder, on a Mac
 
 
 def set_autostart(enabled: bool) -> bool:
-    """Write or delete the Run value. True on success; always False outside Windows."""
+    """Turn it on or off. True on success; always False on systems other than Windows and macOS."""
+    if sys.platform == "darwin":
+        return _set_launch_agent(enabled)
     try:
         import winreg
     except ImportError:
@@ -26,6 +30,29 @@ def set_autostart(enabled: bool) -> bool:
                 winreg.SetValueEx(key, VALUE_NAME, 0, winreg.REG_SZ, _command())
             else:
                 _delete_value(winreg, key)
+    except OSError as exc:
+        log.warning("Could not change startup entry: %s", exc)
+        return False
+    return True
+
+
+def _set_launch_agent(enabled: bool) -> bool:
+    """macOS starts everything in LaunchAgents at the next login."""
+    path = Path.home() / LAUNCH_AGENT
+    agent = {
+        "Label": "than-pet",
+        "ProgramArguments": [sys.executable]
+        if getattr(sys, "frozen", False)
+        else [sys.executable, "-m", "than"],
+        "RunAtLoad": True,
+        "LimitLoadToSessionType": "Aqua",
+    }
+    try:
+        if enabled:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(plistlib.dumps(agent))
+        else:
+            path.unlink(missing_ok=True)
     except OSError as exc:
         log.warning("Could not change startup entry: %s", exc)
         return False
@@ -48,7 +75,9 @@ def _command() -> str:
 
 
 def is_autostart() -> bool:
-    """Whether the Run key has Than in it."""
+    """Whether the Run key, or LaunchAgents on a Mac, has Than in it."""
+    if sys.platform == "darwin":
+        return (Path.home() / LAUNCH_AGENT).exists()
     try:
         import winreg
 

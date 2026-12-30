@@ -237,3 +237,13 @@ def test_event_log_off_windows():
 def test_real_event_log_accepts_the_query():
     """A time far in the future: the query must be valid and match nothing."""
     assert find_unexpected_shutdown(4_000_000_000.0) is False
+
+
+def test_a_beat_cannot_undo_a_clean_exit(tmp_path, monkeypatch):
+    """The UI thread closes the session while the monitor thread may be about to beat."""
+    guard = SessionGuard(tmp_path, boot_time=lambda: 0.0)
+    guard.start(1000)
+    monkeypatch.setattr(guard, "mark_clean", lambda: pytest.fail("close must be a single step"))
+    guard.close()
+    guard.beat(5000)
+    assert json.loads((tmp_path / "session.json").read_text())["clean"] is True

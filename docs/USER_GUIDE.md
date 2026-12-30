@@ -1,6 +1,7 @@
 # User guide
 
 - [Install, update, remove](#install-update-remove)
+- [On a Mac](#on-a-mac)
 - [Everyday use](#everyday-use)
 - [What Than's moods mean](#what-thans-moods-mean)
 - [Stats panel](#stats-panel)
@@ -27,6 +28,24 @@ It doesn't ask for Administrator rights. Afterwards you can delete the extracted
 
 **Remove.** Run `uninstall.bat` from the zip. It removes the program, the shortcuts, the startup entry and the Claude Code hooks. Your data stays in `%LOCALAPPDATA%\Than`; delete that folder too if you don't need it.
 
+## On a Mac
+
+This is a trial version for macOS 14 or newer.
+
+**Install.** Download [than-mac.zip](../../../releases/latest/download/than-mac.zip), extract it and drag **Than** to Applications. macOS blocks it the first time because it isn't signed by an Apple developer: try to open it once, then go to **System Settings, Privacy & Security**, scroll down and press **Open Anyway**. It needs a Mac with an Apple chip.
+
+**Update.** Quit Than and replace the app with the new one.
+
+**Remove.** In Settings, untick **Link with Claude** and **Start at login**, and save. Then quit Than and move it to the Trash.
+
+**What's different**
+
+- macOS has no official way to read the temperature in °C. The stats panel shows its four heat levels instead: Normal, Fair, Serious and Critical. There is no GPU load.
+- Than stands above the Dock, and its icon is in the menu bar.
+- If the icon is missing, open **System Settings, Menu Bar** and switch Than on under **Allow in the Menu Bar**. A right-click on the dragon opens the same menu.
+- Data is kept in `~/Library/Application Support/Than`.
+- On a MacBook with a notch, a full-screen app may not be noticed, so Than doesn't fade there.
+
 ## Everyday use
 
 | Do this | To get this |
@@ -42,6 +61,8 @@ The menu has **Hide Than**, **PC stats**, **Settings**, **Crash log**, **Stay in
 When the PC is fine, Than looks at you, wags its tail and blinks. Every 18 to 40 seconds it does one of its 42 tricks, takes a stroll, or hunts a chicken, a rabbit or a crab.
 
 Tick **Stay in place** to keep it where it stands. It then only does tricks on the spot: no strolls, hunts or skateboarding. You can still drag it elsewhere.
+
+**Hidden Than and can't find the icon?** Open Than again, from the shortcut or the app. The one already running comes back and waves.
 
 In full-screen apps Than fades and clicks pass through it. It then only speaks up about overheating or a low battery.
 

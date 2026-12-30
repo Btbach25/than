@@ -15,6 +15,9 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
         python: ["3.11", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.13"
     runs-on: ${{ matrix.os }}
     env:
       QT_QPA_PLATFORM: offscreen
@@ -58,3 +61,39 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall.ps1
           if ($LASTEXITCODE -ne 0 -or (Test-Path $app) -or (Test-Path $link)) { exit 1 }
           exit 0
+
+  mac-app:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install . pyinstaller pillow
+      - run: tools/build_mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: than-mac
+          path: dist/than-mac.zip
+      - name: Run it from the zip
+        run: |
+          mkdir -p ~/Applications ~/.claude "$HOME/Library/Application Support/Claude"
+          echo '{}' > "$HOME/Library/Application Support/Claude/config.json"
+          ditto -x -k dist/than-mac.zip ~/Applications
+          app="$HOME/Applications/Than.app"; than="$app/Contents/MacOS/Than"
+          log="$HOME/Library/Application Support/Than/than.log"
+          codesign --verify --deep "$app"
+          [ "$(cd / && "$than" -P -m than.claude.hook check)" = ok ]
+          echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "$than" -P -m than.claude.mcp | grep -q notify
+
+          open "$app"; sleep 15; pgrep -fl Than.app/Contents/MacOS/Than
+          python tools/mac_report.py
+          pkill -f Than.app/Contents/MacOS/Than; sleep 3
+
+          # Hide it, then open the app again: the same Than must come back.
+          open "$app" --args --hidden; sleep 12
+          if grep "Called back" "$log"; then exit 1; fi
+          osascript -e 'tell application "Finder" to activate' || true
+          sleep 2; open "$app"; sleep 6
+          [ "$(pgrep -f Than.app/Contents/MacOS/Than | wc -l)" -eq 1 ]
+          cat "$log"; grep "Called back" "$log"

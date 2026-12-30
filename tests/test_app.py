@@ -18,13 +18,13 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton
 import than.app
 import than.claude.connect as connect_module
 import than.worker
-from than.app import HUNT_CHANCE, STROLL_CHANCE, ThanApp
+from than.app import HUNT_CHANCE, STROLL_CHANCE, ThanApp, call_back
 from than.claude.connect import Outcome
 from than.core import config as config_module
 from than.core.brain import IDLE_WEIGHTS
 from than.core.claude import ClaudeEvent, ClaudeMessage, ClaudeUsage, UsageWindow
 from than.core.config import Config, load_config, save_config
-from than.core.lines import LINES, mood_text
+from than.core.lines import LINES, _for_this_computer, mood_text
 from than.core.types import CrashInfo, Mood, ProcInfo, Snapshot
 from than.monitor.incidents import IncidentLog
 from than.monitor.session import SessionGuard
@@ -298,6 +298,11 @@ def test_second_instance_exits_and_a_killed_one_does_not_block(tmp_path):
         assert code == 0
         assert "started" not in out
         assert first.poll() is None
+        log = tmp_path / "than.log"
+        deadline = time.time() + 10
+        while "Called back" not in log.read_text(encoding="utf-8") and time.time() < deadline:
+            time.sleep(0.1)
+        assert "Called back" in log.read_text(encoding="utf-8")
     finally:
         first.kill()
         first.communicate(timeout=10)
@@ -305,6 +310,29 @@ def test_second_instance_exits_and_a_killed_one_does_not_block(tmp_path):
     assert code == 0, out
     assert "started" in out
     assert "already running" in (tmp_path / "than.log").read_text(encoding="utf-8")
+
+
+def test_opening_than_again_brings_a_hidden_one_back(shown, qtbot, tmp_path):
+    shown.toggle_pet()
+    assert not shown.pet.isVisible()
+    call_back(tmp_path)
+    qtbot.waitUntil(shown.pet.isVisible, timeout=5000)
+    assert shown.pet.anim == "hello"
+    assert not list((tmp_path / "calls").glob("*"))
+    assert shown.tray._visible_action.text() == "Hide Than"
+
+
+def test_activation_on_a_mac_brings_it_back_but_our_own_windows_do_not(shown):
+    active = Qt.ApplicationState.ApplicationActive
+    shown.toggle_pet()
+    shown.open_panel()
+    shown.on_activation(active)
+    assert not shown.pet.isVisible()
+    shown._activated_at = -100.0
+    shown.on_activation(Qt.ApplicationState.ApplicationInactive)
+    assert not shown.pet.isVisible()
+    shown.on_activation(active)
+    assert shown.pet.isVisible()
 
 
 SLOW_SAMPLER = """
@@ -441,7 +469,7 @@ def test_urgent_line_goes_to_tray_when_hidden(shown, tray_messages):
     shown.toggle_pet()
     feed(shown, T0 + 3, seconds=60, gpu_temp=95.0)
     assert len(tray_messages) == 1
-    assert tray_messages[0] in LINES[Mood.HOT]
+    assert tray_messages[0] in map(_for_this_computer, LINES[Mood.HOT])
     assert not shown.pet._bubble.isVisible()
 
 
@@ -775,7 +803,7 @@ def test_autostart_can_be_turned_off_after_config_is_lost(shown, registry):
     """The Run key is there but the settings were reset: the box must be on, or Save must clear the key."""
     registry["enabled"] = True
     shown.open_settings()
-    box = next(b for b in shown._dialog.findChildren(QCheckBox) if b.text() == "Start with Windows")
+    box = shown._dialog._switches["autostart"]
     ticked = box.isChecked()
     save_dialog(shown)
     assert ticked or registry["enabled"] is False

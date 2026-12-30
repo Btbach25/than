@@ -61,7 +61,7 @@ def test_round_trip_keeps_types(store):
 
 def test_columns_match_snapshot(store):
     columns = [row[1] for row in store._db.execute("PRAGMA table_info(samples)")]
-    assert columns == [f.name for f in fields(Snapshot)]
+    assert columns == [f.name for f in fields(Snapshot) if f.name != "heat"]
 
 
 def test_recent_is_a_sorted_window(store):

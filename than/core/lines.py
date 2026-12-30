@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import sys
 
 from than.core.types import Mood
 
@@ -81,6 +82,8 @@ MOOD_TEXTS: dict[Mood, str] = {
     Mood.IDLE: "Feeling great",
 }
 
+MAC_WORDS = {"graphics card": "Mac", "GPU": "Mac", "Recycle Bin": "Trash", "laptop": "Mac", "PC": "Mac"}
+
 
 def pick_line(mood: Mood, rng: random.Random, *, app_crash: bool = False) -> str | None:
     """Pick a line for the mood, None if it needs no words.
@@ -88,9 +91,18 @@ def pick_line(mood: Mood, rng: random.Random, *, app_crash: bool = False) -> str
     `app_crash` only matters for CRASHED: True when just the app died and the PC kept running.
     """
     lines = APP_CRASH_LINES if app_crash and mood is Mood.CRASHED else LINES.get(mood)
-    return rng.choice(lines) if lines else None
+    return _for_this_computer(rng.choice(lines)) if lines else None
 
 
 def mood_text(mood: Mood) -> str:
     """The short mood label for the stats panel."""
-    return MOOD_TEXTS[mood]
+    return _for_this_computer(MOOD_TEXTS[mood])
+
+
+def _for_this_computer(text: str) -> str:
+    """A Mac reports heat for the whole computer, and names a few things differently."""
+    if sys.platform != "darwin":
+        return text
+    for theirs, ours in MAC_WORDS.items():
+        text = text.replace(theirs, ours)
+    return text

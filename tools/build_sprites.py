@@ -40,10 +40,11 @@ def main() -> None:
 
 
 def build_icon() -> None:
-    """The icon for Windows shortcuts."""
+    """The icon for Windows shortcuts and the Mac app."""
     head = Image.open(OUT / "1" / "idle.png").crop(HEAD).resize((240, 240), Image.Resampling.NEAREST)
     icon = Image.new("RGBA", (256, 256))
     icon.paste(head, (8, 8))
+    icon.resize((512, 512), Image.Resampling.NEAREST).save(OUT.parent / "than.png")
     icon.save(OUT.parent / "than.ico", sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])
 
 

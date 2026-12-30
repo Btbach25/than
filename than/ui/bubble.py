@@ -6,6 +6,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QFontMetrics, QGuiApplication, QPainter, QPaintEvent
 from PySide6.QtWidgets import QWidget
 
+from than import macos
 from than.ui import theme
 
 MAX_TEXT_WIDTH = 220
@@ -40,6 +41,12 @@ def place_above(size: QSize, anchor: QRect, area: QRect, gap: int = 0) -> QPoint
     return QPoint(x, y)
 
 
+def pin_to_every_space(window: QWidget) -> None:
+    """On a Mac, stay visible on every desktop and next to full-screen apps. Call it once shown."""
+    if QGuiApplication.platformName() == "cocoa":
+        macos.show_on_every_space(int(window.winId()))
+
+
 class SpeechBubble(QWidget):
     """A pixel-style bubble. Takes no mouse or focus, and always treats text as plain text."""
 
@@ -55,6 +62,7 @@ class SpeechBubble(QWidget):
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)  # or it hides behind other apps
         self.setFont(theme.font(13))
         self.text = ""
         self._wrap = WRAP_WORDS
@@ -79,6 +87,7 @@ class SpeechBubble(QWidget):
         self.follow(anchor)
         self.update()
         self.show()
+        pin_to_every_space(self)
         self._hide_timer.start(max(0, ms))
 
     def follow(self, anchor: QRect) -> None:

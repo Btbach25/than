@@ -73,6 +73,7 @@ IDLE_WEIGHTS: dict[str, int] = {
     "skateboard": 3,
     "sandcastle": 3,
 }
+HEAT_FAIR, HEAT_SERIOUS = 1, 2  # macOS heat levels
 MOVING_TRICKS = frozenset({"skateboard"})  # these carry Than across the screen
 
 
@@ -140,8 +141,8 @@ def _user_away(snap: Snapshot, config: Config) -> bool:
 # Every condition is false when its field is None, so that rule switches itself off.
 RULES: dict[Mood, Rule] = {
     Mood.HOT: Rule(
-        enter=lambda s, c: _at_least(s.gpu_temp, c.gpu_hot),
-        stay=lambda s, c: _at_least(s.gpu_temp, c.gpu_hot - TEMP_MARGIN),
+        enter=lambda s, c: _at_least(s.gpu_temp, c.gpu_hot) or _at_least(s.heat, HEAT_SERIOUS),
+        stay=lambda s, c: _at_least(s.gpu_temp, c.gpu_hot - TEMP_MARGIN) or _at_least(s.heat, HEAT_SERIOUS),
         hold=lambda c: c.hot_hold_s,
     ),
     Mood.LOW_BATTERY: Rule(
@@ -158,8 +159,8 @@ RULES: dict[Mood, Rule] = {
     ),
     Mood.NO_NETWORK: Rule(enter=_offline, stay=_offline, hold=lambda _: NETWORK_HOLD_S),
     Mood.WARM: Rule(
-        enter=lambda s, c: _at_least(s.gpu_temp, c.gpu_warm),
-        stay=lambda s, c: _at_least(s.gpu_temp, c.gpu_warm - TEMP_MARGIN),
+        enter=lambda s, c: _at_least(s.gpu_temp, c.gpu_warm) or _at_least(s.heat, HEAT_FAIR),
+        stay=lambda s, c: _at_least(s.gpu_temp, c.gpu_warm - TEMP_MARGIN) or _at_least(s.heat, HEAT_FAIR),
         hold=lambda c: c.warm_hold_s,
     ),
     Mood.CHARGING: Rule(enter=_charging, stay=_charging),
@@ -243,7 +244,8 @@ class Brain:
             )
         # After losing the sensor or waking up we can't be sure the PC "just cooled down".
         just_cooled = was_hot and not self._latches[Mood.HOT].active
-        if just_cooled and snap.gpu_temp is not None and not after_gap:
+        knows_heat = snap.gpu_temp is not None or snap.heat is not None
+        if just_cooled and knows_heat and not after_gap:
             self._cooled_at = self._now
 
     def _choose_mood(self, snap: Snapshot) -> Mood:

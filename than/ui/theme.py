@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from PySide6.QtGui import QFont
 
+from than import macos
+
 INDIGO = "#34468F"
 INK = "#1A2450"
 WHITE = "#FFFFFF"
@@ -14,7 +16,7 @@ CORAL = "#F2B8A8"
 MINT = "#A9D8C6"
 
 BORDER = 2  # border width in logical pixels
-FONT_FAMILIES = ["Segoe UI", "Noto Sans", "DejaVu Sans"]  # the last two are for Linux
+FONT_FAMILIES = ["Helvetica Neue"] if macos.ON_MAC else ["Segoe UI", "Noto Sans", "DejaVu Sans"]
 
 
 def font(size: int = 13, bold: bool = False) -> QFont:

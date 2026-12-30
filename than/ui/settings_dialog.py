@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from than import macos
 from than.core.config import LIMITS, Config
 from than.core.growth import HOURS_TO_REACH, Growth
 from than.ui import theme
@@ -43,6 +44,7 @@ THRESHOLDS = (
     NumberField("disk_low", "Disk is nearly full below", " %"),
     NumberField("battery_low", "Battery is low from", " %"),
 )
+UNUSED = {"gpu_warm", "gpu_hot"} if macos.ON_MAC else set()  # Macs report heat in levels, not °C
 BEHAVIOUR = (
     NumberField("idle_sleep_s", "Than naps when you're away for", " s", 30),
     NumberField("say_cooldown_s", "Repeat the same warning after", " s", 60),
@@ -50,7 +52,7 @@ BEHAVIOUR = (
 )
 SWITCHES = (
     ("walk", "Let Than walk and hunt"),
-    ("autostart", "Start with Windows"),
+    ("autostart", "Start at login" if macos.ON_MAC else "Start with Windows"),
 )
 LOOKS = ("Newest", "Baby", "Teen", "Adult")  # index = Config.look
 CLAUDE_HELP = (
@@ -151,6 +153,7 @@ class SettingsDialog(QDialog):
             box.setAccessibleName(spec.label)
             self._numbers[spec.key] = box
             form.addRow(spec.label, self._with_step_buttons(box))
+            form.setRowVisible(form.rowCount() - 1, spec.key not in UNUSED)
         return group
 
     def _with_step_buttons(self, box: QSpinBox) -> QHBoxLayout:

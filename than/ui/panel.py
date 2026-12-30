@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from than import macos
 from than.core.claude import ClaudeUsage, UsageWindow, current
 from than.core.config import Config
 from than.core.types import ProcInfo, Snapshot
@@ -45,6 +46,14 @@ class Level(Enum):
     GOOD = theme.MINT
     WARN = theme.YELLOW
     BAD = theme.CORAL
+
+
+HEAT_TEXTS = (
+    ("Normal", "Cool", Level.GOOD),
+    ("Fair", "Warm", Level.WARN),
+    ("Serious", "Too hot", Level.BAD),
+    ("Critical", "Too hot", Level.BAD),
+)
 
 
 def number(value: float, digits: int = 0) -> str:
@@ -95,6 +104,7 @@ class StatRow(QWidget):
 
     def __init__(self, title: str) -> None:
         super().__init__()
+        self.title = plain_label(title)
         self.value = plain_label(bold=True)
         self.state = plain_label(size=12)
         self.state.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -103,7 +113,7 @@ class StatRow(QWidget):
 
         line = QHBoxLayout()
         line.setSpacing(6)
-        line.addWidget(plain_label(title))
+        line.addWidget(self.title)
         line.addStretch()
         line.addWidget(self.value)
         line.addWidget(self.state)
@@ -146,6 +156,7 @@ class StatsPanel(QWidget):
         self._anchor = QRect()
         self.setObjectName("panel")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.setWindowTitle("PC stats")
         self.setFont(theme.font())
         self.setStyleSheet(theme.STYLESHEET)
@@ -217,6 +228,7 @@ class StatsPanel(QWidget):
         self._fit()
         self.show()
         self.raise_()
+        macos.activate()
         self.activateWindow()
 
     def update_stats(self, snap: Snapshot, mood_text: str) -> None:
@@ -337,6 +349,12 @@ class StatsPanel(QWidget):
     # --- filling in the numbers ---
 
     def _update_gpu(self, snap: Snapshot) -> None:
+        self.gpu_load.setVisible(snap.heat is None)
+        if snap.heat is not None:
+            text, state, level = HEAT_TEXTS[min(snap.heat, len(HEAT_TEXTS) - 1)]
+            self.gpu_temp.title.setText("Heat")
+            self.gpu_temp.show_value(text, 25 * (snap.heat + 1), state, level)
+            return
         missing = GPU_RESTING if snap.plugged is False else UNREADABLE
         temp, load = snap.gpu_temp, snap.gpu_percent
         if temp is None:

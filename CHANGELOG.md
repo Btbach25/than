@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
+- Trial version for macOS.
+- Opening Than again brings a hidden one back.
+- A clean exit can no longer be mistaken for a crash.
 - Linking with Claude also covers chats in the Claude desktop app, through a `notify` tool. Claude Code is no longer required.
 
 ## 0.3.0
