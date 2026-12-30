@@ -111,7 +111,7 @@ def test_safe_values_elsewhere():
     assert macos.is_fullscreen_app() is False
     macos.hide_from_dock()
     macos.activate()
-    macos.pin(1234)
+    macos.show_on_every_space(1234)
 
 
 @pytest.mark.skipif(not macos.ON_MAC, reason="needs a Mac")

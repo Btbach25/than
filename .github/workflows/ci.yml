@@ -71,14 +71,18 @@ jobs:
           python-version: "3.13"
       - name: Install, run for a while, take a picture, uninstall
         run: |
-          defaults write com.apple.dock autohide -bool true; killall Dock  # the harder case
           ./install.command
           log="$HOME/Library/Application Support/Than/than.log"
           for i in $(seq 1 60); do [ -s "$HOME/Library/Application Support/Than/session.json" ] && break; sleep 2; done
           echo "started after about $((i * 2)) s"
           pgrep -fl -- "-m than$"
           sleep 8
+          screencapture -x screen.png
           "$HOME/Library/Than/venv/bin/python" tools/mac_report.py
+          ps -o rss=,%cpu= -p "$(pgrep -f -- '-m than$')"
+          osascript -e 'tell application "Finder" to activate' || true
+          open "$HOME/Applications/Than.app"; sleep 5  # a second open must not start a second Than
+          [ "$(pgrep -f -- '-m than$' | wc -l)" -eq 1 ]
           echo "--- than.log"; cat "$log"
           pkill -f -- "-m than$"; sleep 3
           ./install.command --no-launch

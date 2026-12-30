@@ -37,8 +37,8 @@ This is a trial version for macOS 14 or newer.
 **What's different**
 
 - macOS has no official way to read the temperature in °C. The stats panel shows its four heat levels instead: Normal, Fair, Serious and Critical. There is no GPU load.
-- Than stands on the Dock. If the Dock hides itself, Than stands at the bottom of the screen, in front of it. Its icon is in the menu bar.
-- If the icon is missing, open **System Settings, Menu Bar** and allow Than there. It may be listed as Python. A right-click on the dragon opens the same menu.
+- Than stands above the Dock, and its icon is in the menu bar.
+- If the icon is missing, open **System Settings, Menu Bar** and switch Than on under **Allow in the Menu Bar**. It may be listed as Python. A right-click on the dragon opens the same menu.
 - Data is kept in `~/Library/Application Support/Than`.
 - On a MacBook with a notch, a full-screen app may not be noticed, so Than doesn't fade there.
 
@@ -57,6 +57,8 @@ The menu has **Hide Than**, **PC stats**, **Settings**, **Crash log**, **Stay in
 When the PC is fine, Than looks at you, wags its tail and blinks. Every 18 to 40 seconds it does one of its 42 tricks, takes a stroll, or hunts a chicken, a rabbit or a crab.
 
 Tick **Stay in place** to keep it where it stands. It then only does tricks on the spot: no strolls, hunts or skateboarding. You can still drag it elsewhere.
+
+**Hidden Than and can't find the icon?** Open Than again, from the shortcut or the app. The one already running comes back and waves.
 
 In full-screen apps Than fades and clicks pass through it. It then only speaks up about overheating or a low battery.
 

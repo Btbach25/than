@@ -11,7 +11,7 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
-from PySide6.QtCore import QLockFile, QObject, QPoint, Qt, QThread, QTimer, QUrl, Signal
+from PySide6.QtCore import QFileSystemWatcher, QLockFile, QObject, QPoint, Qt, QThread, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
@@ -48,6 +48,9 @@ STOP_TIMEOUT_MS = 3_000
 CLAUDE_POLL_MS = 1_000
 CLAUDE_USAGE_URL = "https://claude.ai/settings/usage"
 CLAUDE_REPEAT_SAY_S = 5.0  # several sessions ending together get one line
+HERE_LINE = "Here I am!"
+CALLS = "calls"  # a second Than leaves a file in this folder to call the first one back
+OWN_ACTIVATION_S = 1.0
 GROWN_UP_LINE = "Look, I grew up! You can pick my older looks in Settings."
 CLAUDE_PROBLEMS = {
     Outcome.NO_CLAUDE: "Claude was not found. Install Claude Code or the Claude app and open it once.",
@@ -102,6 +105,10 @@ class ThanApp(QObject):
         self._idle_timer = QTimer(self, singleShot=True)
         self._process_timer = QTimer(self, interval=PROCESS_REFRESH_MS)
         self._claude_timer = QTimer(self, interval=CLAUDE_POLL_MS)
+        self._activated_at = 0.0
+        self._calls = QFileSystemWatcher(self)
+        self._watch_calls()
+        self._calls.directoryChanged.connect(self._on_call)
         self._connect()
 
     def _connect(self) -> None:
@@ -311,6 +318,7 @@ class ThanApp(QObject):
         self._crash_note = self._label_for(Mood.CRASHED) if self._crash else None
         self.panel.update_claude(self.claude.usage)
         self.panel.update_stats(self._snap or Snapshot(ts=time.time()), self._panel_title())
+        self._activated_at = time.monotonic()
         self.panel.show_near(self.pet.frameGeometry())
         self._fetch_processes.emit(self.panel.sort_by)
         self._process_timer.start()
@@ -333,7 +341,7 @@ class ThanApp(QObject):
         self._dialog.config_changed.connect(self._apply_dialog)
         self._dialog.finished.connect(self._forget_dialog)
         self._dialog.show()
-        macos.activate()
+        self._activate()
 
     def _forget_dialog(self) -> None:
         if self._dialog:
@@ -348,7 +356,7 @@ class ThanApp(QObject):
         dialog.finished.connect(lambda _result: self._forget_incidents(dialog))
         self._incidents = dialog
         dialog.show()
-        macos.activate()
+        self._activate()
 
     def _forget_incidents(self, closed: QDialog) -> None:
         if self._incidents is closed:  # another window may already have replaced it
@@ -357,8 +365,40 @@ class ThanApp(QObject):
     def _show_menu(self, pos: QPoint) -> None:
         self.tray.menu.popup(pos)
 
+    def _watch_calls(self) -> None:
+        try:
+            (self._folder / CALLS).mkdir(exist_ok=True)
+            self._calls.addPath(str(self._folder / CALLS))
+        except OSError as exc:
+            log.warning("Could not watch for calls: %s", exc)
+
+    def _on_call(self) -> None:
+        if any((self._folder / CALLS).glob("*")):
+            self.come_back()
+
     def toggle_pet(self) -> None:
-        visible = not self.pet.isVisible()
+        self._show_pet(not self.pet.isVisible())
+
+    def come_back(self) -> None:
+        """The user opened Than again, so show it and wave, even if the tray icon can't be found."""
+        for request in (self._folder / CALLS).glob("*"):
+            request.unlink(missing_ok=True)
+        log.info("Called back")
+        self._show_pet(True)
+        self.pet.play_once("hello")
+        self.pet.say(HERE_LINE)
+
+    def on_activation(self, state: Qt.ApplicationState) -> None:
+        """macOS doesn't start an open app twice. It activates it, which also happens for our own windows."""
+        ours = time.monotonic() - self._activated_at < OWN_ACTIVATION_S
+        if state is Qt.ApplicationState.ApplicationActive and not ours and not self.pet.isVisible():
+            self.come_back()
+
+    def _activate(self) -> None:
+        self._activated_at = time.monotonic()
+        macos.activate()
+
+    def _show_pet(self, visible: bool) -> None:
         self.pet.setVisible(visible)
         self.tray.set_pet_visible(visible)
 
@@ -428,6 +468,15 @@ def is_already_running(lock: QLockFile) -> bool:
     return has_owner
 
 
+def call_back(folder: Path) -> None:
+    """Ask the Than that is already running to show itself."""
+    try:
+        (folder / CALLS).mkdir(exist_ok=True)
+        (folder / CALLS / str(os.getpid())).touch()
+    except OSError as exc:
+        log.warning("Could not call the running Than: %s", exc)
+
+
 def main() -> int:
     folder = usable_folder(data_dir())
     diagnostics.setup_logging(folder)
@@ -440,11 +489,14 @@ def main() -> int:
     lock = QLockFile(str(folder / "than.lock"))
     if is_already_running(lock):
         log.info("Than is already running")
+        call_back(folder)
         return 0
 
     last_error = diagnostics.take_last_crash(folder)
     diagnostics.install(folder)
     than = ThanApp(folder, last_error=last_error)
+    if macos.ON_MAC:
+        qt.applicationStateChanged.connect(than.on_activation)
     qt.commitDataRequest.connect(lambda _manager: than.prepare_for_shutdown())
     than.start()
     code = qt.exec()

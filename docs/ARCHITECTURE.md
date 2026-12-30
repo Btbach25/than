@@ -64,6 +64,7 @@ The level and the look are separate. `Config.look` picks an unlocked form, or 0 
 - A broken sensor only turns its own field into `None`. Anything that slips through is written to `than.log` and the app carries on.
 - `session.json` holds a heartbeat. If the last run didn't end cleanly, `SessionGuard` tells a dead PC from a dead app.
 - Both kinds go into `incidents.jsonl` with the last sample and the highest temperature of the 10 minutes before. App crashes also get the traceback from `crash.log`. The latest 200 are kept.
+- Opening Than twice doesn't start a second one. It leaves a file in `calls`, and the running Than shows itself. On a Mac, opening an open app only activates it, which does the same.
 - If the data folder isn't writable, Than uses a temporary one.
 
 ## The Claude Code link
