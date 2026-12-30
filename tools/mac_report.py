@@ -62,7 +62,11 @@ def windows(pids: set[int]) -> None:
 def main() -> None:
     print("macOS", platform.mac_ver()[0], platform.machine(), "PySide", PySide6.__version__)
     print("displays:", sorted(macos._displays()))
-    found = subprocess.run(["/usr/bin/pgrep", "-f", "--", "-m than$"], capture_output=True, text=True)
+    found = subprocess.run(
+        ["/usr/bin/pgrep", "-f", "--", "Than.app/Contents/MacOS/Than|-m than$"],
+        capture_output=True,
+        text=True,
+    )
     pids = {int(pid) for pid in found.stdout.split()}
     print("Than is running as:", sorted(pids) or "NOT RUNNING")
     windows(pids)

@@ -41,7 +41,9 @@ def _set_launch_agent(enabled: bool) -> bool:
     path = Path.home() / LAUNCH_AGENT
     agent = {
         "Label": "than-pet",
-        "ProgramArguments": [sys.executable, "-m", "than"],
+        "ProgramArguments": [sys.executable]
+        if getattr(sys, "frozen", False)
+        else [sys.executable, "-m", "than"],
         "RunAtLoad": True,
         "LimitLoadToSessionType": "Aqua",
     }

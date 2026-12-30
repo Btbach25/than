@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from than import macos
+from than import bundle, macos
 from than.claude import connect
 from than.core import lines
 from than.core.brain import Brain
@@ -121,3 +121,23 @@ def test_real_mac():
     assert macos.heat_level() in range(4)
     assert macos._displays()
     assert macos.is_fullscreen_app() in (True, False)
+
+
+def test_packaged_app_starts_itself_at_login(mac, monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    autostart.set_autostart(True)
+    assert plistlib.loads((mac / autostart.LAUNCH_AGENT).read_bytes())["ProgramArguments"] == [sys.executable]
+
+
+def test_packaged_app_answers_the_commands_claude_uses(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["Than", *connect._arguments("check")])
+    assert bundle.main() == 0
+    assert capsys.readouterr().out.strip() == "ok"
+    assert (bundle.HOOK, bundle.SERVER) == (connect.MARK, connect.SERVER_MARK)
+
+
+def test_packaged_app_opens_than_otherwise(monkeypatch):
+    monkeypatch.setattr("than.app.main", lambda: 7)
+    for args in ([], ["-P", "-m", "os"], ["--hidden"]):
+        monkeypatch.setattr(sys, "argv", ["Than", *args])
+        assert bundle.main() == 7

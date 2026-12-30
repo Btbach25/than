@@ -32,13 +32,17 @@ It doesn't ask for Administrator rights. Afterwards you can delete the extracted
 
 This is a trial version for macOS 14 or newer.
 
-**Install.** You need [Python 3.11 or newer](https://www.python.org/downloads/macos/). Extract the zip and double-click `install.command`. macOS blocks it the first time because it isn't signed by an Apple developer: open **System Settings, Privacy & Security**, scroll down and press **Open Anyway**. No administrator password is needed. The program goes to `~/Library/Than` and the app to `~/Applications`. `uninstall.command` removes both.
+**Install.** Download [than-mac.zip](../../../releases/latest/download/than-mac.zip), extract it and drag **Than** to Applications. macOS blocks it the first time because it isn't signed by an Apple developer: try to open it once, then go to **System Settings, Privacy & Security**, scroll down and press **Open Anyway**. It needs a Mac with an Apple chip.
+
+**Update.** Quit Than and replace the app with the new one.
+
+**Remove.** In Settings, untick **Link with Claude** and **Start at login**, and save. Then quit Than and move it to the Trash.
 
 **What's different**
 
 - macOS has no official way to read the temperature in °C. The stats panel shows its four heat levels instead: Normal, Fair, Serious and Critical. There is no GPU load.
 - Than stands above the Dock, and its icon is in the menu bar.
-- If the icon is missing, open **System Settings, Menu Bar** and switch Than on under **Allow in the Menu Bar**. It may be listed as Python. A right-click on the dragon opens the same menu.
+- If the icon is missing, open **System Settings, Menu Bar** and switch Than on under **Allow in the Menu Bar**. A right-click on the dragon opens the same menu.
 - Data is kept in `~/Library/Application Support/Than`.
 - On a MacBook with a notch, a full-screen app may not be noticed, so Than doesn't fade there.
 
