@@ -84,6 +84,7 @@ jobs:
           pkill -f -- "-m than$"; sleep 3
           sed -i '' 's/-m than$/-m than --hidden/' "$HOME/Applications/Than.app/Contents/MacOS/Than"
           open "$HOME/Applications/Than.app"; sleep 12; pgrep -fl -- "-m than --hidden"
+          if grep "Called back" "$log"; then exit 1; fi  # still hidden
           osascript -e 'tell application "Finder" to activate' || true
           sleep 2; open "$HOME/Applications/Than.app"; sleep 6
           [ "$(pgrep -f -- '-m than --hidden' | wc -l)" -eq 1 ]

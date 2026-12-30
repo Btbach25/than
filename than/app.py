@@ -51,6 +51,7 @@ CLAUDE_REPEAT_SAY_S = 5.0  # several sessions ending together get one line
 HERE_LINE = "Here I am!"
 CALLS = "calls"  # a second Than leaves a file in this folder to call the first one back
 OWN_ACTIVATION_S = 1.0
+LAUNCH_ACTIVATION_S = 4.0
 GROWN_UP_LINE = "Look, I grew up! You can pick my older looks in Settings."
 CLAUDE_PROBLEMS = {
     Outcome.NO_CLAUDE: "Claude was not found. Install Claude Code or the Claude app and open it once.",
@@ -105,7 +106,7 @@ class ThanApp(QObject):
         self._idle_timer = QTimer(self, singleShot=True)
         self._process_timer = QTimer(self, interval=PROCESS_REFRESH_MS)
         self._claude_timer = QTimer(self, interval=CLAUDE_POLL_MS)
-        self._activated_at = 0.0
+        self._activated_at = time.monotonic() + LAUNCH_ACTIVATION_S  # launching activates it too
         self._calls = QFileSystemWatcher(self)
         self._watch_calls()
         self._calls.directoryChanged.connect(self._on_call)

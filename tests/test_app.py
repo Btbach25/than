@@ -328,7 +328,7 @@ def test_activation_on_a_mac_brings_it_back_but_our_own_windows_do_not(shown):
     shown.open_panel()
     shown.on_activation(active)
     assert not shown.pet.isVisible()
-    shown._activated_at = 0.0
+    shown._activated_at = -100.0
     shown.on_activation(Qt.ApplicationState.ApplicationInactive)
     assert not shown.pet.isVisible()
     shown.on_activation(active)
