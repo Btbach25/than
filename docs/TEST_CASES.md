@@ -230,6 +230,15 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | CL-26 | Last week's numbers | Open Than after the reset | No warning | `test_no_warning_for_a_week_that_is_over` |
 | CL-27 | Than isn't running | The hooks send lots of mail | The number of files is capped | `test_inbox_does_not_grow_when_than_is_closed` |
 | CL-28 | Real use with Claude Code | See the list to try by hand | Hooks and status line work on Windows | Manual |
+| CL-29 | The app's chat reports | Claude calls `notify` | One piece of mail, and no chat text | `test_notify_posts_mail` |
+| CL-30 | A bad call | Unknown or missing status | An error, nothing posted | `test_bad_call_posts_nothing` |
+| CL-31 | Done without a start | A chat reports done | It's announced | `test_a_report_is_announced_without_a_start` |
+| CL-32 | The server as a process | Junk, then a call | It answers and carries on | `test_server_as_a_real_process` |
+| CL-33 | Link and unlink with the app | Its config has preferences | The server is added, then removed, the rest intact | `test_link_adds_the_server_and_unlink_removes_it` |
+| CL-34 | Odd or foreign app config | Bad JSON, or another server called `than` | Not a byte changes | `test_odd_or_foreign_app_config_is_left_alone` |
+| CL-35 | Linked before this version | Than reopens | The server is added | `test_an_older_link_gets_the_server` |
+| CL-36 | Real use with the Claude app | See the list to try by hand | Than announces chat replies | Manual |
+| CL-37 | Only the Claude app | No Claude Code on the PC | Linking still works | `test_the_app_alone_can_be_linked` |
 
 ## Performance
 
@@ -316,3 +325,6 @@ Back up `%USERPROFILE%\.claude\settings.json` first.
 - [ ] Pro plan or higher: the weekly percentage matches `/usage` in Claude Code.
 - [ ] Close a session with `/exit` and with the terminal's X: Than doesn't forge forever.
 - [ ] Untick the link: `settings.json` matches the backup and new Claude sessions show no hook errors.
+- [ ] Claude app: link, quit the app completely and reopen it. Ask for a long task in a chat, allow the tool, and Than announces it's done.
+- [ ] Claude app, Code tab: a finished task is announced once, not twice.
+- [ ] Untick the link and reopen the app: the `than` tool is gone.

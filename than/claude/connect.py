@@ -1,4 +1,4 @@
-"""Add Than to Claude Code's settings.json, or remove it. Only runs when the user links it."""
+"""Add Than to Claude Code and the Claude app, or remove it. Only runs when the user links it."""
 
 from __future__ import annotations
 
@@ -19,6 +19,8 @@ from than.monitor.winapi import short_path
 log = logging.getLogger(__name__)
 
 MARK = "than.claude.hook"  # marks the entries Than added
+SERVER_MARK = "than.claude.mcp"  # the same for the Claude app's MCP server
+SERVER_NAME = "than"
 EVENTS = ("UserPromptSubmit", "Stop", "StopFailure", "SessionEnd", "Notification")
 CHECK_TIMEOUT_S = 15
 EDIT_ATTEMPTS = 3
@@ -38,39 +40,79 @@ def settings_path() -> Path:
     return (Path(base) if base else Path.home() / ".claude") / "settings.json"
 
 
+def desktop_configs() -> list[Path]:
+    """The Claude app's config file, wherever this kind of install keeps it. Empty without the app."""
+    local, roaming = os.environ.get("LOCALAPPDATA"), os.environ.get("APPDATA")
+    folders = [Path(roaming) / "Claude"] if roaming else []
+    if local:
+        folders += Path(local, "Packages").glob("Claude_*/LocalCache/Roaming/Claude")
+        folders += Path(local, "Claude-Data").glob("*")
+    name = "claude_desktop_config.json"
+    return [f / name for f in folders if (f / name).is_file() or (f / "config.json").is_file()]
+
+
 def connect(path: Path | None = None) -> Outcome:
-    """Write the hooks and status line. Calling again keeps one set and replaces outdated commands."""
+    """Write the hooks, status line and MCP server. Calling again never doubles them, only updates."""
     path = path or settings_path()
-    if not path.parent.is_dir():
+    has_code, apps = path.parent.is_dir(), desktop_configs()
+    if not has_code and not apps:
         return Outcome.NO_CLAUDE
     # The test run can take seconds. Do it before reading the file, or we could overwrite someone's edit.
     if not _hook_works():
         return Outcome.HOOK_BROKEN
-    outcome = _edit(path, _add_ours)
-    if outcome is Outcome.OK and not _is_ours((_load(path) or {}).get("statusLine")):
+    if has_code and (outcome := _edit(path, _add_ours)) is not Outcome.OK:
+        return outcome
+    results = {config: _edit(config, _add_server) for config in apps}
+    for config, result in results.items():
+        if result is not Outcome.OK:
+            log.warning("Could not add Than to %s: %s", config, result.name)
+    if not has_code:
+        return Outcome.OK if Outcome.OK in results.values() else next(iter(results.values()))
+    # The app is a bonus: if its config can't be changed, the Claude Code link still stands.
+    if not _is_ours((_load(path) or {}).get("statusLine")):
         return Outcome.OK_WITHOUT_USAGE
-    return outcome
+    return Outcome.OK
 
 
 def disconnect(path: Path | None = None) -> Outcome:
     """Remove exactly what Than added and leave the rest alone."""
     path = path or settings_path()
-    return _edit(path, _remove_ours) if path.exists() else Outcome.OK
+    outcome = _edit(path, _remove_ours) if path.exists() else Outcome.OK
+    for config in desktop_configs():
+        # An unreadable config is left alone, but a failed write would leave a dead server behind.
+        if config.exists() and _edit(config, _remove_server) is Outcome.WRITE_FAILED:
+            outcome = Outcome.WRITE_FAILED
+    return outcome
 
 
 def is_connected(path: Path | None = None) -> bool:
-    """Whether settings.json has any entry from Than."""
+    """Whether Claude Code or the Claude app has any entry from Than."""
     settings = _load(path or settings_path())
-    return bool(settings) and _remove_ours(settings)
+    if settings and _remove_ours(settings):
+        return True
+    return any(_remove_server(_load(config) or {}) for config in desktop_configs())
 
 
 def needs_repair(path: Path | None = None) -> bool:
     """Linked, but the command is out of date, for example after Than was installed elsewhere."""
-    settings = _load(path or settings_path())
-    if not settings:
+    path = path or settings_path()
+    if not is_connected(path):
+        return False
+    settings = _load(path)
+    if settings and _remove_ours(deepcopy(settings)):
+        wanted = deepcopy(settings)
+        _add_ours(wanted)
+        if wanted != settings:
+            return True
+    return any(map(_server_outdated, desktop_configs()))
+
+
+def _server_outdated(config: Path) -> bool:
+    settings = _load(config)
+    if settings is None:
         return False
     wanted = deepcopy(settings)
-    return _remove_ours(deepcopy(settings)) and _add_ours(wanted) and wanted != settings
+    return _add_server(wanted) and wanted != settings
 
 
 def _edit(path: Path, change: Callable[[dict[str, Any]], bool]) -> Outcome:
@@ -102,7 +144,7 @@ def _load(path: Path) -> dict[str, Any] | None:
     except FileNotFoundError:
         return {}
     except (OSError, ValueError) as exc:
-        log.warning("Could not read Claude's settings.json: %s", exc)
+        log.warning("Could not read %s: %s", path.name, exc)
         return None
     if not isinstance(settings, dict):
         return None
@@ -125,7 +167,7 @@ def _save(path: Path, settings: dict[str, Any]) -> bool:
             os.fsync(file.fileno())
         os.replace(tmp, target)
     except OSError as exc:
-        log.warning("Could not write Claude's settings.json: %s", exc)
+        log.warning("Could not write %s: %s", path.name, exc)
         return False
     return True
 
@@ -175,8 +217,30 @@ def _remove_ours(settings: dict[str, Any]) -> bool:
     return changed
 
 
-def _is_ours(handler: Any) -> bool:
-    return isinstance(handler, dict) and MARK in f"{handler.get('command')} {handler.get('args')}"
+def _add_server(settings: dict[str, Any]) -> bool:
+    """Set Than's MCP server. Someone else's server of the same name, or an odd list, stays."""
+    servers = settings.get("mcpServers", {})
+    if not isinstance(servers, dict):
+        return False
+    if SERVER_NAME in servers and not _is_ours(servers[SERVER_NAME], SERVER_MARK):
+        return False
+    entry = {"command": _python(), "args": ["-P", "-m", SERVER_MARK]}
+    settings["mcpServers"] = servers | {SERVER_NAME: entry}
+    return True
+
+
+def _remove_server(settings: dict[str, Any]) -> bool:
+    servers = settings.get("mcpServers")
+    if not isinstance(servers, dict) or not _is_ours(servers.get(SERVER_NAME), SERVER_MARK):
+        return False
+    del servers[SERVER_NAME]
+    if not servers:
+        del settings["mcpServers"]
+    return True
+
+
+def _is_ours(handler: Any, mark: str = MARK) -> bool:
+    return isinstance(handler, dict) and mark in f"{handler.get('command')} {handler.get('args')}"
 
 
 def _python() -> str:

@@ -73,6 +73,12 @@ Claude Code ──hooks, status line──▶ than.claude.hook ──JSON files�
 
 When the user turns it on, `connect()` adds five background hooks (`UserPromptSubmit`, `Stop`, `StopFailure`, `SessionEnd`, `Notification`) and a status line to Claude Code's `settings.json`. The original is backed up first, and an odd or corrupt file is left alone. An existing status line stays, in which case Than has no usage numbers. `disconnect()` removes only the entries marked `than.claude.hook`.
 
+The Claude app's chat has no hooks. There, `connect()` also registers `than.claude.mcp`, a stdio MCP server with one tool, `notify`, in the app's `claude_desktop_config.json`. It posts to the same mailbox. It takes only `done` or `waiting`, so no chat text can reach Than. A chat never reports that it started, so its `done` is always announced, and there's no working animation.
+
+```
+Claude app ──notify tool──▶ than.claude.mcp ──JSON files──▶ ClaudeInbox
+```
+
 - The hook keeps only the event type, session id, time and usage percentages. Chat text is dropped inside the hook process.
 - Usage comes from the `rate_limits` field Claude Code hands to status lines, so it's only fresh while Claude Code runs in a terminal, on a Pro plan or higher.
 - Than doesn't use Claude logins, tokens or private APIs: the [terms](https://code.claude.com/docs/en/legal-and-compliance) don't allow that for third-party software.

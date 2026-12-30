@@ -20,6 +20,7 @@ class ClaudeEvent(StrEnum):
     LIMIT = "limit"  # stopped because usage ran out
     FAILED = "failed"
     CLOSED = "closed"
+    REPORTED = "reported"  # the Claude app says it's done; it never says it started
 
 
 class Notice(StrEnum):
@@ -90,6 +91,8 @@ class ClaudeTracker:
         if event is ClaudeEvent.WAITING:
             self._waiting[session] = message.ts
             return Notice.WAITING
+        if event is ClaudeEvent.REPORTED:
+            return Notice.DONE
         started = self._working.pop(session, None)
         if event is ClaudeEvent.LIMIT:
             return Notice.LIMIT
