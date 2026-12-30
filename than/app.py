@@ -18,7 +18,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 from than import diagnostics, macos
 from than.claude.connect import Outcome, connect, disconnect, is_connected, needs_repair
 from than.claude.inbox import ClaudeInbox
-from than.core.brain import Brain
+from than.core.brain import IDLE_WEIGHTS, Brain
 from than.core.claude import ClaudeTracker, Notice
 from than.core.config import Config, data_dir, load_config, save_config
 from than.core.growth import Growth
@@ -40,6 +40,7 @@ IDLE_GAP_MS = (18_000, 40_000)  # from the start of one trick to the start of th
 IDLE_MIN_MS = 8_000  # every trick runs at least this long
 STROLL_CHANCE = 0.2
 HUNT_CHANCE = 0.2
+HUNT_SCENES = ("sneak_", "chase_", "catch_", "miss_")
 CALM_MOODS = {Mood.IDLE, Mood.CHARGING, Mood.BUSY, Mood.SLEEPING}  # these give way to Claude's news
 PLAYFUL_MOODS = {Mood.IDLE, Mood.CHARGING}  # plugged in all day should still mean playtime
 PROCESS_REFRESH_MS = 3_000
@@ -134,6 +135,7 @@ class ThanApp(QObject):
         self.panel.incidents_requested.connect(self.open_incidents)
         self.panel.claude_page_requested.connect(self._open_claude_page)
         self.panel.sort_changed.connect(self._fetch_processes)
+        self.panel.tab_changed.connect(self._refresh_processes)
 
         self.tray.toggle_visible.connect(self.toggle_pet)
         self.tray.open_panel.connect(self.open_panel)
@@ -261,6 +263,12 @@ class ThanApp(QObject):
                 self._announce(notice, now)
         if self._calm:
             self.pet.set_base(self._with_claude(self._calm, now))
+            if self.claude.base_anim(now) and self._is_playing():
+                self.pet.stop_act()
+
+    def _is_playing(self) -> bool:
+        """Whether Than is busy with a trick or a hunt of its own, not with news or being petted."""
+        return self.pet.anim in IDLE_WEIGHTS or self.pet.anim.startswith(HUNT_SCENES)
 
     def _with_claude(self, anim: str, now: float) -> str:
         if self._calm is None or not self.config.claude:
@@ -308,8 +316,10 @@ class ThanApp(QObject):
         self._idle_timer.start(self._rng.randint(*IDLE_GAP_MS))
 
     def _play_idle(self) -> None:
-        waiting = self.pet.anim == Notice.WAITING.value  # don't wander off while waving at the user
-        if self._mood in PLAYFUL_MOODS and not waiting and self.pet.isVisible():
+        # No playing while Claude works, waits or has just reported.
+        claude = self.config.claude and self.claude.base_anim(time.time()) is not None
+        claude = claude or self.pet.anim.startswith("claude")
+        if self._mood in PLAYFUL_MOODS and not claude and self.pet.isVisible():
             chance = self._rng.random()
             if self.config.walk and chance < STROLL_CHANCE:
                 self.pet.stroll()
@@ -325,15 +335,15 @@ class ThanApp(QObject):
         self.panel.update_stats(self._snap or Snapshot(ts=time.time()), self._panel_title())
         self._activated_at = time.monotonic()
         self.panel.show_near(self.pet.frameGeometry())
-        self._fetch_processes.emit(self.panel.sort_by)
+        self._refresh_processes()
         self._process_timer.start()
         self.acknowledge_crash()
 
     def _refresh_processes(self) -> None:
-        if self.panel.isVisible():
-            self._fetch_processes.emit(self.panel.sort_by)
-        else:
+        if not self.panel.isVisible():
             self._process_timer.stop()
+        elif self.panel.tab == "apps":
+            self._fetch_processes.emit(self.panel.sort_by)
 
     def open_settings(self) -> None:
         if self._dialog:

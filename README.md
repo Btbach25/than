@@ -9,7 +9,7 @@ A voxel dragon that lives on your taskbar and keeps an eye on your PC. When the 
 ## What it does
 
 - **Watches your PC:** graphics card, RAM, battery, disk, network and CPU load. When something happens it changes its act, says a line, then goes back to normal.
-- **Shows the numbers:** double-click it for a stats panel with the 5 apps using the most RAM or CPU.
+- **Shows the numbers:** double-click it for a stats panel with three tabs: your PC, Claude, and the apps using the most RAM or CPU.
 - **Remembers sudden shutdowns:** after a crash it's dizzy and tells you when the PC cut out.
 - **Keeps a crash log:** every PC or app crash is saved with the temperature, RAM and battery just before it.
 - **Links with Claude Code (optional):** it forges iron while Claude works, holds up a sign when Claude is done or needs you, and shows your weekly limit in the stats panel.
@@ -55,7 +55,7 @@ Quit the Claude desktop app if you use it. In Settings, tick **Link with Claude*
 
 ## Count tokens
 
-In Settings, tick **Count tokens**. The stats panel then shows today's and the last 7 days' tokens for Claude Code and Codex, wherever you run them: a terminal, an editor or an app such as Synara. If you use Codex, its weekly and 5-hour limits appear too.
+In Settings, tick **Count tokens**. The stats panel then shows tokens for this 5-hour session, today and the last 7 days for Claude Code and Codex, wherever you run them: a terminal, an editor or an app such as Synara. If you use Codex, its weekly and 5-hour limits appear too.
 
 The numbers come from the logs both tools keep on your computer, so other computers and chats on claude.ai aren't included.
 

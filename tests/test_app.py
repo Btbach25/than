@@ -655,6 +655,7 @@ def test_an_older_look_can_be_picked_and_kept(make_app):
 def test_panel_refreshes_processes_only_while_open(make_app, machine, qtbot):
     app = make_app()
     app._process_timer.setInterval(20)
+    app.panel.show_tab("apps")
     app.start()
     qtbot.waitUntil(lambda: app._snap is not None)
     app.open_panel()
@@ -673,6 +674,7 @@ def test_sort_button_asks_for_cpu(make_app, machine, qtbot):
     app.start()
     qtbot.waitUntil(lambda: app._snap is not None)
     app.open_panel()
+    app.panel.show_tab("apps")
     app.panel.sort_buttons["cpu"].click()
     qtbot.waitUntil(lambda: machine.asked == ["ram", "cpu"])
 
@@ -963,6 +965,37 @@ def test_claude_working_waiting_and_done(linked):
     assert linked.pet.anim == "claudedone"
 
 
+@pytest.mark.parametrize("event", [ClaudeEvent.STARTED, ClaudeEvent.WAITING])
+def test_no_playing_while_claude_is_busy(linked, monkeypatch, event):
+    linked.pet.play_once("juggling", 8000)
+    from_claude(linked, event)  # cuts the trick short
+    scene = linked.pet.anim
+    assert scene.startswith("claude")
+    for chance in (0.0, STROLL_CHANCE + HUNT_CHANCE / 2, 0.9):
+        monkeypatch.setattr(linked._rng, "random", lambda c=chance: c)
+        linked._play_idle()
+        assert linked.pet.anim == scene
+    linked.claude.reset()
+    linked.poll_claude()
+    play_idle(linked, monkeypatch, 0.9)
+    assert not linked.pet.anim.startswith("claude")
+
+
+def test_the_done_sign_is_not_replaced_by_a_trick(linked, monkeypatch):
+    from_claude(linked, ClaudeEvent.REPORTED)
+    assert linked.pet.anim == "claudedone"
+    monkeypatch.setattr(linked._rng, "random", lambda: 0.9)
+    linked._play_idle()
+    assert linked.pet.anim == "claudedone"
+
+
+def test_petting_still_works_while_claude_is_busy(linked):
+    from_claude(linked, ClaudeEvent.STARTED)
+    linked.pet.play_once("petted")
+    linked.poll_claude()
+    assert linked.pet.anim == "petted"
+
+
 def test_machine_trouble_beats_claude(linked):
     feed(linked, time.time(), ram_percent=95.0)
     from_claude(linked, ClaudeEvent.WAITING)
@@ -991,6 +1024,7 @@ def test_weekly_usage_reaches_the_panel_and_warns(linked):
     linked._inbox.post_usage(ClaudeUsage(time.time(), UsageWindow(82, time.time() + 3 * 86400)))
     linked.poll_claude()
     linked.open_panel()
+    linked.panel.show_tab("claude")
     assert linked.panel.claude_week.isVisible()
     assert linked.panel.claude_week.value.text() == "82%"
     assert linked.panel.claude_week.state.text() == "3 days left"
@@ -998,10 +1032,11 @@ def test_weekly_usage_reaches_the_panel_and_warns(linked):
     assert linked.pet._bubble.isVisible()
 
 
-def test_claude_rows_are_hidden_until_linked(shown):
+def test_claude_tab_before_linking(shown):
     shown.open_panel()
-    assert not shown.panel.claude_week.isVisible()
-    assert not shown.panel.claude_button.isVisible()
+    shown.panel.show_tab("claude")
+    assert shown.panel.claude_week.value.text() == "Not linked"
+    assert shown.panel.claude_button.isVisible()
 
 
 @pytest.mark.parametrize("outcome, linked_after", [(Outcome.OK, True), (Outcome.NO_CLAUDE, False)])

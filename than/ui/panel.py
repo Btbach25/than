@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -30,16 +31,21 @@ WIDTH = 340
 MARGIN = 14
 HEADER_GAP = 8
 GAP = 8  # distance from Than
-PROC_COUNT = 5
+PROC_COUNT = 7
 PROC_VALUE_WIDTH = 64
 CLOSE_SIZE = 28
 GPU_BUSY = 70  # Config has no threshold of its own for GPU load
 UNREADABLE = "Not available"
 NO_USAGE = "Waiting for Claude Code"
-USAGE_HELP = "Appears after Claude answers in Claude Code in a terminal, on a Pro plan or higher."
+NOT_LINKED = "Not linked"
+TERMINAL_HELP = "Claude shares its limits only in a terminal: run claude there and send one message."
+LINK_HELP = "Tick Link with Claude in Settings to see your limits."
+TOKENS_HELP = "Tick Count tokens in Settings to count them here."
 CLAUDE_WARN, CLAUDE_BAD = 80, 95  # percent of the limit
 GPU_RESTING = "Paused on battery"
-TOKEN_WIDTH = 72
+TOKEN_WIDTH = 62
+SESSION_TIP = "The running 5-hour window, estimated from when replies came in."
+TABS = {"overview": "Overview", "claude": "Claude", "apps": "Apps"}
 NO_TOKENS = "No Claude Code or Codex logs found on this computer."
 
 
@@ -144,6 +150,7 @@ class StatsPanel(QWidget):
     incidents_requested = Signal()
     claude_page_requested = Signal()
     sort_changed = Signal(str)  # "ram" | "cpu"
+    tab_changed = Signal(str)  # a key of TABS
 
     def __init__(self, config: Config | None = None, parent: QWidget | None = None) -> None:
         super().__init__(
@@ -154,6 +161,7 @@ class StatsPanel(QWidget):
             | Qt.WindowType.NoDropShadowWindowHint,
         )
         self.sort_by = "ram"
+        self.tab = "overview"
         self._config = config or Config()
         self._procs: list[ProcInfo] = []
         self._anchor = QRect()
@@ -172,35 +180,33 @@ class StatsPanel(QWidget):
         self.battery = StatRow("Battery")
         self.disk = StatRow("Free disk space")
         self.network = StatRow("Network")
-        self.claude_week = StatRow("Claude this week")
-        self.claude_five_hour = StatRow("Claude 5 hours")
+        self.claude_week = StatRow("This week")
+        self.claude_five_hour = StatRow("Session, 5 hours")
         self.codex_week = StatRow("Codex this week")
         self.codex_five_hour = StatRow("Codex 5 hours")
         self._usage: ClaudeUsage | None = None
         self._tokens: TokenReport | None = None
 
+        self.pages = QStackedWidget()  # as tall as its tallest page, so the tabs stay put
+        self.pages.addWidget(
+            _page(
+                self.gpu_temp,
+                self.gpu_load,
+                self.cpu_load,
+                self.ram,
+                self.battery,
+                self.disk,
+                self.network,
+            )
+        )
+        self.pages.addWidget(self._claude_page())
+        self.pages.addWidget(self._apps_page())
+
         body = QVBoxLayout()
         body.setContentsMargins(MARGIN, 10, MARGIN, MARGIN)
-        body.setSpacing(8)
-        for row in (
-            self.gpu_temp,
-            self.gpu_load,
-            self.cpu_load,
-            self.ram,
-            self.battery,
-            self.disk,
-            self.network,
-            self.claude_week,
-            self.claude_five_hour,
-            self.codex_week,
-            self.codex_five_hour,
-        ):
-            body.addWidget(row)
-        body.addWidget(self._token_table())
-        body.addSpacing(4)
-        body.addLayout(self._process_header())
-        body.addLayout(self._process_grid())
-        body.addSpacing(4)
+        body.setSpacing(10)
+        body.addLayout(self._tab_row())
+        body.addWidget(self.pages)
         body.addLayout(self._buttons())
 
         layout = QVBoxLayout(self)
@@ -220,51 +226,57 @@ class StatsPanel(QWidget):
         if not config.tokens:
             self._tokens = None
         self.update_tokens(self._tokens)
+        self.update_claude(self._usage)
 
     def update_claude(self, usage: ClaudeUsage | None, now: float | None = None) -> None:
         """The latest Claude usage. Windows past their reset are dropped, as their numbers are outdated."""
         now = time.time() if now is None else now
         self._usage = usage
-        _show_usage(self.claude_week, usage.week if usage else None, now)
-        _show_usage(self.claude_five_hour, usage.five_hour if usage else None, now)
-        tip = f"Updated {time.strftime('%H:%M on %d %b', time.localtime(usage.ts))}" if usage else USAGE_HELP
+        missing = NO_USAGE if self._config.claude else NOT_LINKED
+        _show_usage(self.claude_five_hour, usage.five_hour if usage else None, now, missing)
+        _show_usage(self.claude_week, usage.week if usage else None, now, missing)
+        tip = f"Updated {time.strftime('%H:%M on %d %b', time.localtime(usage.ts))}" if usage else ""
         self.claude_week.setToolTip(tip)
         self.claude_five_hour.setToolTip(tip)
-        self._show_claude_rows()
+        self._update_notes()
 
-    def _show_claude_rows(self) -> None:
-        self.claude_button.setVisible(self._config.claude or self._config.tokens)
-        # The percentages only come from a terminal. With tokens to show, don't wait for them out loud.
-        for row in (self.claude_week, self.claude_five_hour):
-            row.setVisible(self._config.claude and (self._usage is not None or not self._config.tokens))
+    def _update_notes(self) -> None:
+        help_text = "" if self._usage else TERMINAL_HELP if self._config.claude else LINK_HELP
+        _set_note(self.claude_note, help_text)
+        report = self._tokens
+        if not self._config.tokens:
+            text = TOKENS_HELP
+        elif report is None or not report.complete:
+            text = "Counting"
+        else:
+            text = "" if report.claude or report.codex else NO_TOKENS
+        _set_note(self.token_note, text)
+        if self.isVisible():
+            self._fit()
 
     def update_tokens(self, report: TokenReport | None, now: float | None = None) -> None:
         now = time.time() if now is None else now
         report = report if self._config.tokens else None  # one last report can arrive after switching off
         self._tokens = report
-        self.tokens.setVisible(self._config.tokens)
+        self.tokens.setVisible(report is not None and bool(report.claude or report.codex))
         for row, window in (
-            (self.codex_week, report and report.codex_week),
             (self.codex_five_hour, report and report.codex_five_hour),
+            (self.codex_week, report and report.codex_week),
         ):
             window = current(window or None, now)
             row.setVisible(window is not None)
             _show_usage(row, window, now)
         for tool, labels in self._token_labels.items():
             used: ToolTokens | None = getattr(report, tool) if report else None
+            if report and tool == "codex" and report.claude and used and not used.week.total:
+                used = None  # installed but not in use
             for label in labels:
                 label.setVisible(used is not None)
             if used:
-                for label, tokens in zip(labels[1:], (used.today, used.week), strict=True):
+                for label, tokens in zip(labels[1:], (used.session, used.today, used.week), strict=True):
                     label.setText(short_count(tokens.total))
                     label.setToolTip(token_details(tokens))
-        found = report is not None and (report.claude or report.codex)
-        note = "Counting" if report is None or not report.complete else "" if found else NO_TOKENS
-        self.token_note.setText(note)
-        self.token_note.setVisible(bool(note))
-        self._show_claude_rows()
-        if self.isVisible():
-            self._fit()
+        self._update_notes()
 
     def show_near(self, anchor: QRect) -> None:
         """Show above `anchor`, or beside it if there's no room, always fully on screen."""
@@ -287,7 +299,7 @@ class StatsPanel(QWidget):
             self._fit()
 
     def update_processes(self, procs: list[ProcInfo]) -> None:
-        """Show up to 5 apps in the order given."""
+        """Show the heaviest apps in the order given."""
         self._procs = procs[:PROC_COUNT]
         name_width = WIDTH - 2 * MARGIN - PROC_VALUE_WIDTH - 12
         for i, (name, value) in enumerate(self._proc_labels):
@@ -364,25 +376,69 @@ class StatsPanel(QWidget):
     def _buttons(self) -> QHBoxLayout:
         self.settings_button = QPushButton("Settings")
         self.incidents_button = QPushButton("Crashes")
-        self.claude_button = QPushButton("Claude usage")
         row = QHBoxLayout()
         row.setSpacing(6)
         for button, signal in (
             (self.settings_button, self.settings_requested),
             (self.incidents_button, self.incidents_requested),
-            (self.claude_button, self.claude_page_requested),
         ):
             button.clicked.connect(lambda _checked, s=signal: self._leave_for(s))
             row.addWidget(button)
         return row
 
+    def _tab_row(self) -> QHBoxLayout:
+        self.tab_buttons = {key: QPushButton(text) for key, text in TABS.items()}
+        group = QButtonGroup(self)
+        row = QHBoxLayout()
+        row.setSpacing(0)
+        for key, button in self.tab_buttons.items():
+            button.setCheckable(True)
+            button.setChecked(key == self.tab)
+            button.setProperty("joined", key != self.tab)
+            button.clicked.connect(lambda _checked, k=key: self.show_tab(k))
+            group.addButton(button)
+            row.addWidget(button, 1)
+        return row
+
+    def show_tab(self, key: str) -> None:
+        if key == self.tab:
+            return
+        self.tab = key
+        self.tab_buttons[key].setChecked(True)
+        self.pages.setCurrentIndex(list(TABS).index(key))
+        self.tab_changed.emit(key)
+
+    def _claude_page(self) -> QWidget:
+        self.claude_note, self.token_note = plain_label(size=12), plain_label(size=12)
+        self.claude_button = QPushButton("Open Claude's usage page")
+        self.claude_button.clicked.connect(lambda: self._leave_for(self.claude_page_requested))
+        return _page(
+            self.claude_five_hour,
+            self.claude_week,
+            self.claude_note,
+            self.codex_five_hour,
+            self.codex_week,
+            self._token_table(),
+            self.token_note,
+            self.claude_button,
+        )
+
+    def _apps_page(self) -> QWidget:
+        page = _page()
+        layout = page.layout()
+        assert isinstance(layout, QVBoxLayout)
+        layout.insertLayout(0, self._process_header())
+        layout.insertLayout(1, self._process_grid())
+        return page
+
     def _token_table(self) -> QWidget:
         self.tokens = QWidget()
         grid = QGridLayout(self.tokens)
-        grid.setContentsMargins(0, 4, 0, 0)
+        grid.setContentsMargins(0, 2, 0, 0)
+        grid.setHorizontalSpacing(4)
         grid.setVerticalSpacing(4)
         grid.setColumnStretch(0, 1)
-        rows = (("Tokens", "Today", "7 days"), ("Claude", "", ""), ("Codex", "", ""))
+        rows = (("Tokens", "Session", "Today", "7 days"), ("Claude", "", "", ""), ("Codex", "", "", ""))
         labels = [[plain_label(text, bold=i == 0) for text in texts] for i, texts in enumerate(rows)]
         for i, line in enumerate(labels):
             for j, label in enumerate(line):
@@ -390,10 +446,8 @@ class StatsPanel(QWidget):
                     label.setFixedWidth(TOKEN_WIDTH)
                     label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 grid.addWidget(label, i, j)
+        labels[0][1].setToolTip(SESSION_TIP)
         self._token_labels = {"claude": labels[1], "codex": labels[2]}
-        self.token_note = plain_label(size=12)
-        self.token_note.setWordWrap(True)
-        grid.addWidget(self.token_note, len(rows), 0, 1, 3)
         return self.tokens
 
     def _process_header(self) -> QHBoxLayout:
@@ -518,10 +572,29 @@ class StatsPanel(QWidget):
         signal.emit()
 
 
-def _show_usage(row: StatRow, window: UsageWindow | None, now: float) -> None:
+def _page(*widgets: QWidget) -> QWidget:
+    page = QWidget()
+    layout = QVBoxLayout(page)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(8)
+    for widget in widgets:
+        layout.addWidget(widget)
+    layout.addStretch()
+    return page
+
+
+def _set_note(label: QLabel, text: str) -> None:
+    """The layout doesn't work out wrapped heights itself when the window fits its content."""
+    label.setWordWrap(True)
+    label.setText(text)
+    label.setFixedHeight(label.heightForWidth(WIDTH - 2 * (MARGIN + theme.BORDER)) if text else 0)
+    label.setVisible(bool(text))
+
+
+def _show_usage(row: StatRow, window: UsageWindow | None, now: float, missing: str = NO_USAGE) -> None:
     window = current(window, now)
     if window is None:
-        row.show_missing(NO_USAGE)
+        row.show_missing(missing)
         return
     level = (
         Level.BAD if window.used >= CLAUDE_BAD else Level.WARN if window.used >= CLAUDE_WARN else Level.GOOD

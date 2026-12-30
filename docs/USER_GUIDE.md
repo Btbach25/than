@@ -85,7 +85,11 @@ These are the defaults. The limits can be changed in Settings.
 
 ## Stats panel
 
-Double-click Than to see GPU temperature and load, CPU load, RAM, battery, free disk space and network, plus the 5 heaviest apps by RAM or CPU. Click anywhere else to close it.
+Double-click Than to open it, and click anywhere else to close it. It has three tabs:
+
+- **Overview:** GPU temperature and load, CPU load, RAM, battery, free disk space and network.
+- **Claude:** how much of the 5-hour session and the week is used, and the tokens. See [Claude Code](#claude-code).
+- **Apps:** the 7 heaviest apps by RAM or CPU.
 
 GPU readings need an NVIDIA card. On battery they pause so the card can sleep.
 
@@ -118,12 +122,12 @@ Every time the PC cuts out or Than crashes, an entry is saved with the time, the
 
 Tick **Link with Claude** in Settings and open a new Claude Code session.
 
-- Than forges iron while Claude works, and holds up a sign when Claude is done or needs you. Answers quicker than 20 seconds aren't announced.
+- Than forges iron while Claude works, and holds up a sign when Claude is done or needs you. It does no tricks, strolls or hunts meanwhile. Answers quicker than 20 seconds aren't announced.
 - **Chats in the Claude desktop app** have no hooks, so linking also adds a small tool called `notify` to the app's `claude_desktop_config.json`. Quit the app completely before linking (also from the system tray), because a running app can overwrite its config. Then open it again and allow the tool when it first asks. Claude chooses when to call it. If it often forgets, add this to your personal preferences in the app: *When a longer task is done or you need my answer, call Than's notify tool.*
 - The stats panel shows your weekly and 5-hour limits. The numbers come from Claude Code's status line, so they only update while you use it in a terminal, on a Pro plan or higher.
 - Until the first numbers arrive, the panel says **Waiting for Claude Code**. Run `claude` in a terminal and send one message to fill it in. The Claude desktop app and claude.ai don't provide these numbers to Than.
 - If you already have your own status line, Than leaves it alone and can't show limits.
-- **Count tokens** shows tokens for today and the last 7 days, including today, from the logs that Claude Code and Codex keep on this computer. It works wherever you run them, also inside apps like Synara. Hover over a number to see input, cached input and output. Cached input is usually by far the largest part.
+- **Count tokens** shows tokens for the running 5-hour session, today and the last 7 days, including today, from the logs that Claude Code and Codex keep on this computer. It works wherever you run them, also inside apps like Synara. Hover over a number to see input, cached input and output. Cached input is usually by far the largest part. The session is estimated from when replies came in.
 - Codex writes its limits in those logs, so its weekly and 5-hour percentages appear as well. Claude Code doesn't, so for Claude's percentages use a terminal or the **Claude usage** button.
 - Than never asks for or reads your Claude login. `settings.json` and the app's config are backed up before they're changed.
 

@@ -25,6 +25,7 @@ DAYS = 7
 BUDGET_S = 0.25  # per scan, because the same thread also measures the PC
 FORK_GAP_S = 1.0  # a forked Codex session starts with a copy of its parent, written in one burst
 WEEK_MIN, FIVE_HOUR_MIN = 7 * 24 * 60, 5 * 60
+SESSION_S = FIVE_HOUR_MIN * 60.0
 
 
 @dataclass(slots=True)
@@ -45,13 +46,17 @@ class _Tool:
     logs: dict[str, _Log] = field(default_factory=dict)
     used: dict[str, tuple[float, Tokens]] = field(default_factory=dict)  # response -> time and tokens
 
-    def add_up(self, today: float) -> ToolTokens:
-        now, week = Tokens(), Tokens()
-        for ts, tokens in self.used.values():
+    def add_up(self, now: float, midnight: float) -> ToolTokens:
+        session, today, week = Tokens(), Tokens(), Tokens()
+        started = float("-inf")
+        for ts, tokens in sorted(self.used.values(), key=lambda entry: entry[0]):
             week += tokens
-            if ts >= today:
-                now += tokens
-        return ToolTokens(now, week)
+            if ts >= midnight:
+                today += tokens
+            if ts >= started + SESSION_S:  # the first message after a window ends starts the next one
+                started, session = ts, Tokens()
+            session += tokens
+        return ToolTokens(session if now < started + SESSION_S else Tokens(), today, week)
 
 
 class TokenCounter:
@@ -73,8 +78,8 @@ class TokenCounter:
         complete = self._read(claude_folders, self._claude, self._claude_line, since, deadline)
         complete &= self._read(codex_folders, self._codex, self._codex_line, since, deadline)
         return TokenReport(
-            self._claude.add_up(today) if _any_exists(claude_folders) else None,
-            self._codex.add_up(today) if _any_exists(codex_folders) else None,
+            self._claude.add_up(now, today) if _any_exists(claude_folders) else None,
+            self._codex.add_up(now, today) if _any_exists(codex_folders) else None,
             self._limit(WEEK_MIN),
             self._limit(FIVE_HOUR_MIN),
             complete,

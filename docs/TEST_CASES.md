@@ -125,12 +125,14 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | PN-01 | All readings | Open the panel | Every row has a number and a state in words | `test_full_snapshot` |
 | PN-02 | Missing sensors | No GPU, no battery | Says it's not available and hides the battery row | `test_missing_values_say_so_and_battery_disappears` |
 | PN-03 | Open before the first sample | Double-click right after opening the app | The panel opens without errors | `test_open_panel_before_the_first_sample` |
-| PN-04 | App list | Open the panel, wait, close | Refreshes while open, stops when closed | `test_panel_refreshes_processes_only_while_open` |
+| PN-04 | App list | Open the Apps tab, wait, close | Refreshes while open, stops when closed | `test_panel_refreshes_processes_only_while_open` |
 | PN-05 | Sort by CPU | Press CPU | The new list is sorted by CPU | `test_sort_button_asks_for_cpu` |
 | PN-06 | Change limits | Lower the RAM limit with the panel open | The words follow the new limit | `test_panel_uses_new_thresholds` |
 | PN-07 | Click outside | The panel loses focus | The panel closes | `test_closes_when_it_loses_focus` |
 | PN-08 | HTML in an app name | A process named `<b>x</b>` | Shown as is | `test_names_are_never_html` |
 | PN-09 | Closed panel | New readings arrive after closing | The window isn't touched | `test_a_closed_panel_is_left_alone` |
+| PN-10 | Tabs | Switch between Overview, Claude and Apps | The panel keeps its place and size | `test_tabs_keep_the_panel_in_place` |
+| PN-11 | No Claude numbers yet | Open the Claude tab | It says what to turn on or do | `test_claude_tab_says_how_to_get_numbers` |
 
 ## Settings
 
@@ -255,7 +257,10 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | CL-49 | Codex limits | Several logs with percentages | The newest is shown | `test_codex_limits_come_from_the_newest_log` |
 | CL-50 | Token privacy | Logs hold chats and paths | Only numbers are kept, nothing is written | `test_only_numbers_are_kept` |
 | CL-51 | Token count off | Leave **Count tokens** unticked | Logs are never opened | `test_worker_counts_only_when_asked` |
-| CL-52 | Tokens on the panel | Turn it on without percentages from a terminal | Tokens show, and no "Waiting for Claude Code" | `test_panel_shows_tokens_only_when_on` |
+| CL-52 | Tokens on the panel | Turn it on, with Codex installed but not in use | Tokens show, without a Codex row | `test_panel_shows_tokens_only_when_on` |
+| CL-53 | Session tokens | Replies across several hours | Only the running 5 hours count | `test_session_is_the_running_five_hours` |
+| CL-54 | A trick while Claude works or waits | Claude starts during a trick | The trick stops, and no new one starts until Claude is done | `test_no_playing_while_claude_is_busy` |
+| CL-55 | A trick over the done sign | A trick is due while the sign is up | The sign stays | `test_the_done_sign_is_not_replaced_by_a_trick` |
 
 ## Performance
 

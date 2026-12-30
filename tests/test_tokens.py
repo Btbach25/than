@@ -201,20 +201,29 @@ def test_short_counts(count, text):
 def test_panel_shows_tokens_only_when_on(qtbot):
     panel = StatsPanel(Config(claude=True))
     qtbot.addWidget(panel)
-    report = TokenReport(claude=ToolTokens(Tokens(1000, 200_000, 500), Tokens(0, 5_000_000, 0)))
+    used = ToolTokens(Tokens(900), Tokens(1000, 200_000, 500), Tokens(0, 5_000_000, 0))
+    report = TokenReport(claude=used, codex=ToolTokens())
     panel.update_tokens(report)
-    assert panel.tokens.isHidden() and not panel.claude_week.isHidden()
+    assert panel.tokens.isHidden()
     panel.set_config(Config(claude=True, tokens=True))
     assert panel.token_note.text() == "Counting"
     panel.update_tokens(report)
-    _, today, week = panel._token_labels["claude"]
-    assert (today.text(), week.text()) == ("201.5K", "5.0M")
+    _, session, today, week = panel._token_labels["claude"]
+    assert (session.text(), today.text(), week.text()) == ("900", "201.5K", "5.0M")
     assert "Cached input: 200,000" in today.toolTip()
-    assert all(label.isHidden() for label in panel._token_labels["codex"])
+    assert all(label.isHidden() for label in panel._token_labels["codex"])  # installed but not in use
     assert panel.token_note.isHidden()
-    assert panel.claude_week.isHidden()  # no percentages yet, so don't wait for them out loud
     panel.update_tokens(TokenReport())
     assert "No Claude Code or Codex logs" in panel.token_note.text()
+
+
+def test_session_is_the_running_five_hours(homes):
+    hour = 3600
+    times = {"old": -11, "start": -4, "later": -1}  # hours before noon
+    claude_log(homes, *(reply(NOON + h * hour, key=k, cached=0, output=0) for k, h in times.items()))
+    count = counter(homes)
+    assert count.scan(NOON, LONG).claude.session.total == 20
+    assert count.scan(NOON + 2 * hour, LONG).claude.session.total == 0  # that window is over
 
 
 def test_worker_counts_only_when_asked(qtbot, tmp_path, monkeypatch):

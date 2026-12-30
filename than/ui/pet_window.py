@@ -176,6 +176,14 @@ class PetWindow(QWidget):
         self._queue.clear()
         self._start_once(anim, min_ms)
 
+    def stop_act(self) -> None:
+        """Cut a trick or a hunt short and go back to base."""
+        self._queue.clear()
+        if self._state is State.STROLL:
+            self._end_stroll()
+        elif self._state is State.ONCE:
+            self._enter(State.BASE, self._base)
+
     def evolve(self, before: int) -> bool:
         """Play the growth from level `before` to the next. False if there's no good moment for it now.
 

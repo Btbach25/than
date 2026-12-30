@@ -3,6 +3,7 @@ from PySide6.QtCore import QRect, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel, QWidget
 
+from than.core.claude import ClaudeUsage, UsageWindow
 from than.core.config import Config
 from than.core.types import ProcInfo, Snapshot
 from than.ui.panel import GPU_RESTING, UNREADABLE, BlockMeter, Level, StatsPanel
@@ -20,7 +21,8 @@ FULL = Snapshot(
     disk_free_percent=42,
     net_ok=True,
 )
-PROCS = [ProcInfo(f"app{i}.exe", i, ram_mb=3000 - i * 500, cpu_percent=i + 0.5) for i in range(7)]
+NOW = 1_000_000.0
+PROCS = [ProcInfo(f"app{i}.exe", i, ram_mb=3000 - i * 500, cpu_percent=i + 0.5) for i in range(9)]
 
 
 @pytest.fixture
@@ -108,12 +110,12 @@ def test_meter_blocks(qtbot, percent, filled):
     assert meter.filled == filled
 
 
-def test_processes_keep_order_and_stop_at_five(panel):
+def test_processes_keep_order_and_stop_at_seven(panel):
     panel.update_processes(PROCS)
     texts = [(n.text(), v.text()) for n, v in panel._proc_labels]
     assert texts[0] == ("app0.exe", "2.9 GB")
     assert texts[4] == ("app4.exe", "1000 MB")
-    assert len(texts) == 5
+    assert len(texts) == 7
     panel.update_processes(PROCS[:1])
     assert panel._proc_labels[1][0].text() == ""
 
@@ -186,6 +188,35 @@ def test_closes_when_it_loses_focus(panel, qtbot):
     other.show()
     other.activateWindow()
     qtbot.waitUntil(lambda: not panel.isVisible())
+
+
+def test_tabs_keep_the_panel_in_place(panel, qtbot):
+    panel.update_stats(FULL, "")
+    panel.update_processes(PROCS)
+    panel.show_near(QRect(400, 700, 100, 100))
+    before = panel.geometry()
+    assert panel.ram.isVisible() and not panel._proc_labels[0][0].isVisible()
+    with qtbot.waitSignal(panel.tab_changed) as sent:
+        QTest.mouseClick(panel.tab_buttons["apps"], Qt.MouseButton.LeftButton)
+    assert sent.args == ["apps"]
+    assert panel._proc_labels[6][0].isVisible() and not panel.ram.isVisible()
+    QTest.mouseClick(panel.tab_buttons["claude"], Qt.MouseButton.LeftButton)
+    assert panel.claude_week.isVisible()
+    assert panel.geometry() == before
+    panel.close()
+    panel.show_near(QRect(400, 700, 100, 100))
+    assert panel.claude_week.isVisible()  # the last tab is remembered
+
+
+def test_claude_tab_says_how_to_get_numbers(panel):
+    assert panel.claude_week.value.text() == "Not linked"
+    assert "Link with Claude" in panel.claude_note.text() and "Count tokens" in panel.token_note.text()
+    panel.set_config(Config(claude=True, tokens=True))
+    assert panel.claude_week.value.text() == "Waiting for Claude Code"
+    assert "terminal" in panel.claude_note.text()
+    panel.update_claude(ClaudeUsage(NOW, UsageWindow(61, NOW + 90_000), UsageWindow(34, NOW + 60)), NOW)
+    assert (panel.claude_five_hour.value.text(), panel.claude_week.value.text()) == ("34%", "61%")
+    assert panel.claude_note.isHidden()
 
 
 def test_a_closed_panel_is_left_alone(panel):

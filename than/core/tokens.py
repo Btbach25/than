@@ -23,6 +23,7 @@ class Tokens:
 
 @dataclass(frozen=True, slots=True)
 class ToolTokens:
+    session: Tokens = Tokens()  # the running 5-hour window, estimated from when replies came in
     today: Tokens = Tokens()
     week: Tokens = Tokens()  # today and the 6 days before
 

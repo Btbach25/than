@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- The stats panel is shorter and has three tabs: Overview, Claude and Apps.
+- No idle tricks while Claude works, waits for you or has just finished.
+- The Claude tab shows the 5-hour session and the week in percent, and the session's tokens.
+
 ## 0.5.1
 
 - Check boxes and tips are readable when the computer is in dark mode.

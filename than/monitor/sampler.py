@@ -70,7 +70,7 @@ class Sampler:
             fullscreen=self._safe("fullscreen", native.is_fullscreen_app, False),
         )
 
-    def top_processes(self, by: str = "ram", n: int = 5) -> list[ProcInfo]:
+    def top_processes(self, by: str = "ram", n: int = 7) -> list[ProcInfo]:
         """The n heaviest apps, with processes of the same name merged.
 
         CPU is the average since the previous call, so the first call always gives 0.
