@@ -15,7 +15,7 @@ from PySide6.QtCore import QLockFile, QObject, QPoint, Qt, QThread, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
-from than import diagnostics
+from than import diagnostics, macos
 from than.claude.connect import Outcome, connect, disconnect, is_connected, needs_repair
 from than.claude.inbox import ClaudeInbox
 from than.core.brain import Brain
@@ -333,6 +333,7 @@ class ThanApp(QObject):
         self._dialog.config_changed.connect(self._apply_dialog)
         self._dialog.finished.connect(self._forget_dialog)
         self._dialog.show()
+        macos.activate()
 
     def _forget_dialog(self) -> None:
         if self._dialog:
@@ -347,6 +348,7 @@ class ThanApp(QObject):
         dialog.finished.connect(lambda _result: self._forget_incidents(dialog))
         self._incidents = dialog
         dialog.show()
+        macos.activate()
 
     def _forget_incidents(self, closed: QDialog) -> None:
         if self._incidents is closed:  # another window may already have replaced it
@@ -379,7 +381,7 @@ class ThanApp(QObject):
     def apply_config(self, config: Config) -> None:
         config = config.sanitized()
         if config.autostart != is_autostart() and not set_autostart(config.autostart):
-            log.warning("Could not change the start-with-Windows setting")
+            log.warning("Could not change the startup setting")
             config = replace(config, autostart=is_autostart())
         self.config = config
         self.brain.set_config(config)
@@ -433,6 +435,7 @@ def main() -> int:
     qt = QApplication(sys.argv)
     qt.setApplicationName("Than")
     qt.setQuitOnLastWindowClosed(False)
+    macos.hide_from_dock()
 
     lock = QLockFile(str(folder / "than.lock"))
     if is_already_running(lock):

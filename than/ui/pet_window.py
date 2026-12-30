@@ -22,7 +22,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QWidget
 
 from than.core.config import Config
-from than.ui.bubble import SpeechBubble, screen_area
+from than.ui.bubble import SpeechBubble, pin_to_every_space, screen_area
 from than.ui.sprites import AnimInfo, SpriteBook
 from than.ui.turntable import Turntable
 
@@ -98,6 +98,7 @@ class PetWindow(QWidget):
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)  # or it hides behind other apps
         self.setMouseTracking(True)  # notices a released button even if another window took the release event
         self.setWindowTitle("Than")
 
@@ -526,6 +527,7 @@ class PetWindow(QWidget):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
+        pin_to_every_space(self)
         self.reclamp()
         self._clock.start()
         self._timer.start(self._interval())

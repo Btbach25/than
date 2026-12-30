@@ -1,4 +1,4 @@
-"""Measures the PC with psutil, NVML and a few Win32 calls."""
+"""Measures the PC with psutil, NVML and a few system calls."""
 
 from __future__ import annotations
 
@@ -12,12 +12,15 @@ from typing import TypeVar
 
 import psutil
 
+from than import macos
 from than.core.types import ProcInfo, Snapshot
 from than.monitor import winapi
 from than.monitor.gpu import NO_READING, GpuReader
 
 log = logging.getLogger(__name__)
 T = TypeVar("T")
+
+native = macos if macos.ON_MAC else winapi
 
 _GIB = 1024**3
 _MIB = 1024**2
@@ -53,6 +56,7 @@ class Sampler:
             cpu_percent=self._safe("cpu", self._cpu, None),
             gpu_percent=gpu.percent,
             gpu_temp=gpu.temp,
+            heat=self._safe("heat", macos.heat_level, None),
             ram_percent=ram_percent,
             ram_used_gb=ram_used,
             ram_total_gb=ram_total,
@@ -60,8 +64,8 @@ class Sampler:
             plugged=plugged,
             disk_free_percent=self._safe("disk", _disk_free, None),
             net_ok=self._safe("net", _net_ok, None),
-            idle_seconds=self._safe("idle", winapi.idle_seconds, 0.0),
-            fullscreen=self._safe("fullscreen", winapi.is_fullscreen_app, False),
+            idle_seconds=self._safe("idle", native.idle_seconds, 0.0),
+            fullscreen=self._safe("fullscreen", native.is_fullscreen_app, False),
         )
 
     def top_processes(self, by: str = "ram", n: int = 5) -> list[ProcInfo]:
@@ -167,5 +171,7 @@ def _disk_free() -> float | None:
 
 def _net_ok() -> bool | None:
     """Whether a real network adapter is up. Only asks the OS and sends no packets."""
+    if macos.ON_MAC:  # adapters on a Mac stay up without a cable or Wi-Fi
+        return macos.is_online()
     real = [stats.isup for name, stats in psutil.net_if_stats().items() if not _VIRTUAL_NIC.search(name)]
     return any(real) if real else None

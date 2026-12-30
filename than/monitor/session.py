@@ -40,7 +40,9 @@ class _Session:
 
 
 def find_unexpected_shutdown(since: float) -> bool | None:
-    """Whether the System log has an abnormal shutdown after `since`. None if it can't be read."""
+    """Whether the system log has an abnormal shutdown after `since`. None if it can't be read."""
+    if sys.platform == "darwin":
+        return _mac_shutdown_was_abnormal()
     if sys.platform != "win32":
         return None
     tool = Path(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "wevtutil.exe")  # noqa: SIM112
@@ -57,6 +59,20 @@ def find_unexpected_shutdown(since: float) -> bool | None:
         log.warning("Could not query the Windows event log: %s", exc)
         return None
     return bool(result.stdout.strip())
+
+
+def _mac_shutdown_was_abnormal() -> bool | None:
+    """macOS logs a shutdown before the reboot that follows it. Two reboots in a row mean a power cut."""
+    try:
+        command = ["/usr/bin/last", "-n", "2", "reboot", "shutdown"]
+        result = subprocess.run(command, capture_output=True, check=True, timeout=_QUERY_TIMEOUT_S, text=True)
+    except (OSError, subprocess.SubprocessError) as exc:
+        log.warning("Could not read the login history: %s", exc)
+        return None
+    events = [
+        line.split()[0] for line in result.stdout.splitlines() if line.startswith(("reboot", "shutdown"))
+    ]
+    return events[1] == "reboot" if len(events) == 2 and events[0] == "reboot" else None
 
 
 def _event_query(since: float) -> str:

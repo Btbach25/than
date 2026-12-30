@@ -44,6 +44,8 @@ def desktop_configs() -> list[Path]:
     """The Claude app's config file, wherever this kind of install keeps it. Empty without the app."""
     local, roaming = os.environ.get("LOCALAPPDATA"), os.environ.get("APPDATA")
     folders = [Path(roaming) / "Claude"] if roaming else []
+    if sys.platform == "darwin":
+        folders.append(Path.home() / "Library" / "Application Support" / "Claude")
     if local:
         folders += Path(local, "Packages").glob("Claude_*/LocalCache/Roaming/Claude")
         folders += Path(local, "Claude-Data").glob("*")

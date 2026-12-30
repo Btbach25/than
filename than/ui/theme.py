@@ -14,7 +14,7 @@ CORAL = "#F2B8A8"
 MINT = "#A9D8C6"
 
 BORDER = 2  # border width in logical pixels
-FONT_FAMILIES = ["Segoe UI", "Noto Sans", "DejaVu Sans"]  # the last two are for Linux
+FONT_FAMILIES = ["Segoe UI", "Helvetica Neue", "Noto Sans", "DejaVu Sans"]  # Windows, macOS, Linux
 
 
 def font(size: int = 13, bold: bool = False) -> QFont:

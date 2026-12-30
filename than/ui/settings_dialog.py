@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from than import macos
 from than.core.config import LIMITS, Config
 from than.core.growth import HOURS_TO_REACH, Growth
 from than.ui import theme
@@ -43,6 +44,8 @@ THRESHOLDS = (
     NumberField("disk_low", "Disk is nearly full below", " %"),
     NumberField("battery_low", "Battery is low from", " %"),
 )
+if macos.ON_MAC:  # it reports heat in levels rather than °C
+    THRESHOLDS = tuple(field for field in THRESHOLDS if not field.key.startswith("gpu_"))
 BEHAVIOUR = (
     NumberField("idle_sleep_s", "Than naps when you're away for", " s", 30),
     NumberField("say_cooldown_s", "Repeat the same warning after", " s", 60),
@@ -50,7 +53,7 @@ BEHAVIOUR = (
 )
 SWITCHES = (
     ("walk", "Let Than walk and hunt"),
-    ("autostart", "Start with Windows"),
+    ("autostart", "Start at login" if macos.ON_MAC else "Start with Windows"),
 )
 LOOKS = ("Newest", "Baby", "Teen", "Adult")  # index = Config.look
 CLAUDE_HELP = (

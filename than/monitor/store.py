@@ -10,7 +10,7 @@ import logging
 import os
 import sqlite3
 from collections.abc import Callable
-from dataclasses import astuple, fields
+from dataclasses import fields
 from pathlib import Path
 from typing import TypeVar
 
@@ -45,7 +45,7 @@ PRAGMA user_version = {SCHEMA_VERSION};
 COMMIT;
 """
 
-_COLUMNS = tuple(f.name for f in fields(Snapshot))
+_COLUMNS = tuple(f.name for f in fields(Snapshot) if f.name != "heat")  # heat has no use later on
 _BOOL_COLUMNS = frozenset({"plugged", "net_ok", "fullscreen"})  # SQLite returns 0/1
 _INSERT = f"INSERT INTO samples ({', '.join(_COLUMNS)}) VALUES ({', '.join('?' * len(_COLUMNS))})"
 _SELECT = f"SELECT {', '.join(_COLUMNS)} FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts"
@@ -64,7 +64,7 @@ class Store:
         self._db = self._open()
 
     def add(self, snap: Snapshot) -> None:
-        self._run(lambda db: db.execute(_INSERT, astuple(snap)), None)
+        self._run(lambda db: db.execute(_INSERT, tuple(getattr(snap, name) for name in _COLUMNS)), None)
 
     def recent(self, seconds: float, now: float) -> list[Snapshot]:
         """Samples within [now - seconds, now], oldest first."""

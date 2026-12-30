@@ -24,6 +24,7 @@ class Snapshot:
     net_ok: bool | None = None
     idle_seconds: float = 0.0  # time without keyboard or mouse input
     fullscreen: bool = False
+    heat: int | None = None  # Macs only: 0 normal, 1 fair, 2 serious, 3 critical
 
 
 class Mood(StrEnum):

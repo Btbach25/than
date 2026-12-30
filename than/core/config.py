@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
@@ -80,11 +81,13 @@ class Config:
 
 
 def data_dir() -> Path:
-    """The data folder: %LOCALAPPDATA%\\Than on Windows. Set THAN_HOME to move it."""
+    """The data folder: %LOCALAPPDATA%\\Than, or Application Support on a Mac. Set THAN_HOME to move it."""
     if home := os.environ.get("THAN_HOME"):
         return Path(home)
     if local := os.environ.get("LOCALAPPDATA"):
         return Path(local) / "Than"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Than"
     return Path.home() / ".local" / "share" / "than"
 
 

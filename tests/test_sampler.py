@@ -61,8 +61,10 @@ def machine(monkeypatch):
     }
     for name, fake in fakes.items():
         monkeypatch.setattr(psutil, name, fake, raising=False)
-    monkeypatch.setattr(sampler_module.winapi, "idle_seconds", lambda: 12.0)
-    monkeypatch.setattr(sampler_module.winapi, "is_fullscreen_app", lambda: True)
+    monkeypatch.setattr(sampler_module.macos, "ON_MAC", False)
+    monkeypatch.setattr(sampler_module.macos, "heat_level", lambda: 0)
+    monkeypatch.setattr(sampler_module.native, "idle_seconds", lambda: 12.0)
+    monkeypatch.setattr(sampler_module.native, "is_fullscreen_app", lambda: True)
     return monkeypatch
 
 
@@ -136,8 +138,8 @@ def test_one_broken_sensor_only_loses_its_fields(machine, sampler, caplog, senso
 def test_everything_broken_still_returns_snapshot(machine, sampler, gpu):
     for name in ("cpu_percent", "virtual_memory", "sensors_battery", "disk_usage", "net_if_stats"):
         machine.setattr(psutil, name, boom)
-    machine.setattr(sampler_module.winapi, "idle_seconds", boom)
-    machine.setattr(sampler_module.winapi, "is_fullscreen_app", boom)
+    machine.setattr(sampler_module.native, "idle_seconds", boom)
+    machine.setattr(sampler_module.native, "is_fullscreen_app", boom)
     gpu.read = boom
     snap = sampler.sample()
     assert (snap.ram_percent, snap.gpu_temp, snap.net_ok) == (None, None, None)

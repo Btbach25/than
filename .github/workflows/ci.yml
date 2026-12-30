@@ -15,6 +15,9 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
         python: ["3.11", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.13"
     runs-on: ${{ matrix.os }}
     env:
       QT_QPA_PLATFORM: offscreen
@@ -58,3 +61,29 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall.ps1
           if ($LASTEXITCODE -ne 0 -or (Test-Path $app) -or (Test-Path $link)) { exit 1 }
           exit 0
+
+  mac-installer:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install, run for a while, take a picture, uninstall
+        run: |
+          ./install.command
+          log="$HOME/Library/Application Support/Than/than.log"
+          sleep 25
+          pgrep -fl -- "-m than$"
+          screencapture -x screen.png || true
+          "$HOME/Library/Than/venv/bin/python" tools/mac_report.py
+          echo "--- than.log"; cat "$log"
+          pkill -f -- "-m than$"; sleep 3
+          ./install.command --no-launch
+          ./uninstall.command
+          [ ! -e "$HOME/Library/Than" ] && [ ! -e "$HOME/Applications/Than.app" ]
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-screen
+          path: screen.png
