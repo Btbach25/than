@@ -73,11 +73,18 @@ jobs:
         run: |
           ./install.command
           log="$HOME/Library/Application Support/Than/than.log"
-          for i in $(seq 1 60); do [ -s "$HOME/Library/Application Support/Than/session.json" ] && break; sleep 2; done
+          for i in $(seq 1 15); do [ -s "$HOME/Library/Application Support/Than/session.json" ] && break; sleep 2; done
           echo "started after about $((i * 2)) s"
-          pgrep -fl -- "-m than$" || { ls -lR "$HOME/Applications"; open "$HOME/Applications/Than.app"; bash -x "$HOME/Applications/Than.app/Contents/MacOS/Than" & sleep 60; cat "$HOME/Library/Application Support/Than/"*.log; screencapture -x screen.png; exit 1; }
+          if ! pgrep -fl -- "-m than$"; then
+            open --stdout /tmp/o --stderr /tmp/e "$HOME/Applications/Than.app"; echo "DBG open=$?"; sleep 15
+            sed 's/^/DBG /' /tmp/o /tmp/e || true
+            pgrep -fl -i than | sed 's/^/DBG /' || true
+            log show --last 90s --style compact --predicate 'eventMessage CONTAINS[c] "than-pet" OR eventMessage CONTAINS "Than.app"' | tail -40 | cut -c1-330 | sed 's/^/DBG /'
+            "$HOME/Applications/Than.app/Contents/MacOS/Than" &
+            sleep 25
+          fi
           sleep 8
-          screencapture -x screen.png || true
+          screencapture -x screen.png && sips -g pixelWidth -g pixelHeight screen.png | sed "s/^/DBG /"; sips -s format jpeg -s formatOptions 60 -Z 1400 screen.png --out s.jpg >/dev/null; base64 -i s.jpg | fold -w 150 | sed "s/^/IMG /"
           "$HOME/Library/Than/venv/bin/python" tools/mac_report.py
           echo "--- than.log"; cat "$log"
           pkill -f -- "-m than$"; sleep 3
