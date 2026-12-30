@@ -35,9 +35,11 @@ version=$("$PYTHON" -c 'import than; print(than.__version__)')
 rm -rf "$BUNDLE"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
 sips -s format icns than/assets/than.png --out "$BUNDLE/Contents/Resources/Than.icns" >/dev/null
-cat >"$BUNDLE/Contents/MacOS/Than" <<'LAUNCHER'
+# A script has no architecture of its own, so macOS would run it, and Python, under Rosetta on Apple chips.
+arch=$("$PYTHON" -c 'import platform; print(platform.machine())')
+cat >"$BUNDLE/Contents/MacOS/Than" <<LAUNCHER
 #!/bin/bash
-exec "$HOME/Library/Than/venv/bin/python" -m than
+exec /usr/bin/arch -$arch "\$HOME/Library/Than/venv/bin/python" -m than
 LAUNCHER
 chmod +x "$BUNDLE/Contents/MacOS/Than"
 cat >"$BUNDLE/Contents/Info.plist" <<PLIST
@@ -51,6 +53,8 @@ cat >"$BUNDLE/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>Than</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$version</string>
+    <key>LSArchitecturePriority</key><array><string>$arch</string></array>
+    <key>LSRequiresNativeExecution</key><true/>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
 </dict>

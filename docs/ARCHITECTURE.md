@@ -12,6 +12,7 @@ Sampler ──Snapshot──▶ Brain ──Decision──▶ PetWindow
 | `than/monitor` | Reads the PC, writes SQLite, notices sudden shutdowns | `core`, psutil, pynvml, ctypes |
 | `than/claude` | Claude Code hooks, file mailbox, edits Claude's `settings.json` | `core`, `monitor.winapi`, standard library |
 | `than/ui` | Drawing and mouse | `core`, `monitor.incidents`, PySide6 |
+| `than/macos.py` | Every macOS call. Safe values elsewhere | Standard library only |
 | `than/worker.py` | Background thread that runs `monitor` | `core`, `monitor`, PySide6 |
 | `than/diagnostics.py` | Catches unhandled errors and writes the log | PySide6 |
 | `than/app.py` | Wires the layers together | Everything |

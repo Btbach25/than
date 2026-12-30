@@ -1,6 +1,7 @@
 # User guide
 
 - [Install, update, remove](#install-update-remove)
+- [On a Mac](#on-a-mac)
 - [Everyday use](#everyday-use)
 - [What Than's moods mean](#what-thans-moods-mean)
 - [Stats panel](#stats-panel)
@@ -26,6 +27,19 @@ It doesn't ask for Administrator rights. Afterwards you can delete the extracted
 **Update.** Quit Than, download the new zip, and run its `install.bat`. Settings, history and hours together are kept.
 
 **Remove.** Run `uninstall.bat` from the zip. It removes the program, the shortcuts, the startup entry and the Claude Code hooks. Your data stays in `%LOCALAPPDATA%\Than`; delete that folder too if you don't need it.
+
+## On a Mac
+
+This is a trial version for macOS 14 or newer.
+
+**Install.** You need [Python 3.11 or newer](https://www.python.org/downloads/macos/). Extract the zip and double-click `install.command`. macOS blocks it the first time because it isn't signed by an Apple developer: open **System Settings, Privacy & Security**, scroll down and press **Open Anyway**. No administrator password is needed. The program goes to `~/Library/Than` and the app to `~/Applications`. `uninstall.command` removes both.
+
+**What's different**
+
+- macOS has no official way to read the temperature in °C. The stats panel shows its four heat levels instead: Normal, Fair, Serious and Critical. There is no GPU load.
+- Than stands above the Dock, and its icon is in the menu bar.
+- Data is kept in `~/Library/Application Support/Than`.
+- On a MacBook with a notch, a full-screen app may not be noticed, so Than doesn't fade there.
 
 ## Everyday use
 

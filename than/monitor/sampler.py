@@ -50,7 +50,9 @@ class Sampler:
         """Take one sample, never raising. A broken sensor just leaves its field as None."""
         ram_percent, ram_used, ram_total = self._safe("ram", _ram, (None, None, None))
         battery, plugged = self._safe("battery", _battery, (None, None))
-        gpu = self._safe("gpu", lambda: self._gpu.read(on_battery=plugged is False), NO_READING)
+        gpu = NO_READING  # no Mac has an NVIDIA card any more
+        if not macos.ON_MAC:
+            gpu = self._safe("gpu", lambda: self._gpu.read(on_battery=plugged is False), NO_READING)
         return Snapshot(
             ts=self._clock(),
             cpu_percent=self._safe("cpu", self._cpu, None),

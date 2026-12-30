@@ -29,6 +29,8 @@ You need Windows 10 or 11.
 2. Double-click `install.bat`. If Python 3.11 or newer is missing, it offers to install it.
 3. From then on, open Than from the Desktop or the Start Menu.
 
+**On a Mac (trial):** double-click `install.command`, then open Than from the Applications folder of your home folder. Differences are listed in the [user guide](docs/USER_GUIDE.md#on-a-mac).
+
 Run `install.bat` from a newer version to update, and `uninstall.bat` to remove it. Windows may ask before running a file from the internet. Both files only call the scripts in the `scripts` folder, which you can open and read.
 
 | Do this | To get this |
