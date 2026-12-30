@@ -74,7 +74,9 @@ jobs:
           ./install.command
           log="$HOME/Library/Application Support/Than/than.log"
           sleep 25
-          pgrep -fl -- "-m than$"
+          cat "$HOME/Library/Application Support/Than/crash.log" "$log" || true
+          ls -t ~/Library/Logs/DiagnosticReports | head -5 || true
+          pgrep -fl -- "-m than$" || { perl -e 'alarm 15; exec @ARGV' "$HOME/Library/Than/venv/bin/python" -X faulthandler -m than; exit 1; }
           screencapture -x screen.png || true
           "$HOME/Library/Than/venv/bin/python" tools/mac_report.py
           echo "--- than.log"; cat "$log"

@@ -12,8 +12,10 @@ from than.claude import connect
 from than.core import lines
 from than.core.brain import Brain
 from than.core.config import Config, data_dir
+from than.core.growth import Growth
 from than.core.types import Mood, Snapshot
 from than.monitor import autostart, session
+from than.ui import settings_dialog
 from than.ui.panel import StatsPanel
 
 
@@ -91,6 +93,15 @@ def test_panel_shows_heat_instead_of_degrees(qtbot):
     assert panel.gpu_temp.title.text() == "Heat"
     assert (panel.gpu_temp.value.text(), panel.gpu_temp.state.text()) == ("Serious", "Too hot")
     assert panel.gpu_load.isHidden()
+
+
+def test_settings_hide_the_degree_limits(qtbot, monkeypatch):
+    monkeypatch.setattr(settings_dialog, "UNUSED", {"gpu_warm", "gpu_hot"})
+    dialog = settings_dialog.SettingsDialog(Config(), Growth())
+    qtbot.addWidget(dialog)
+    dialog.show()
+    assert not dialog._numbers["gpu_hot"].isVisible() and dialog._numbers["ram_full"].isVisible()
+    assert dialog.config() == Config()
 
 
 @pytest.mark.skipif(macos.ON_MAC, reason="checks the fallbacks")

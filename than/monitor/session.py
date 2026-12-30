@@ -145,8 +145,10 @@ class SessionGuard:
 
     def close(self) -> None:
         """A clean exit. Any later beat is ignored."""
-        self.mark_clean()
-        with self._lock:
+        with self._lock:  # one step, or a beat could slip in between and undo it
+            if self._session is not None:
+                self._session.clean = True
+                self._write(self._session.last_beat)
             self._closed = True
             self._session = None
 
