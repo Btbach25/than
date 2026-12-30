@@ -73,10 +73,10 @@ jobs:
         run: |
           ./install.command
           log="$HOME/Library/Application Support/Than/than.log"
-          sleep 25
-          cat "$HOME/Library/Application Support/Than/crash.log" "$log" || true
-          ls -t ~/Library/Logs/DiagnosticReports | head -5 || true
-          pgrep -fl -- "-m than$" || { perl -e 'alarm 15; exec @ARGV' "$HOME/Library/Than/venv/bin/python" -X faulthandler -m than; exit 1; }
+          for i in $(seq 1 60); do [ -s "$HOME/Library/Application Support/Than/session.json" ] && break; sleep 2; done
+          echo "started after about $((i * 2)) s"
+          pgrep -fl -- "-m than$" || { ls -lR "$HOME/Applications"; open "$HOME/Applications/Than.app"; bash -x "$HOME/Applications/Than.app/Contents/MacOS/Than" & sleep 60; cat "$HOME/Library/Application Support/Than/"*.log; screencapture -x screen.png; exit 1; }
+          sleep 8
           screencapture -x screen.png || true
           "$HOME/Library/Than/venv/bin/python" tools/mac_report.py
           echo "--- than.log"; cat "$log"

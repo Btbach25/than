@@ -24,7 +24,7 @@ from than.core import config as config_module
 from than.core.brain import IDLE_WEIGHTS
 from than.core.claude import ClaudeEvent, ClaudeMessage, ClaudeUsage, UsageWindow
 from than.core.config import Config, load_config, save_config
-from than.core.lines import LINES, mood_text
+from than.core.lines import LINES, _for_this_computer, mood_text
 from than.core.types import CrashInfo, Mood, ProcInfo, Snapshot
 from than.monitor.incidents import IncidentLog
 from than.monitor.session import SessionGuard
@@ -441,7 +441,7 @@ def test_urgent_line_goes_to_tray_when_hidden(shown, tray_messages):
     shown.toggle_pet()
     feed(shown, T0 + 3, seconds=60, gpu_temp=95.0)
     assert len(tray_messages) == 1
-    assert tray_messages[0] in LINES[Mood.HOT]
+    assert tray_messages[0] in map(_for_this_computer, LINES[Mood.HOT])
     assert not shown.pet._bubble.isVisible()
 
 
@@ -775,7 +775,7 @@ def test_autostart_can_be_turned_off_after_config_is_lost(shown, registry):
     """The Run key is there but the settings were reset: the box must be on, or Save must clear the key."""
     registry["enabled"] = True
     shown.open_settings()
-    box = next(b for b in shown._dialog.findChildren(QCheckBox) if b.text() == "Start with Windows")
+    box = shown._dialog._switches["autostart"]
     ticked = box.isChecked()
     save_dialog(shown)
     assert ticked or registry["enabled"] is False
