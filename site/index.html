@@ -25,7 +25,12 @@ canvas{image-rendering:pixelated;display:block}
 .btn:hover{background:var(--indigo)}.btn:active{translate:0 4px;box-shadow:0 1px 0 rgb(26 36 80/.35)}
 .btn.sun{background:var(--sun);color:var(--ink)}.btn.sun:hover{background:#ffe89c}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Sections arrive in a few hard steps, like an old game. .js is only set when the script can show them again. */
+.js .rise{opacity:0;translate:0 36px;transition:opacity .4s steps(4),translate .4s steps(6);transition-delay:calc(var(--i,0)*90ms)}
+.js .rise.in{opacity:1;translate:none}
+.js .grow li.rise{opacity:1;translate:0 100%;transition:translate .7s steps(9);transition-delay:calc(var(--i,0)*180ms)}.js .grow li.rise.in{translate:none}
+#walker{position:fixed;z-index:5;left:0;bottom:-9px;width:clamp(72px,9vw,108px);height:auto;pointer-events:none;translate:0 110%;transition:translate .4s steps(6)}#walker.on{translate:none}
+@media (prefers-reduced-motion:reduce){#walker{display:none}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -124,7 +129,7 @@ dl div:last-child{border-bottom:2px solid var(--ink)}dt{font-weight:700}dd{margi
 </section>
 
 <style>
-.grow{background:var(--sky)}
+.grow{background:var(--sky)}.grow ol{overflow:clip;overflow-clip-margin:0}
 .grow ol{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:0;align-items:end}
 .grow li{display:grid;justify-items:center;text-align:center}
 .grow li canvas{max-width:100%;height:auto}
@@ -174,6 +179,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 22px}footer :focus-visible{outlin
   </div></div></section>
 <footer><div class="wrap"><span>Code under MIT. Art under CC BY 4.0.</span><nav><a href="https://github.com/Btbach25/than/blob/main/docs/USER_GUIDE.md">User guide</a><a href="https://github.com/Btbach25/than/issues">Report a bug</a><a href="https://github.com/Btbach25/than">Source code</a></nav></div></footer>
 
+<canvas id="walker" width="120" height="112" aria-hidden="true"></canvas>
+
 <script>
 {
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -189,6 +196,18 @@ const LINES = {
 const pick = a => a[Math.random() * a.length | 0];
 const shelf = document.getElementById('shelf');
 shelf.innerHTML = TRICKS.map(([a, t]) => `<figure><canvas data-anim="${a}"></canvas><figcaption>${t}</figcaption></figure>`).join('');
+
+// Things that arrive as you scroll. Each group comes in one after another.
+if (!still && 'IntersectionObserver' in window) {
+  const arrive = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); arrive.unobserve(e.target); } }), {threshold: .15});
+  for (const group of ['.cues .lead>*', 'dl div', '.tricks .wrap>*', '.shelf figure', '.hunt .wrap>*', '.grow .wrap>:not(ol)', '.grow li', '.more article', '.dl h2', '.dl article'])
+    document.querySelectorAll(group).forEach((e, i) => { e.classList.add('rise'); e.style.setProperty('--i', Math.min(i, 6)); });
+  document.documentElement.classList.add('js');
+  // The steps start below their own box, so watch the list instead of its items.
+  const steps = document.querySelector('.grow ol');
+  new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { steps.querySelectorAll('li').forEach(e => e.classList.add('in')); o.disconnect(); } }, {threshold: .35}).observe(steps);
+  document.querySelectorAll('.rise:not(.grow li)').forEach(e => arrive.observe(e));
+}
 
 const start = async () => {
   const book = await (await fetch('sprites/manifest.json')).json(), sheets = {}, voxels = {};
@@ -298,6 +317,20 @@ const start = async () => {
     x = 60; drawFrame(hunter, 'chase_rabbit', 1, 3); hunter.style.transform = 'translateX(60px)';
     paintHero(0); return;
   }
+  // --- a small Than walks along the bottom as you scroll, and waves when you arrive ---
+  const walker = document.getElementById('walker'), bar = document.querySelector('.bar');
+  let at0 = scrollY, wx = 0, right = true, step = 0, idleAt = 0;
+  const walk = (now, dt) => {
+    const room = document.documentElement.scrollHeight - innerHeight, w = walker.offsetWidth, goal = room > 0 ? scrollY / room * (innerWidth - w) : 0;
+    if (Math.abs(scrollY - at0) > 1) { right = scrollY > at0; at0 = scrollY; }
+    const gap = goal - wx, move = Math.abs(gap) > .5;
+    if (move) { const d = gap * Math.min(1, dt * 7); wx += d; step += Math.abs(d) / (book.view.unit * info('walk').speed * w / 120) * book.fps; idleAt = now; }
+    // Out of the way of the text once you stop to read, except at the very end.
+    walker.classList.toggle('on', bar.getBoundingClientRect().bottom < innerHeight * .6 && (now - idleAt < 900 || scrollY > room - 4));
+    walker.style.transform = `translateX(${Math.round(wx)}px)` + (move && !right ? ' scaleX(-1)' : '');
+    const a = move || now - idleAt < 160 ? 'walk' : scrollY > room - 4 ? 'hello' : 'idle';
+    drawFrame(walker, a, 1, Math.floor(a === 'walk' ? step : now / 1000 * book.fps) % info(a).frames);
+  };
   act('hello', 3600);
   let last = performance.now();
   const loop = now => {
@@ -307,6 +340,7 @@ const start = async () => {
       if (grab === null && turn && now - rest > 1500) { turn = Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.pow(.5, dt / .12); if (Math.abs(turn) < .03) turn = 0; }
       paintHero(now);
     }
+    walk(now, dt);
     if (seen.has(field)) hunt(now, dt); else s0 += dt * 1000;
     requestAnimationFrame(loop);
   };
