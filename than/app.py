@@ -499,6 +499,8 @@ def main() -> int:
         qt.applicationStateChanged.connect(than.on_activation)
     qt.commitDataRequest.connect(lambda _manager: than.prepare_for_shutdown())
     than.start()
+    if "--hidden" in sys.argv:
+        than.toggle_pet()
     code = qt.exec()
     if not than.stop():
         # Destroying a running QThread aborts the process. The session is already marked clean, so just leave.

@@ -80,11 +80,16 @@ jobs:
           screencapture -x screen.png
           "$HOME/Library/Than/venv/bin/python" tools/mac_report.py
           ps -o rss=,%cpu= -p "$(pgrep -f -- '-m than$')"
-          osascript -e 'tell application "Finder" to activate' || true
-          open "$HOME/Applications/Than.app"; sleep 5  # a second open must not start a second Than
-          [ "$(pgrep -f -- '-m than$' | wc -l)" -eq 1 ]
-          echo "--- than.log"; cat "$log"
+          # Hide it, then open the app again: the same Than must come back.
           pkill -f -- "-m than$"; sleep 3
+          sed -i '' 's/-m than$/-m than --hidden/' "$HOME/Applications/Than.app/Contents/MacOS/Than"
+          open "$HOME/Applications/Than.app"; sleep 12; pgrep -fl -- "-m than --hidden"
+          osascript -e 'tell application "Finder" to activate' || true
+          sleep 2; open "$HOME/Applications/Than.app"; sleep 6
+          [ "$(pgrep -f -- '-m than --hidden' | wc -l)" -eq 1 ]
+          cat "$log"; grep "Called back" "$log"
+          echo "--- than.log"; cat "$log"
+          pkill -f -- "-m than --hidden"; sleep 3
           ./install.command --no-launch
           ./uninstall.command
           [ ! -e "$HOME/Library/Than" ] && [ ! -e "$HOME/Applications/Than.app" ]
