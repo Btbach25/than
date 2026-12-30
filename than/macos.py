@@ -22,7 +22,8 @@ _ON_SCREEN_NO_DESKTOP = 1 | 16
 _CF_INT64 = 4
 _REACHABLE, _NEEDS_CONNECTION = 1 << 1, 1 << 2
 _ACCESSORY_APP = 1  # no Dock icon, no menu bar
-_ALL_SPACES_AND_FULLSCREEN = 1 | 1 << 8
+# on every space, not swept away by "show desktop", allowed next to full-screen apps
+_STAY_PUT = 1 | 1 << 4 | 1 << 8
 
 
 class _Rect(ctypes.Structure):
@@ -190,7 +191,7 @@ def show_on_every_space(view: int) -> None:
     _send(
         window,
         "setCollectionBehavior:",
-        _ALL_SPACES_AND_FULLSCREEN,
+        _STAY_PUT,
         restype=None,
         argtypes=[ctypes.c_ulong],
     )

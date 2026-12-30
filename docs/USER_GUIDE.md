@@ -38,6 +38,7 @@ This is a trial version for macOS 14 or newer.
 
 - macOS has no official way to read the temperature in °C. The stats panel shows its four heat levels instead: Normal, Fair, Serious and Critical. There is no GPU load.
 - Than stands above the Dock, and its icon is in the menu bar.
+- If the icon is missing, open **System Settings, Menu Bar** and allow Than there. It may be listed as Python. A right-click on the dragon opens the same menu.
 - Data is kept in `~/Library/Application Support/Than`.
 - On a MacBook with a notch, a full-screen app may not be noticed, so Than doesn't fade there.
 
