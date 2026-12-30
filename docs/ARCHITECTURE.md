@@ -54,6 +54,7 @@ The level and the look are separate. `Config.look` picks an unlocked form, or 0 
 
 - `tools/dragon.js` builds the dragon from voxels and draws each frame at its default angle, front-facing unless the action turns. The result is one PNG sheet per animation plus the raw voxels (`.vox`).
 - The app shows the PNG sheets. Only while Than is turned does `Turntable` draw the voxels with QPainter, using the same projection and light, which are stored in `manifest.json`.
+- The landing page in `site` uses the same sprites and voxels. `python tools/build_site.py` puts it together in `dist/site`, and `pages.yml` publishes it.
 - When an action starts at another angle, the body turns into it instead of jumping.
 - `speed` in the manifest is in voxels per second. The window moves at exactly that speed, so planted feet don't slide.
 - A hunt is a queue of scenes: `sneak_*`, `chase_*`, then `catch_*` or `miss_*`.

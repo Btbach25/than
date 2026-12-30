@@ -2,7 +2,7 @@
 
 A voxel dragon that lives on your taskbar and keeps an eye on your PC. When the graphics card overheats it breathes fire, when RAM fills up it looks stuffed, and when the battery runs low it goes flat.
 
-**[Download for Windows (than.zip)](../../releases/latest/download/than.zip)** or read the [user guide](docs/USER_GUIDE.md).
+**[Meet Than](https://btbach25.github.io/than/)**, **[download for Windows](../../releases/latest/download/than.zip)** or **[for Mac](../../releases/latest/download/than-mac.zip)**, or read the [user guide](docs/USER_GUIDE.md).
 
 ![Than reacting to the PC](docs/images/states.gif)
 

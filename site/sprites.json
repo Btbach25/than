@@ -1,0 +1,9 @@
+{
+  "1": ["idle", "hello", "petted", "hot", "ram", "lowbattery", "charging", "crashed", "sleep", "claudeworking", "claudedone",
+        "claudewaiting", "juggling", "guitar", "cooking", "hulahoop", "fishing", "snowman", "drums", "read", "skateboard",
+        "stargazing", "jumprope", "noodles", "sneak_rabbit", "chase_rabbit", "catch_rabbit", "miss_rabbit", "sneak_chicken",
+        "chase_chicken", "catch_chicken", "miss_chicken", "sneak_crab", "chase_crab", "catch_crab", "miss_crab"],
+  "2": ["idle"],
+  "3": ["idle"],
+  "turning": ["idle", "hello", "petted", "hot", "ram", "lowbattery", "charging", "crashed", "sleep"]
+}

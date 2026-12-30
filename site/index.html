@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Than, the dragon that watches your PC</title>
+<meta name="claude:search" content="Landing page for Than, a free voxel dragon desktop pet for Windows and Mac. Visitors turn the dragon by dragging it, try its moods such as an overheating GPU or full RAM, see its tricks, hunts and growth, and download the app. Pixel-art look in lavender, indigo, teal and yellow.">
+<meta name="description" content="A free voxel dragon that lives on your taskbar, warns you when your PC runs hot or low, and plays when all is well. For Windows and Mac.">
+<link rel="icon" href="than.png">
+<style>
+@font-face{font-family:"Pixelify Sans";src:url(fonts/pixelify-sans-latin-wght-normal.woff2);font-weight:400 700;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2);font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2);font-weight:700;font-display:swap}
+:root{--sky:#cdbee8;--ink:#1a2450;--indigo:#34468f;--teal:#35bfa8;--sun:#f6d77a;--paper:#fff;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sky);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans","Courier New",monospace;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,4.6vw,46px)}h3{font-size:24px}
+p{margin:0;max-width:62ch;text-wrap:pretty}
+a{color:inherit}
+canvas{image-rendering:pixelated;display:block}
+.wrap{max-width:1200px;margin:auto;padding:0 clamp(18px,4vw,40px)}
+.band{padding:clamp(56px,8vw,96px) 0}
+.btn{display:inline-flex;align-items:center;min-height:54px;padding:8px 22px;background:var(--ink);color:#fff;font-weight:700;text-decoration:none;border:3px solid var(--ink);box-shadow:0 5px 0 rgb(26 36 80/.35)}
+.btn:hover{background:var(--indigo)}.btn:active{translate:0 4px;box-shadow:0 1px 0 rgb(26 36 80/.35)}
+.btn.sun{background:var(--sun);color:var(--ink)}.btn.sun:hover{background:#ffe89c}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:18px}
+header b{font:600 26px/1 "Pixelify Sans",monospace}header nav{display:flex;gap:20px}
+header a{padding:10px 0}
+.hero{position:relative;display:flex;flex-direction:column;min-height:min(100svh,900px);overflow:clip}
+.stage{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:end;gap:24px}
+.pitch{align-self:center;padding:32px 0;display:grid;gap:22px;justify-items:start}
+.pitch h1{font-size:clamp(38px,5.4vw,66px);line-height:1}
+.pitch p{font-size:19px;max-width:44ch}
+.get{display:flex;flex-wrap:wrap;gap:14px}
+.den{position:relative;display:grid;justify-items:center}
+.den::before{content:"";position:absolute;bottom:0;left:50%;translate:-50% 0;width:min(100%,520px);aspect-ratio:2/1;background:var(--sun);
+  clip-path:polygon(0 100%,0 74%,5% 74%,5% 52%,10% 52%,10% 38%,17% 38%,17% 24%,26% 24%,26% 12%,36% 12%,36% 4%,64% 4%,64% 12%,74% 12%,74% 24%,83% 24%,83% 38%,90% 38%,90% 52%,95% 52%,95% 74%,100% 74%,100% 100%)}
+#than{position:relative;width:min(100%,480px);aspect-ratio:120/112;margin-bottom:calc(min(100%,480px)*-.085);cursor:grab;touch-action:pan-y;background:none;border:0;padding:0}
+#than:active{cursor:grabbing}#than canvas{width:100%;height:100%}
+#say{position:relative;z-index:1;background:#fff;border:3px solid var(--ink);padding:10px 16px;font-weight:700;max-width:300px;text-align:center;margin-bottom:-34px;min-height:50px;display:grid;place-items:center}
+#say::after{content:"";position:absolute;bottom:-12px;left:calc(50% - 9px);width:18px;height:9px;background:#fff;border:3px solid var(--ink);border-top:0}
+.bar{position:relative;background:var(--indigo);color:#fff;border-top:4px solid var(--ink)}
+.bar .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
+.bar button{min-height:44px;padding:6px 14px;font:700 16px/1.2 inherit;font-family:inherit;color:#fff;background:#26356f;border:2px solid #8fa0e0;cursor:pointer}
+.bar button:hover{background:#1f2c60}.bar button[aria-pressed=true]{background:var(--sun);color:var(--ink);border-color:var(--sun)}
+.bar :focus-visible{outline-color:#fff}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}.pitch{padding:26px 0 8px}.den{max-width:360px;margin:auto;width:100%}.hero{min-height:0}}
+</style>
+<section class="hero">
+  <header class="wrap" style="width:100%"><b>Than</b><nav><a href="#download">Download</a><a href="https://github.com/Btbach25/than">GitHub</a></nav></header>
+  <div class="stage wrap" style="width:100%">
+    <div class="pitch">
+      <h1>A tiny dragon that watches your PC</h1>
+      <p>Than lives on your taskbar. It tells you when something runs hot, full or low, and spends the rest of the day juggling, napping and chasing rabbits.</p>
+      <div class="get">
+        <a class="btn" href="https://github.com/Btbach25/than/releases/latest/download/than.zip">Download for Windows</a>
+        <a class="btn sun" href="https://github.com/Btbach25/than/releases/latest/download/than-mac.zip">Download for Mac</a>
+      </div>
+      <p style="font-size:16px">Free and open source. Drag the dragon to turn it, or click to pet it.</p>
+    </div>
+    <div class="den">
+      <div id="say" role="status">Hello! Try the buttons below.</div>
+      <button id="than" aria-label="Pet Than. Use the left and right arrow keys to turn it."><canvas width="120" height="112"></canvas></button>
+    </div>
+  </div>
+  <div class="bar"><div class="wrap" id="moods"><span>What if</span>
+    <button data-mood="hot">the GPU hits 85 °C</button><button data-mood="ram">RAM is full</button><button data-mood="lowbattery">the battery runs low</button><button data-mood="charging">you plug it in</button><button data-mood="crashed">the PC crashed</button><button data-mood="sleep">you walk away</button>
+  </div></div>
+</section>
+
+<style>
+.cues{background:var(--paper)}
+.cues .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(28px,5vw,72px)}
+.cues .lead{display:grid;gap:18px;align-content:start}
+dl{margin:0;display:grid}dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:20px;padding:15px 0;border-top:2px solid var(--ink)}
+dl div:last-child{border-bottom:2px solid var(--ink)}dt{font-weight:700}dd{margin:0}
+@media(max-width:820px){.cues .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band cues"><div class="wrap">
+  <div class="lead"><h2>It acts things out, then goes back to playing</h2>
+    <p>Most news lasts eight seconds. Only heat and a dying battery keep its attention, because those can't wait.</p>
+    <p>Double-click Than for the numbers: temperature, load, RAM, battery, disk, network and the five heaviest apps.</p></div>
+  <dl>
+    <div><dt>GPU at 83 °C or more</dt><dd>Breathes fire until it cools down</dd></div>
+    <div><dt>RAM above 88%</dt><dd>Swells up like it ate every browser tab</dd></div>
+    <div><dt>Battery at 15% or less</dt><dd>Goes flat until you plug in</dd></div>
+    <div><dt>PC cut out last time</dt><dd>Turns up dizzy and tells you when it happened</dd></div>
+    <div><dt>Full-screen game</dt><dd>Fades, lets clicks through and keeps quiet</dd></div>
+    <div><dt>Every crash</dt><dd>Goes into a log with the temperature, RAM and battery just before it</dd></div>
+  </dl>
+</div></section>
+
+<style>
+.tricks{background:var(--indigo);color:#fff;padding-bottom:0}
+.tricks .wrap{display:grid;gap:14px}
+.shelf{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x proximity;margin-top:36px;padding:0 max(18px,calc((100vw - 1120px)/2));scrollbar-color:var(--sun) var(--ink);background:linear-gradient(var(--indigo) 0 198px,var(--ink) 198px)}
+.shelf figure{flex:none;margin:0;scroll-snap-align:center;width:248px}
+.shelf canvas{width:240px;height:224px;margin:0 4px}
+.shelf figcaption{text-align:center;padding:4px 0 26px}
+.tricks :focus-visible{outline-color:var(--sun)}
+</style>
+<section class="band tricks"><div class="wrap"><h2>Forty-two ways to be idle</h2><p>When your PC has nothing to report, Than finds something to do. Here are twelve of its 42 tricks.</p></div>
+  <div class="shelf" id="shelf" tabindex="0" role="region" aria-label="Some of Than's tricks"></div>
+</section>
+
+<style>
+.hunt{background:var(--sun);overflow:clip}
+.hunt .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 48px;align-items:end}
+.field{position:relative;height:232px;margin-top:28px;border-bottom:4px solid var(--ink)}
+.field canvas{position:absolute;bottom:-34px;left:0;width:420px;height:224px}
+.hunt.band{padding-bottom:64px}
+@media(max-width:760px){.hunt .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band hunt"><div class="wrap"><h2>Some days it goes hunting</h2><p>It stalks, sprints and pounces on a passing chicken, rabbit or crab. Sometimes it wins a friend, sometimes it lands on its belly. Prefer it still? Tick <b>Stay in place</b>.</p></div>
+  <div class="field" id="field" aria-hidden="true"><canvas width="210" height="112"></canvas></div>
+</section>
+
+<style>
+.grow{background:var(--sky)}
+.grow ol{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:0;align-items:end}
+.grow li{display:grid;justify-items:center;text-align:center}
+.grow li canvas{max-width:100%;height:auto}
+.grow li div{width:100%;background:var(--teal);border-top:4px solid var(--ink);padding:16px 8px 20px;position:relative;margin-top:-6%}
+.grow li:nth-child(2) div{padding-bottom:52px}.grow li:nth-child(3) div{padding-bottom:88px}
+.grow li b{display:block;font-size:clamp(22px,3.4vw,36px);line-height:1.15}
+</style>
+<section class="band grow" style="padding-bottom:0"><div class="wrap"><h2>It grows up with you</h2><p style="margin-top:14px">Hours at your PC together unlock its older forms. You can go back to an earlier look any time.</p>
+  <ol><li><canvas data-anim="idle" data-stage="1" data-zoom="2"></canvas><div><b>Day one</b>Baby</div></li><li><canvas data-anim="idle" data-stage="2" data-zoom="2"></canvas><div><b>10 hours</b>Teen</div></li><li><canvas data-anim="idle" data-stage="3" data-zoom="2"></canvas><div><b>50 hours</b>Adult</div></li></ol>
+</div></section>
+
+<style>
+.more{background:var(--paper)}
+.more .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px clamp(32px,6vw,88px)}
+.more article{display:grid;gap:14px;align-content:start}
+.signs{display:flex;margin:0 -14px}.signs canvas{width:33.33%;height:auto}
+.more ul{margin:0;padding-left:20px;display:grid;gap:8px}.more li::marker{color:var(--teal);content:"■  ";font-size:12px}
+@media(max-width:760px){.more .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band more"><div class="wrap">
+  <article><h2>It keeps an eye on Claude, too</h2>
+    <div class="signs"><canvas data-anim="claudeworking"></canvas><canvas data-anim="claudedone"></canvas><canvas data-anim="claudewaiting"></canvas></div>
+    <p>Link it with Claude Code or the Claude desktop app and Than holds up a sign when Claude is done or needs an answer. It's optional, and Than never asks for your Claude login.</p>
+    <p style="font-size:15px">Than is an independent project, not made or endorsed by Anthropic.</p></article>
+  <article><h2>It minds its own business</h2>
+    <ul><li>Sends nothing anywhere. Measurements stay on your computer and are deleted after 30 days.</li><li>Logs no keys, takes no screenshots and reads no window titles.</li><li>Needs no Administrator rights and installs no drivers.</li><li>All the code is open for you to read.</li></ul>
+    <p>It can't read CPU temperature, because that takes a driver some anti-cheat software blocks.</p></article>
+</div></section>
+
+<style>
+.dl{background:var(--teal)}
+.dl .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(32px,6vw,88px);margin-top:36px}
+.dl article{display:grid;gap:16px;align-content:start;justify-items:start}
+.dl ol{margin:0;padding-left:22px;display:grid;gap:8px}
+footer{background:var(--ink);color:#fff;padding:28px 0}footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 22px}footer :focus-visible{outline-color:var(--sun)}
+@media(max-width:760px){.dl .two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band dl" id="download"><div class="wrap"><h2>Bring Than home</h2>
+  <div class="two">
+    <article><h3>Windows 10 and 11</h3><a class="btn" href="https://github.com/Btbach25/than/releases/latest/download/than.zip">Download for Windows</a>
+      <ol><li>Extract the whole zip.</li><li>Double-click <b>install.bat</b>. If Python is missing, it offers to install it.</li><li>Than opens by itself, and gets a Desktop shortcut.</li></ol>
+      <p>Temperature needs an NVIDIA graphics card.</p></article>
+    <article><h3>Mac with an Apple chip</h3><a class="btn sun" href="https://github.com/Btbach25/than/releases/latest/download/than-mac.zip">Download for Mac</a>
+      <ol><li>Extract the zip and drag <b>Than</b> to Applications.</li><li>Open it once. macOS blocks it, because it isn't signed by an Apple developer.</li><li>In System Settings, Privacy &amp; Security, press <b>Open Anyway</b>.</li></ol>
+      <p>A trial version for macOS 14 or newer. It shows macOS heat levels instead of °C.</p></article>
+  </div></div></section>
+<footer><div class="wrap"><span>Code under MIT. Art under CC BY 4.0.</span><nav><a href="https://github.com/Btbach25/than/blob/main/docs/USER_GUIDE.md">User guide</a><a href="https://github.com/Btbach25/than/issues">Report a bug</a><a href="https://github.com/Btbach25/than">Source code</a></nav></div></footer>
+
+<script>
+{
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TRICKS = [['juggling','Juggling'],['guitar','Playing guitar'],['cooking','Flipping an egg'],['hulahoop','Hula hoop'],['fishing','Fishing'],['snowman','Building a snowman'],['drums','Drumming'],['read','Reading'],['skateboard','Skateboarding'],['stargazing','Stargazing'],['jumprope','Jumping rope'],['noodles','Eating noodles']];
+const LINES = {
+  idle:['All good here.'], hello:['Hello! Try the buttons below.'], petted:['Hehe, again!','That tickles!'],
+  hot:['So hot! Close something and let the graphics card rest.','The graphics card is stealing my fire job. Give it air!'],
+  ram:["How many tabs is that? I can't breathe!",'RAM is packed. Maybe close a few tabs?'],
+  lowbattery:["Battery's almost empty. Plug me in!","I'm fading with the battery. Where's the charger?"],
+  charging:["Power's back. Delicious!","Charging! I'm stealing a bite."],
+  crashed:['Whoa, did we crash? Better check your unsaved work.','Your PC cut out earlier. Check your open files.'],
+  sleep:['Zzz...'] };
+const pick = a => a[Math.random() * a.length | 0];
+const shelf = document.getElementById('shelf');
+shelf.innerHTML = TRICKS.map(([a, t]) => `<figure><canvas data-anim="${a}"></canvas><figcaption>${t}</figcaption></figure>`).join('');
+
+const start = async () => {
+  const book = await (await fetch('sprites/manifest.json')).json(), sheets = {}, voxels = {};
+  const info = (a, s = 1) => book.stages[s][a];
+  const sheet = (a, s = 1) => sheets[s + a] ??= Object.assign(new Image(), {src: `sprites/${s}/${a}.png`});
+  const at = (v, f) => Array.isArray(v) ? v[f] : v;
+  const drawFrame = (c, a, s, f) => {
+    const i = info(a, s), img = sheet(a, s), g = c.getContext('2d');
+    if (!img.complete || !img.naturalWidth) return;
+    g.clearRect(0, 0, c.width, c.height);
+    g.drawImage(img, f * i.w, 0, i.w, i.h, (c.width - i.w) / 2, c.height - i.h, i.w, i.h);
+  };
+
+  // --- small looping pictures ---
+  const seen = new Set(), watch = new IntersectionObserver(es => es.forEach(e => seen[e.isIntersecting ? 'add' : 'delete'](e.target)), {rootMargin: '80px'});
+  document.querySelectorAll('canvas[data-anim]').forEach(c => {
+    const i = info(c.dataset.anim, c.dataset.stage || 1);
+    c.width = i.w; c.height = i.h;
+    if (c.dataset.zoom) c.style.width = i.w * c.dataset.zoom + 'px';
+    watch.observe(c);
+  });
+
+  // --- the hero, drawn from voxels while turned ---
+  const hero = document.getElementById('than'), face = hero.firstChild, say = document.getElementById('say');
+  let anim = 'hello', t0 = 0, until = 0, turn = 0, grab = null, moved = false, rest = 0;
+  const load = async a => {
+    const raw = (await fetch(`sprites/1/${a}.bin`)).body.pipeThrough(new DecompressionStream('deflate'));
+    const d = new Uint8Array(await new Response(raw).arrayBuffer()), out = [];
+    for (let p = 0; p < d.length;) { const n = d[p] | d[p + 1] << 8; out.push([n, d.subarray(p + 2, p + 2 + n * 5)]); p += 2 + n * 5; }
+    return out;
+  };
+  const cubes = a => { if (!(a in voxels)) { voxels[a] = null; load(a).then(v => voxels[a] = v, () => {}); } return voxels[a]; };
+  const layer = () => Object.assign(document.createElement('canvas'), {width: 120, height: 112});
+  const body = layer(), rim = layer(), DIRS = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+  const drawTurned = (a, f, extra) => {
+    const frames = cubes(a); if (!frames) return false;
+    const i = info(a), v = book.view, pal = at(i.palette, 0)[0] === '#' ? i.palette : i.palette[f], yaw = at(i.yaw, f) + extra;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), U = v.unit;
+    const proj = (x, y, z) => { const w = z * cy - x * sy; return [x * cy + z * sy, y * cp - w * sp, w * cp + y * sp]; };
+    const faces = DIRS.map(([x, y, z], b) => {
+      const n = proj(x, y, z); if (n[2] <= .01) return null;
+      const l = Math.round(Math.max(0, n[0] * v.light[0] + n[1] * v.light[1] + n[2] * v.light[2]) * v.steps) / v.steps;
+      return {b: 1 << b, l: v.base + l * v.gain, p: [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([q, r]) => proj(x / 2 + (x ? 0 : q), y / 2 + (y ? 0 : x ? q : r), z / 2 + (z ? 0 : r)))};
+    }).filter(Boolean);
+    const vis = faces.reduce((s, f) => s | f.b, 0), stamps = {};
+    const stamp = (c, m) => stamps[c + '_' + m] ??= (() => {
+      const k = Object.assign(document.createElement('canvas'), {width: 12, height: 12}), g = k.getContext('2d'), h = pal[c], pts = f => f.p.map(q => [6 + q[0] * U, 6 - q[1] * U]);
+      for (const f of faces) if (f.b & m) {
+        g.fillStyle = `rgb(${[1, 3, 5].map(o => Math.min(255, Math.round(parseInt(h.slice(o, o + 2), 16) * f.l)))})`;
+        // Whole pixels only, so it stays as crisp as the ready-made pictures.
+        const q = pts(f), area = q.reduce((s, a, e) => { const b = q[(e + 1) % 4]; return s + a[0] * b[1] - b[0] * a[1]; }, 0), dir = Math.sign(area);
+        for (let py = 0; py < 12; py++) for (let px = 0; px < 12; px++) if (q.every((a, e) => {
+          const b = q[(e + 1) % 4], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+          return len < .05 || dir * (dx * (py + .5 - a[1]) - dy * (px + .5 - a[0])) / len > -.5; })) g.fillRect(px, py, 1, 1);
+      }
+      return k;
+    })();
+    const X = proj(1, 0, 0), Y = proj(0, 1, 0), Z = proj(0, 0, 1), [n, d] = frames[f], C = 64;
+    const L = 60 - U * C * (X[0] + Z[0]) - 6 + .5, T = 112 - book.ground + U * C * (X[1] + Z[1]) - 6 + .5, sx = sy < 0 ? 1 : -1, sz = cy > 0 ? 1 : -1;
+    const order = Array.from({length: n}, (_, k) => k).filter(k => d[4 * n + k] & vis)
+      .sort((p, q) => (d[p] - d[q]) * sx || d[n + p] - d[n + q] || (d[2 * n + p] - d[2 * n + q]) * sz);
+    const g = body.getContext('2d'); g.clearRect(0, 0, 120, 112);
+    for (const k of order) { const x = d[k], y = d[n + k], z = d[2 * n + k];
+      g.drawImage(stamp(d[3 * n + k], d[4 * n + k] & vis), L + U * (x * X[0] + z * Z[0]) | 0, T - U * (x * X[1] + y * Y[1] + z * Z[1]) | 0); }
+    const r = rim.getContext('2d'); r.globalCompositeOperation = 'copy'; r.drawImage(body, 0, 0); r.globalCompositeOperation = 'source-in'; r.fillStyle = '#1a2450'; r.fillRect(0, 0, 120, 112);
+    const o = face.getContext('2d'); o.clearRect(0, 0, 120, 112); o.fillStyle = '#1a245059';
+    for (let py = -12; py <= 12; py++) { const half = Math.round(36 * Math.sqrt(1 - (py / 12.5) ** 2)); o.fillRect(60 - half, 112 - book.ground + py, half * 2, 1); }
+    [[-1,0],[1,0],[0,-1],[0,1]].forEach(([x, y]) => o.drawImage(rim, x, y)); o.drawImage(body, 0, 0);
+    return true;
+  };
+  const buttons = [...document.querySelectorAll('[data-mood]')];
+  const act = (a, ms) => {
+    anim = a; t0 = performance.now(); until = ms ? t0 + ms : 0; say.textContent = pick(LINES[a]); cubes(a);
+    buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.mood === a));
+    if (still) paintHero(t0);
+  };
+  const paintHero = now => {
+    if (until && now > until) act('idle');
+    const i = info(anim), f = still ? Math.min(6, i.frames - 1) : Math.floor((now - t0) / 1000 * book.fps) % i.frames;
+    if (!turn || !drawTurned(anim, f, turn)) drawFrame(face, anim, 1, f);
+  };
+  buttons.forEach(b => b.addEventListener('click', () => act(b.dataset.mood, 8000)));
+  hero.addEventListener('pointerdown', e => { grab = e.clientX; moved = false; hero.setPointerCapture(e.pointerId); cubes(anim); });
+  hero.addEventListener('pointermove', e => { if (grab === null) return;
+    if (Math.abs(e.clientX - grab) > 3 || moved) { moved = true; turn += (e.clientX - grab) / 90; grab = e.clientX; rest = performance.now(); if (still) paintHero(rest); } });
+  const drop = () => { grab = null; };
+  hero.addEventListener('pointerup', drop); hero.addEventListener('pointercancel', drop);
+  hero.addEventListener('click', () => { if (!moved) act('petted', 3200); moved = false; });
+  hero.addEventListener('keydown', e => { const d = {ArrowLeft: -.35, ArrowRight: .35}[e.key]; if (d) { e.preventDefault(); turn += d; rest = performance.now(); if (still) paintHero(rest); } });
+
+  // --- the hunt crosses the screen at the speed of its feet ---
+  const field = document.getElementById('field'), hunter = field.firstChild, PREY = ['rabbit', 'chicken', 'crab'];
+  let prey = 0, scene = 'sneak', x = -260, s0 = 0;
+  const hunt = (now, dt) => {
+    const name = scene + '_' + PREY[prey], i = info(name), k = Math.floor((now - s0) / 1000 * book.fps), end = field.clientWidth * .58;
+    x += at(i.speed, k % i.frames) * book.view.unit * 2 * dt;
+    if (scene === 'sneak' && k >= i.frames) { scene = 'chase'; s0 = now; }
+    else if (scene === 'chase' && x > Math.max(20, end - 160)) { scene = Math.random() < .55 ? 'catch' : 'miss'; s0 = now; }
+    else if (k >= i.frames && (scene === 'catch' || scene === 'miss')) { scene = 'sneak'; s0 = now; prey = (prey + 1) % 3; x = -260; return; }
+    drawFrame(hunter, name, 1, k % i.frames); hunter.style.transform = `translateX(${Math.round(x)}px)`;
+  };
+  watch.observe(field); watch.observe(hero);
+
+  if (still) {
+    await Promise.all(Object.entries(book.stages).flatMap(([s, as]) => Object.keys(as).map(a => sheet(a, s).decode().catch(() => {}))));
+    document.querySelectorAll('canvas[data-anim]').forEach(c => drawFrame(c, c.dataset.anim, c.dataset.stage || 1, 6));
+    x = 60; drawFrame(hunter, 'chase_rabbit', 1, 3); hunter.style.transform = 'translateX(60px)';
+    paintHero(0); return;
+  }
+  act('hello', 3600);
+  let last = performance.now();
+  const loop = now => {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    for (const c of seen) if (c.dataset.anim) { const s = c.dataset.stage || 1; drawFrame(c, c.dataset.anim, s, Math.floor(now / 1000 * book.fps) % info(c.dataset.anim, s).frames); }
+    if (seen.has(hero)) {
+      if (grab === null && turn && now - rest > 1500) { turn = Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.pow(.5, dt / .12); if (Math.abs(turn) < .03) turn = 0; }
+      paintHero(now);
+    }
+    if (seen.has(field)) hunt(now, dt); else s0 += dt * 1000;
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+};
+start();
+}
+</script>
+</body>
+</html>
