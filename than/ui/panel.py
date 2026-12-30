@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from enum import Enum
 
-from PySide6.QtCore import QEvent, QRect, Qt, Signal, SignalInstance
+from PySide6.QtCore import QEvent, QRect, Qt, QTimer, Signal, SignalInstance
 from PySide6.QtGui import QKeyEvent, QPainter, QPaintEvent
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -283,7 +283,8 @@ class StatsPanel(QWidget):
         self._update_cpu_ram(snap)
         self._update_battery(snap)
         self._update_disk_network(snap)
-        self._fit()
+        if self.isVisible():  # never move a closed window: show_near() places it again
+            self._fit()
 
     def update_processes(self, procs: list[ProcInfo]) -> None:
         """Show up to 5 apps in the order given."""
@@ -309,8 +310,23 @@ class StatsPanel(QWidget):
 
     def event(self, event: QEvent) -> bool:
         if event.type() == QEvent.Type.WindowDeactivate:
-            self.close()
+            QTimer.singleShot(0, self._close_if_left)  # not while the system is still switching windows
         return super().event(event)
+
+    def setVisible(self, visible: bool) -> None:
+        if macos.ON_MAC:
+            self.setWindowOpacity(1.0 if visible else 0.0)
+        super().setVisible(visible)
+        if macos.ON_MAC and not visible:
+            QTimer.singleShot(0, self._take_off_screen)
+
+    def _close_if_left(self) -> None:
+        if self.isVisible() and not self.isActiveWindow():
+            self.close()
+
+    def _take_off_screen(self) -> None:
+        if not self.isVisible() and self.internalWinId():
+            macos.take_off_screen(int(self.internalWinId()))
 
     def _fit(self) -> None:
         """Fit the window to its content and place it again, since the battery row can come and go."""

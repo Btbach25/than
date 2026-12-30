@@ -130,6 +130,7 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | PN-06 | Change limits | Lower the RAM limit with the panel open | The words follow the new limit | `test_panel_uses_new_thresholds` |
 | PN-07 | Click outside | The panel loses focus | The panel closes | `test_closes_when_it_loses_focus` |
 | PN-08 | HTML in an app name | A process named `<b>x</b>` | Shown as is | `test_names_are_never_html` |
+| PN-09 | Closed panel | New readings arrive after closing | The window isn't touched | `test_a_closed_panel_is_left_alone` |
 
 ## Settings
 
@@ -145,6 +146,7 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | SE-08 | Power cut while saving | Check the write order | Data reaches the disk before the old file is replaced | `test_config_is_flushed_before_replacing` |
 | SE-09 | Start with Windows fails | The registry refuses | Settings don't claim it's on | `test_autostart_failure_is_not_saved` |
 | SE-10 | Settings lost while starting with Windows | Delete `config.json`, open Settings, Save | The box shows the truth, or the Run key is removed | `test_autostart_can_be_turned_off_after_config_is_lost` |
+| SE-11 | Dark mode | The computer uses dark mode | Check boxes are visible, ticked or not | `test_check_boxes_show_in_dark_mode` |
 
 ## Tray
 

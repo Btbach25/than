@@ -71,6 +71,11 @@ jobs:
           python-version: "3.13"
       - run: pip install . pyinstaller pillow
       - run: tools/build_mac.sh
+      - name: Open and close the stats panel in dark mode
+        run: |
+          pip install pyobjc-framework-Quartz
+          defaults write -g AppleInterfaceStyle Dark
+          python tools/mac_panel_check.py
       - uses: actions/upload-artifact@v4
         with:
           name: than-mac
@@ -97,18 +102,3 @@ jobs:
           sleep 2; open "$app"; sleep 6
           [ "$(pgrep -f Than.app/Contents/MacOS/Than | wc -l)" -eq 1 ]
           cat "$log"; grep "Called back" "$log"
-
-  panel-try:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-27]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - run: pip install . pyobjc-framework-Quartz
-      - run: defaults write -g AppleInterfaceStyle Dark
-      - run: python tools/mac_panel_check.py

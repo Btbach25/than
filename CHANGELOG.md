@@ -3,6 +3,7 @@
 ## 0.5.1
 
 - Check boxes and tips are readable when the computer is in dark mode.
+- Mac: closing the stats panel should no longer leave an empty box behind.
 
 ## 0.5.0
 

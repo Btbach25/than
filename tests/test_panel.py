@@ -1,7 +1,7 @@
 import pytest
-from PySide6.QtCore import QEvent, QRect, Qt
+from PySide6.QtCore import QRect, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QLabel, QWidget
 
 from than.core.config import Config
 from than.core.types import ProcInfo, Snapshot
@@ -179,10 +179,22 @@ def test_escape_and_close_button(panel):
     assert not panel.isVisible()
 
 
-def test_closes_when_it_loses_focus(panel):
+def test_closes_when_it_loses_focus(panel, qtbot):
     panel.show_near(QRect(400, 600, 100, 100))
-    QApplication.sendEvent(panel, QEvent(QEvent.Type.WindowDeactivate))
-    assert not panel.isVisible()
+    other = QWidget()
+    qtbot.addWidget(other)
+    other.show()
+    other.activateWindow()
+    qtbot.waitUntil(lambda: not panel.isVisible())
+
+
+def test_a_closed_panel_is_left_alone(panel):
+    """On a Mac, moving a closed window could leave an empty box on the screen."""
+    panel.show_near(QRect(400, 600, 100, 100))
+    panel.close()
+    before = panel.geometry()
+    panel.update_stats(FULL, "A sentence long enough that it has to wrap at the top of the stats panel")
+    assert panel.geometry() == before
 
 
 def test_settings_button(panel, qtbot):

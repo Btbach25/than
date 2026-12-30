@@ -197,6 +197,12 @@ def show_on_every_space(view: int) -> None:
     )
 
 
+def take_off_screen(view: int) -> None:
+    """Remove a hidden window for good. macOS 27 was seen leaving an empty box where one had been."""
+    window = _send(view, "window") if ON_MAC else None
+    _send(window, "orderOut:", None, restype=None, argtypes=[ctypes.c_void_p])
+
+
 def _class(name: str) -> int | None:
     find = _function("objc", "objc_getClass", ctypes.c_void_p, ctypes.c_char_p)
     return find(name.encode()) if find else None

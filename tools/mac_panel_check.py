@@ -1,12 +1,12 @@
 """Opens and closes the stats panel on a real Mac and checks that no window stays behind."""
 
+import os
 import subprocess
 import sys
 import time
 
 import Quartz
 from PySide6.QtCore import QEvent, QPoint, QRect, Qt
-from PySide6.QtGui import QWindow  # noqa: F401
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -27,8 +27,6 @@ def wait(seconds):
 
 
 def left_behind():
-    import os
-
     windows = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, 0)
     return [
         (dict(w["kCGWindowBounds"]), w.get("kCGWindowAlpha"), w.get("kCGWindowLayer"))
@@ -65,6 +63,9 @@ for name, leave in ways.items():
         panel.show_near(QRect(500, 700, 120, 100))
         wait(0.8)
         shown, active = left_behind(), panel.isActiveWindow()
+        if len(shown) != 1 or shown[0][1] != 1:
+            print("NOT SHOWN", shown)
+            bad += 1
         leave()
         wait(0.5)
         if late:
@@ -75,7 +76,10 @@ for name, leave in ways.items():
         after = left_behind()
         ghost = bool(after) and not panel.isVisible()
         bad += ghost
-        print(f"{name}, late={late}: shown {len(shown)}, active {active}, visible {panel.isVisible()}, after {after}{' GHOST' if ghost else ''}")
+        print(f"{name}, late={late}: active {active}, {'LEFT BEHIND ' + str(after) if ghost else 'gone'}")
+        if panel.isVisible() and name != "sent deactivate":
+            print("NOT CLOSED")
+            bad += 1
         panel.close()
         wait(0.3)
 print("macOS", subprocess.run(["sw_vers", "-productVersion"], capture_output=True, text=True).stdout.strip())
