@@ -228,6 +228,7 @@ class StatsPanel(QWidget):
         self._fit()
         self.show()
         self.raise_()
+        pin_to_every_space(self)
         macos.activate()
         self.activateWindow()
 

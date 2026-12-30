@@ -42,9 +42,9 @@ def place_above(size: QSize, anchor: QRect, area: QRect, gap: int = 0) -> QPoint
 
 
 def pin_to_every_space(window: QWidget) -> None:
-    """On a Mac, stay visible on every desktop and next to full-screen apps. Call it once shown."""
+    """On a Mac, stay visible on every desktop and in front of the Dock. Call it once shown."""
     if QGuiApplication.platformName() == "cocoa":
-        macos.show_on_every_space(int(window.winId()))
+        macos.pin(int(window.winId()))
 
 
 class SpeechBubble(QWidget):

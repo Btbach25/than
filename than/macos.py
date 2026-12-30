@@ -23,6 +23,7 @@ _CF_INT64 = 4
 _REACHABLE, _NEEDS_CONNECTION = 1 << 1, 1 << 2
 _ACCESSORY_APP = 1  # no Dock icon, no menu bar
 # on every space, not swept away by "show desktop", allowed next to full-screen apps
+_ABOVE_DOCK = 21  # the Dock is at 20, the menu bar at 24
 _STAY_PUT = 1 | 1 << 4 | 1 << 8
 
 
@@ -185,16 +186,15 @@ def activate() -> None:
     _send(app, "activateIgnoringOtherApps:", True, restype=None, argtypes=[ctypes.c_bool])
 
 
-def show_on_every_space(view: int) -> None:
-    """Keep a window visible on every desktop and next to full-screen apps. `view` is QWidget.winId()."""
+def pin(view: int) -> None:
+    """Keep a window on every desktop, next to full-screen apps and in front of the Dock.
+
+    The Dock matters when it hides itself: Than then stands at the screen's edge, right where it slides out.
+    `view` is QWidget.winId().
+    """
     window = _send(view, "window") if ON_MAC else None
-    _send(
-        window,
-        "setCollectionBehavior:",
-        _STAY_PUT,
-        restype=None,
-        argtypes=[ctypes.c_ulong],
-    )
+    _send(window, "setCollectionBehavior:", _STAY_PUT, restype=None, argtypes=[ctypes.c_ulong])
+    _send(window, "setLevel:", _ABOVE_DOCK, restype=None, argtypes=[ctypes.c_long])
 
 
 def _class(name: str) -> int | None:
