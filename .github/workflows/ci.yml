@@ -102,7 +102,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-26]
+        os: [macos-26, macos-27]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -110,4 +110,5 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install . pyobjc-framework-Quartz
+      - run: defaults write -g AppleInterfaceStyle Dark
       - run: python tools/mac_panel_check.py
