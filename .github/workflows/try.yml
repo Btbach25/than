@@ -1,0 +1,39 @@
+name: Try
+on:
+  push:
+    branches: ["try/**"]
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-27, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: |
+          shot() {
+            screencapture -x full.png || return 0
+            w=$(sips -g pixelWidth full.png | awk '/pixelWidth/{print $2}')
+            sips -c 60 700 --cropOffset 0 $((w - 700)) full.png --out strip.png >/dev/null
+            sips -s format jpeg -s formatOptions 70 strip.png --out strip.jpg >/dev/null
+            base64 -i strip.jpg | fold -w 150 | sed "s/^/IMG$1 /"
+          }
+          sw_vers -productVersion
+          shot 0
+          ./install.command
+          sleep 20; pgrep -fl -- "-m than$"; shot A
+          pkill -f -- "-m than$"; sleep 4
+          pip install -q . pyinstaller
+          printf 'from than.app import main\nraise SystemExit(main())\n' > /tmp/entry.py
+          pyinstaller --noconfirm --windowed --name Than --osx-bundle-identifier io.github.btbach25.than \
+            --collect-data than --distpath /tmp/dist --workpath /tmp/work --specpath /tmp /tmp/entry.py 2>&1 | tail -3
+          plutil -insert LSUIElement -bool true /tmp/dist/Than.app/Contents/Info.plist
+          codesign --force --deep -s - /tmp/dist/Than.app
+          du -sh /tmp/dist/Than.app
+          open --stderr /tmp/e /tmp/dist/Than.app; sleep 20
+          pgrep -fl Than.app; head -20 /tmp/e; shot B
