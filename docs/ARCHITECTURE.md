@@ -86,6 +86,18 @@ Claude app ──notify tool──▶ than.claude.mcp ──JSON files──▶ 
 - Usage comes from the `rate_limits` field Claude Code hands to status lines, so it's only fresh while Claude Code runs in a terminal, on a Pro plan or higher.
 - Than doesn't use Claude logins, tokens or private APIs: the [terms](https://code.claude.com/docs/en/legal-and-compliance) don't allow that for third-party software.
 
+## Counting tokens
+
+```
+~/.claude/projects, ~/.codex/sessions ──new lines──▶ TokenCounter (worker thread) ──TokenReport──▶ StatsPanel
+```
+
+Off by default. `TokenCounter` remembers how far it read each `.jsonl` file and only reads what was added, for at most a quarter of a second at a time. It keeps times, message ids, token counts and Codex's limit percentages in memory, and writes nothing.
+
+- Claude Code logs one reply several times, and again in resumed sessions, so replies are counted by message and request id.
+- Codex logs a running summary, and in newer versions a record per request. A turn that has records ignores its summaries. A forked session starts with a copy of its parent, which is skipped.
+- `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are respected.
+
 ## Why there is no CPU temperature
 
 Windows only lets kernel drivers read that sensor. The most common driver today (PawnIO) makes FACEIT refuse to run and needs Administrator rights, so Than relies on GPU temperature through NVML and on CPU load.

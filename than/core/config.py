@@ -54,6 +54,7 @@ class Config:
     muted: bool = False
     autostart: bool = False
     claude: bool = False  # linked with Claude Code
+    tokens: bool = False  # count tokens from the logs of Claude Code and Codex
     # display
     scale: int = 2
     look: int = 0  # the form to show; 0 is always the newest one unlocked

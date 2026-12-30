@@ -53,11 +53,17 @@ Quit the Claude desktop app if you use it. In Settings, tick **Link with Claude*
 - The weekly limit only updates while you use Claude Code in a terminal, on a Pro plan or higher. The **Claude usage** button opens the official usage page.
 - Than never asks for or reads your Claude login.
 
+## Count tokens
+
+In Settings, tick **Count tokens**. The stats panel then shows today's and the last 7 days' tokens for Claude Code and Codex, wherever you run them: a terminal, an editor or an app such as Synara. If you use Codex, its weekly and 5-hour limits appear too.
+
+The numbers come from the logs both tools keep on your computer, so other computers and chats on claude.ai aren't included.
+
 This is an independent project, not made or endorsed by Anthropic.
 
 ## Privacy
 
-Than sends nothing anywhere. Measurements stay in `%LOCALAPPDATA%\Than` and are deleted after 30 days; the crash log keeps the latest 200 entries. When linked with Claude Code, it stores only event types and usage percentages, never chat text. It doesn't log keys, take screenshots, read window titles, touch other processes or need Administrator rights.
+Than sends nothing anywhere. Measurements stay in `%LOCALAPPDATA%\Than` and are deleted after 30 days; the crash log keeps the latest 200 entries. When linked with Claude Code, it stores only event types and usage percentages, never chat text. Counting tokens is off until you turn it on. It opens the logs of Claude Code and Codex, which also hold your chats, but keeps only the numbers. Than doesn't log keys, take screenshots, read window titles, touch other processes or need Administrator rights.
 
 ## Limits
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Counts tokens for Claude Code and Codex, for today and the last 7 days, wherever you run them. Turn it on in Settings.
+- Shows Codex's weekly and 5-hour limits.
+
 ## 0.4.0
 
 - Trial version for macOS.

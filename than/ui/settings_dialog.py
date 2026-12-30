@@ -62,6 +62,12 @@ CLAUDE_HELP = (
 )
 
 
+TOKENS_HELP = (
+    "Shows tokens for today and the last 7 days, wherever you run Claude Code or Codex. "
+    "Than reads the logs they keep on this computer. It takes only the numbers, never your chats or login."
+)
+
+
 class SettingsDialog(QDialog):
     """Edits a copy of the Config. `config_changed` fires only on Save."""
 
@@ -223,14 +229,18 @@ class SettingsDialog(QDialog):
         return f"Level {level}. Grows at {goal} hours together, {min(hours, goal)} so far."
 
     def _claude_group(self) -> QGroupBox:
-        group = QGroupBox("Claude")
-        box = QCheckBox("Link with Claude")
-        self._switches["claude"] = box
-        help_text = plain_label(CLAUDE_HELP, size=12)
-        help_text.setWordWrap(True)
+        group = QGroupBox("Claude and Codex")
         layout = QVBoxLayout(group)
-        layout.addWidget(box)
-        layout.addWidget(help_text)
+        for key, label, text in (
+            ("claude", "Link with Claude", CLAUDE_HELP),
+            ("tokens", "Count tokens", TOKENS_HELP),
+        ):
+            box = QCheckBox(label)
+            self._switches[key] = box
+            help_text = plain_label(text, size=12)
+            help_text.setWordWrap(True)
+            layout.addWidget(box)
+            layout.addWidget(help_text)
         return group
 
     def _buttons(self) -> QHBoxLayout:

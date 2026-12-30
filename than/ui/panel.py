@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from than import macos
 from than.core.claude import ClaudeUsage, UsageWindow, current
 from than.core.config import Config
+from than.core.tokens import TokenReport, Tokens, ToolTokens, short_count
 from than.core.types import ProcInfo, Snapshot
 from than.ui import theme
 from than.ui.bubble import place_above, screen_area
@@ -38,6 +39,8 @@ NO_USAGE = "Waiting for Claude Code"
 USAGE_HELP = "Appears after Claude answers in Claude Code in a terminal, on a Pro plan or higher."
 CLAUDE_WARN, CLAUDE_BAD = 80, 95  # percent of the limit
 GPU_RESTING = "Paused on battery"
+TOKEN_WIDTH = 72
+NO_TOKENS = "No Claude Code or Codex logs found on this computer."
 
 
 class Level(Enum):
@@ -171,6 +174,10 @@ class StatsPanel(QWidget):
         self.network = StatRow("Network")
         self.claude_week = StatRow("Claude this week")
         self.claude_five_hour = StatRow("Claude 5 hours")
+        self.codex_week = StatRow("Codex this week")
+        self.codex_five_hour = StatRow("Codex 5 hours")
+        self._usage: ClaudeUsage | None = None
+        self._tokens: TokenReport | None = None
 
         body = QVBoxLayout()
         body.setContentsMargins(MARGIN, 10, MARGIN, MARGIN)
@@ -185,8 +192,11 @@ class StatsPanel(QWidget):
             self.network,
             self.claude_week,
             self.claude_five_hour,
+            self.codex_week,
+            self.codex_five_hour,
         ):
             body.addWidget(row)
+        body.addWidget(self._token_table())
         body.addSpacing(4)
         body.addLayout(self._process_header())
         body.addLayout(self._process_grid())
@@ -200,17 +210,21 @@ class StatsPanel(QWidget):
         layout.addLayout(body)
 
         self.update_claude(None)
+        self.update_tokens(None)
         self.update_stats(Snapshot(ts=0), "")
         self.update_processes([])
 
     def set_config(self, config: Config) -> None:
         """Thresholds for labels like "Too hot" and "Nearly full". Applies from the next update."""
         self._config = config
-        self._show_claude_rows()
+        if not config.tokens:
+            self._tokens = None
+        self.update_tokens(self._tokens)
 
     def update_claude(self, usage: ClaudeUsage | None, now: float | None = None) -> None:
         """The latest Claude usage. Windows past their reset are dropped, as their numbers are outdated."""
         now = time.time() if now is None else now
+        self._usage = usage
         _show_usage(self.claude_week, usage.week if usage else None, now)
         _show_usage(self.claude_five_hour, usage.five_hour if usage else None, now)
         tip = f"Updated {time.strftime('%H:%M on %d %b', time.localtime(usage.ts))}" if usage else USAGE_HELP
@@ -219,8 +233,38 @@ class StatsPanel(QWidget):
         self._show_claude_rows()
 
     def _show_claude_rows(self) -> None:
-        for widget in (self.claude_week, self.claude_five_hour, self.claude_button):
-            widget.setVisible(self._config.claude)
+        self.claude_button.setVisible(self._config.claude or self._config.tokens)
+        # The percentages only come from a terminal. With tokens to show, don't wait for them out loud.
+        for row in (self.claude_week, self.claude_five_hour):
+            row.setVisible(self._config.claude and (self._usage is not None or not self._config.tokens))
+
+    def update_tokens(self, report: TokenReport | None, now: float | None = None) -> None:
+        now = time.time() if now is None else now
+        report = report if self._config.tokens else None  # one last report can arrive after switching off
+        self._tokens = report
+        self.tokens.setVisible(self._config.tokens)
+        for row, window in (
+            (self.codex_week, report and report.codex_week),
+            (self.codex_five_hour, report and report.codex_five_hour),
+        ):
+            window = current(window or None, now)
+            row.setVisible(window is not None)
+            _show_usage(row, window, now)
+        for tool, labels in self._token_labels.items():
+            used: ToolTokens | None = getattr(report, tool) if report else None
+            for label in labels:
+                label.setVisible(used is not None)
+            if used:
+                for label, tokens in zip(labels[1:], (used.today, used.week), strict=True):
+                    label.setText(short_count(tokens.total))
+                    label.setToolTip(token_details(tokens))
+        found = report is not None and (report.claude or report.codex)
+        note = "Counting" if report is None or not report.complete else "" if found else NO_TOKENS
+        self.token_note.setText(note)
+        self.token_note.setVisible(bool(note))
+        self._show_claude_rows()
+        if self.isVisible():
+            self._fit()
 
     def show_near(self, anchor: QRect) -> None:
         """Show above `anchor`, or beside it if there's no room, always fully on screen."""
@@ -315,6 +359,26 @@ class StatsPanel(QWidget):
             button.clicked.connect(lambda _checked, s=signal: self._leave_for(s))
             row.addWidget(button)
         return row
+
+    def _token_table(self) -> QWidget:
+        self.tokens = QWidget()
+        grid = QGridLayout(self.tokens)
+        grid.setContentsMargins(0, 4, 0, 0)
+        grid.setVerticalSpacing(4)
+        grid.setColumnStretch(0, 1)
+        rows = (("Tokens", "Today", "7 days"), ("Claude", "", ""), ("Codex", "", ""))
+        labels = [[plain_label(text, bold=i == 0) for text in texts] for i, texts in enumerate(rows)]
+        for i, line in enumerate(labels):
+            for j, label in enumerate(line):
+                if j:
+                    label.setFixedWidth(TOKEN_WIDTH)
+                    label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                grid.addWidget(label, i, j)
+        self._token_labels = {"claude": labels[1], "codex": labels[2]}
+        self.token_note = plain_label(size=12)
+        self.token_note.setWordWrap(True)
+        grid.addWidget(self.token_note, len(rows), 0, 1, 3)
+        return self.tokens
 
     def _process_header(self) -> QHBoxLayout:
         self.sort_buttons = {"ram": QPushButton("RAM"), "cpu": QPushButton("CPU")}
@@ -448,6 +512,11 @@ def _show_usage(row: StatRow, window: UsageWindow | None, now: float) -> None:
     )
     left = "" if window.resets_at is None else time_left(window.resets_at - now)
     row.show_value(f"{number(window.used)}%", window.used, left, level)
+
+
+def token_details(tokens: Tokens) -> str:
+    parts = (("Input", tokens.fresh), ("Cached input", tokens.cached), ("Output", tokens.output))
+    return "\n".join(f"{name}: {count:,}" for name, count in parts)
 
 
 def time_left(seconds: float) -> str:

@@ -94,7 +94,7 @@ GPU readings need an NVIDIA card. On battery they pause so the card can sleep.
 - **Warnings:** the limits in the table above.
 - **Behaviour:** when Than naps, how often it repeats a warning, how often it checks the PC, whether it walks and hunts, and whether it starts with Windows.
 - **Display:** Than's size and look.
-- **Claude:** the link with Claude Code.
+- **Claude and Codex:** the link with Claude, and the token count.
 
 Nothing changes until you press **Save**.
 
@@ -123,6 +123,8 @@ Tick **Link with Claude** in Settings and open a new Claude Code session.
 - The stats panel shows your weekly and 5-hour limits. The numbers come from Claude Code's status line, so they only update while you use it in a terminal, on a Pro plan or higher.
 - Until the first numbers arrive, the panel says **Waiting for Claude Code**. Run `claude` in a terminal and send one message to fill it in. The Claude desktop app and claude.ai don't provide these numbers to Than.
 - If you already have your own status line, Than leaves it alone and can't show limits.
+- **Count tokens** shows tokens for today and the last 7 days, including today, from the logs that Claude Code and Codex keep on this computer. It works wherever you run them, also inside apps like Synara. Hover over a number to see input, cached input and output. Cached input is usually by far the largest part.
+- Codex writes its limits in those logs, so its weekly and 5-hour percentages appear as well. Claude Code doesn't, so for Claude's percentages use a terminal or the **Claude usage** button.
 - Than never asks for or reads your Claude login. `settings.json` and the app's config are backed up before they're changed.
 
 ## Where files are kept

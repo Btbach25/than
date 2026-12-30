@@ -239,6 +239,21 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | CL-35 | Linked before this version | Than reopens | The server is added | `test_an_older_link_gets_the_server` |
 | CL-36 | Real use with the Claude app | See the list to try by hand | Than announces chat replies | Manual |
 | CL-37 | Only the Claude app | No Claude Code on the PC | Linking still works | `test_the_app_alone_can_be_linked` |
+| CL-38 | Synara, terminal or app | One reply logged several times, resumed or by a subagent | Counted once | `test_claude_replies_are_counted_once` |
+| CL-39 | Today and 7 days | Replies from 10 days | Only the right days count | `test_today_and_seven_days` |
+| CL-40 | Midnight | Keep Than open into the next day | Today starts at 0 | `test_a_new_day_starts_at_zero` |
+| CL-41 | Long logs | Count again after a new reply | Only the new line is read | `test_only_new_lines_are_read` |
+| CL-42 | Weeks of logs | Reading runs out of time | It carries on at the next turn | `test_a_slow_read_continues_next_time` |
+| CL-43 | Damaged logs | Odd bytes, wrong types | Skipped, the rest is counted | `test_broken_logs_do_no_harm` |
+| CL-44 | Neither tool installed | No log folders | The panel says so | `test_no_logs_at_all` |
+| CL-45 | Codex | The same summary twice | Counted once | `test_codex_summaries_are_counted_once` |
+| CL-46 | Newer Codex | Requests and summaries in one turn | No double counting | `test_codex_requests_replace_summaries` |
+| CL-47 | Codex fork | A session starts with its parent's history | The copy is skipped | `test_codex_forks_skip_the_copied_start` |
+| CL-48 | Codex archive | A session moves to the archive | No double counting | `test_codex_archived_sessions_are_not_counted_twice` |
+| CL-49 | Codex limits | Several logs with percentages | The newest is shown | `test_codex_limits_come_from_the_newest_log` |
+| CL-50 | Token privacy | Logs hold chats and paths | Only numbers are kept, nothing is written | `test_only_numbers_are_kept` |
+| CL-51 | Token count off | Leave **Count tokens** unticked | Logs are never opened | `test_worker_counts_only_when_asked` |
+| CL-52 | Tokens on the panel | Turn it on without percentages from a terminal | Tokens show, and no "Waiting for Claude Code" | `test_panel_shows_tokens_only_when_on` |
 
 ## Performance
 
@@ -328,3 +343,4 @@ Back up `%USERPROFILE%\.claude\settings.json` first.
 - [ ] Claude app: link, quit the app completely and reopen it. Ask for a long task in a chat, allow the tool, and Than announces it's done.
 - [ ] Claude app, Code tab: a finished task is announced once, not twice.
 - [ ] Untick the link and reopen the app: the `than` tool is gone.
+- [ ] Tick **Count tokens** and send a message in Claude Code, Codex or an app that runs them: today's number grows within about 15 seconds.

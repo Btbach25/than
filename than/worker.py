@@ -13,11 +13,14 @@ from than.monitor.incidents import LOOKBACK_S, IncidentLog, build_incident
 from than.monitor.sampler import Sampler
 from than.monitor.session import SessionGuard
 from than.monitor.store import Store
+from than.monitor.tokens import TokenCounter
 
 log = logging.getLogger(__name__)
 
 PRUNE_EVERY_S = 24 * 3600
 BEAT_EVERY_S = 10
+TOKENS_EVERY_MS = 15_000
+TOKENS_CATCH_UP_MS = 500  # while old logs are still being read
 
 
 class MonitorWorker(QObject):
@@ -26,6 +29,7 @@ class MonitorWorker(QObject):
     sampled = Signal(object)  # Snapshot
     crashed = Signal(object)  # CrashInfo
     processes = Signal(object)  # list[ProcInfo]
+    tokens = Signal(object)  # TokenReport
     finished = Signal()
 
     def __init__(self, folder: Path, sample_s: int, keep_days: int, last_error: str | None = None) -> None:
@@ -41,6 +45,9 @@ class MonitorWorker(QObject):
         self._store: Store | None = None
         self._session: SessionGuard | None = None
         self._timer: QTimer | None = None
+        self._counting = False
+        self._counter: TokenCounter | None = None
+        self._token_timer: QTimer | None = None
 
     @Slot()
     def start(self) -> None:
@@ -54,7 +61,10 @@ class MonitorWorker(QObject):
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
         self._timer.start(self._sample_s * 1000)
+        self._token_timer = QTimer(self, singleShot=True)
+        self._token_timer.timeout.connect(self._count)
         self._tick()
+        self.count_tokens(self._counting)
 
     @Slot(int, int)
     def configure(self, sample_s: int, keep_days: int) -> None:
@@ -69,11 +79,25 @@ class MonitorWorker(QObject):
         if self._sampler:
             self.processes.emit(self._sampler.top_processes(by=by))
 
+    @Slot(bool)
+    def count_tokens(self, on: bool) -> None:
+        self._counting = on
+        if self._token_timer is None:
+            return  # start() calls this again
+        if not on:
+            self._token_timer.stop()
+            self._counter = None
+        elif self._counter is None:
+            self._counter = TokenCounter()
+            self._token_timer.start(0)
+
     @Slot()
     def stop(self) -> None:
         """Exit cleanly, so the next run doesn't take it for a crash."""
         if self._timer:
             self._timer.stop()
+        if self._token_timer:
+            self._token_timer.stop()
         for part in (self._sampler, self._store, self._session):
             if part:
                 part.close()
@@ -95,6 +119,12 @@ class MonitorWorker(QObject):
         history = self._store.recent(LOOKBACK_S + 60, crash.last_seen + 60) if self._store else []
         incident = build_incident(crash, time.time(), history, self._last_error)
         IncidentLog(self._folder / "incidents.jsonl").add(incident)
+
+    def _count(self) -> None:
+        if self._counter and self._token_timer:
+            report = self._counter.scan(time.time())
+            self.tokens.emit(report)
+            self._token_timer.start(TOKENS_EVERY_MS if report.complete else TOKENS_CATCH_UP_MS)
 
     def _tick(self) -> None:
         if not (self._sampler and self._store and self._session):

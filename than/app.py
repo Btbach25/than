@@ -67,6 +67,7 @@ class ThanApp(QObject):
 
     _configure_worker = Signal(int, int)
     _fetch_processes = Signal(str)
+    _count_tokens = Signal(bool)
     _stop_worker = Signal()
 
     def __init__(self, folder: Path, rng: random.Random | None = None, last_error: str | None = None) -> None:
@@ -117,10 +118,12 @@ class ThanApp(QObject):
         self.worker.sampled.connect(self.on_snapshot)
         self.worker.crashed.connect(self.on_crash)
         self.worker.processes.connect(self.panel.update_processes)
+        self.worker.tokens.connect(self.panel.update_tokens)
         # Direct: stop() blocks the UI thread, so a queued signal would never arrive.
         self.worker.finished.connect(self._thread.quit, Qt.ConnectionType.DirectConnection)
         self._configure_worker.connect(self.worker.configure)
         self._fetch_processes.connect(self.worker.fetch_processes)
+        self._count_tokens.connect(self.worker.count_tokens)
         self._stop_worker.connect(self.worker.stop)
 
         self.pet.petted.connect(self._on_petted)
@@ -149,6 +152,7 @@ class ThanApp(QObject):
         self.pet.show()
         self.pet.play_once("hello")
         self._thread.start()
+        self._count_tokens.emit(self.config.tokens)
         self._schedule_idle()
         self._inbox.take(time.time())  # ignore anything that happened before Than opened
         if self.config.claude:
@@ -431,6 +435,7 @@ class ThanApp(QObject):
         self.tray.set_muted(config.muted)
         self.tray.set_stay(not config.walk)
         self._configure_worker.emit(config.sample_s, config.keep_days)
+        self._count_tokens.emit(config.tokens)
         self._save()
 
     def _remember_position(self, x: int) -> None:
