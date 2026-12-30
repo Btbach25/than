@@ -321,7 +321,7 @@ class StatsPanel(QWidget):
             QTimer.singleShot(0, self._take_off_screen)
 
     def _close_if_left(self) -> None:
-        if self.isVisible() and not self.isActiveWindow():
+        if self.isVisible():  # isActiveWindow() can still be true here on a Mac
             self.close()
 
     def _take_off_screen(self) -> None:

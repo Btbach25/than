@@ -77,7 +77,7 @@ for name, leave in ways.items():
         ghost = bool(after) and not panel.isVisible()
         bad += ghost
         print(f"{name}, late={late}: active {active}, {'LEFT BEHIND ' + str(after) if ghost else 'gone'}")
-        if panel.isVisible() and name != "sent deactivate":
+        if panel.isVisible():
             print("NOT CLOSED")
             bad += 1
         panel.close()
