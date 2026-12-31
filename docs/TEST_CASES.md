@@ -267,6 +267,7 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | CL-59 | Limits without the link | **Link with Claude** is off | Claude Code is never started | `test_limits_are_not_asked_for_without_the_link` |
 | CL-60 | No limits | Claude Code missing, too old or signed out | The Claude tab says what to do | `test_no_limits` |
 | CL-61 | Claude Code outside PATH | Than opened from Finder | It's found in the usual folders | `test_claude_is_found_outside_the_path` |
+| CL-62 | Claude Code only inside VS Code or the Claude app | No `claude` command | The newest copy is used | `test_the_newest_copy_in_an_editor_or_the_app_is_found` |
 
 ## Performance
 

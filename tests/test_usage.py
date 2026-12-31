@@ -129,3 +129,51 @@ def test_claude_is_found_outside_the_path(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", "/nowhere")
     assert usage.find_claude() == str(claude)
     assert shutil.which("claude") is None
+
+
+def program(path):
+    path.parent.mkdir(parents=True)
+    path.write_text("")
+    path.chmod(0o755)
+    return path
+
+
+@pytest.fixture
+def bare_home(tmp_path, monkeypatch):
+    """A home folder without an installed Claude Code."""
+    monkeypatch.undo()
+    monkeypatch.setattr(usage.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(usage.shutil, "which", lambda *_args, **_kwargs: None)
+    monkeypatch.setenv("APPDATA", str(tmp_path / "roaming"))
+    return tmp_path
+
+
+def test_the_newest_copy_in_an_editor_or_the_app_is_found(bare_home, monkeypatch):
+    monkeypatch.setattr(usage.sys, "platform", "darwin")
+    assert usage.find_claude() is None
+    extensions = bare_home / ".vscode" / "extensions"
+    app = bare_home / "Library" / "Application Support" / "Claude"
+    inside = "claude.app/Contents/MacOS/claude"
+    program(app / "claude-code-vm" / "3.0.0" / "claude")  # a Linux program, not for this computer
+    assert usage.find_claude() is None
+    program(app / "claude-code" / "2.1.9" / "2e91923ba1d1" / inside)
+    program(extensions / "anthropic.claude-code-2.1.99-darwin-arm64" / "resources/native-binary/claude")
+    newest = program(extensions / "anthropic.claude-code-2.1.358-darwin-arm64/resources/native-binary/claude")
+    assert usage.find_claude() == str(newest)
+    newest = program(app / "claude-code" / "2.2.0" / inside)
+    assert usage.find_claude() == str(newest)
+
+
+def test_copies_are_found_on_windows(bare_home, monkeypatch):
+    monkeypatch.setattr(usage.sys, "platform", "win32")
+    in_app = program(bare_home / "roaming" / "Claude" / "claude-code" / "2.1.300" / "claude.exe")
+    assert usage.find_claude() == str(in_app)
+    name = "anthropic.claude-code-2.1.358-win32-x64"
+    in_editor = program(bare_home / ".cursor/extensions" / name / "resources/native-binary/claude.exe")
+    assert usage.find_claude() == str(in_editor)
+
+
+def test_an_installed_claude_code_comes_first(bare_home, monkeypatch):
+    program(bare_home / ".vscode/extensions/anthropic.claude-code-9.9.9/resources/native-binary/claude")
+    monkeypatch.setattr(usage.shutil, "which", lambda *_args, **_kwargs: "/bin/claude")
+    assert usage.find_claude() == "/bin/claude"

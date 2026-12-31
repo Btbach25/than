@@ -9,8 +9,10 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Iterable
@@ -36,6 +38,7 @@ ARGUMENTS = (
     "--verbose",
     "--no-session-persistence",
 )
+EDITORS = (".vscode", ".vscode-insiders", ".cursor", ".windsurf")
 # Generous, because Claude Code may be renewing its login and should not be cut off halfway.
 TIMEOUT_S = 120.0
 WINDOWS = {"session": "five_hour", "weekly_all": "week"}  # Claude's names -> ours
@@ -108,8 +111,33 @@ def ask_claude(folder: Path) -> ClaudeUsage | Problem:
 
 
 def find_claude() -> str | None:
-    """Where Claude Code is. Desktop apps on a Mac get a bare PATH, so look in the usual places too."""
-    return shutil.which("claude") or shutil.which("claude", path=os.pathsep.join(_usual_folders()))
+    """Where Claude Code is: installed by itself, or the copy inside a code editor or the Claude app.
+
+    Desktop apps on a Mac get a bare PATH, so the usual folders are searched too.
+    """
+    installed = shutil.which("claude") or shutil.which("claude", path=os.pathsep.join(_usual_folders()))
+    return installed or max(_bundled(), key=_version, default=None)
+
+
+def _bundled() -> list[str]:
+    name = "claude.exe" if sys.platform == "win32" else "claude"
+    home = Path.home()
+    editors = [home / editor / "extensions" for editor in EDITORS]
+    places = [(folder, f"anthropic.claude-code-*/resources/native-binary/{name}") for folder in editors]
+    # The app keeps each version in its own folder, some with one more folder in between.
+    if sys.platform == "darwin":
+        app = home / "Library/Application Support/Claude/claude-code"
+        places += [(app, f"{depth}/claude.app/Contents/MacOS/claude") for depth in ("*", "*/*")]
+    elif appdata := os.environ.get("APPDATA"):
+        app = Path(appdata) / "Claude/claude-code"
+        places += [(app, f"{depth}/{name}") for depth in ("*", "*/*")]
+    found = [path for folder, pattern in places for path in folder.glob(pattern)]
+    return [str(path) for path in found if path.is_file() and os.access(path, os.X_OK)]
+
+
+def _version(path: str) -> tuple[int, ...]:
+    match = re.search(r"claude-code[-/\\](\d+)\.(\d+)\.(\d+)", path)
+    return tuple(map(int, match.groups())) if match else (0,)
 
 
 def _usual_folders() -> list[str]:
