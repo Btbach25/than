@@ -261,6 +261,12 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | CL-53 | Session tokens | Replies across several hours | Only the running 5 hours count | `test_session_is_the_running_five_hours` |
 | CL-54 | A trick while Claude works or waits | Claude starts during a trick | The trick stops, and no new one starts until Claude is done | `test_no_playing_while_claude_is_busy` |
 | CL-55 | A trick over the done sign | A trick is due while the sign is up | The sign stays | `test_the_done_sign_is_not_replaced_by_a_trick` |
+| CL-56 | Limits without a terminal | Open the Claude tab while linked | Than runs `claude -p /usage` and shows both percentages | `test_limits_are_asked_for_when_the_claude_tab_opens` |
+| CL-57 | What Claude Code is told | Ask for the limits | Only `/usage`: no tools, hooks, MCP servers or saved session | `test_claude_code_is_run_with_nothing_but_the_question` |
+| CL-58 | Limits during a game or a nap | Full screen, or nobody there | No program is started | `test_limits_are_not_asked_for_during_a_game_or_a_nap` |
+| CL-59 | Limits without the link | **Link with Claude** is off | Claude Code is never started | `test_limits_are_not_asked_for_without_the_link` |
+| CL-60 | No limits | Claude Code missing, too old or signed out | The Claude tab says what to do | `test_no_limits` |
+| CL-61 | Claude Code outside PATH | Than opened from Finder | It's found in the usual folders | `test_claude_is_found_outside_the_path` |
 
 ## Performance
 
@@ -279,7 +285,7 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 |---|---|---|---|---|
 | PR-01 | No network, key logging or screenshots | Scan the source | No such calls; the Claude usage page opens in the browser | `test_no_network_hooks_or_screenshots` |
 | PR-02 | No hidden imports | Scan the source | No dynamic imports | `test_no_hidden_imports` |
-| PR-03 | Running other programs | Scan the source | Only `session.py` calls `wevtutil`, and `connect.py` tests Than's own hook | `test_only_two_modules_run_programs` |
+| PR-03 | Running other programs | Scan the source | Only `session.py` calls `wevtutil`, and `connect.py` tests Than's own hook | `test_only_three_modules_run_programs` |
 | PR-04 | Missing Win32 functions | Run off Windows or on an old version | Safe values | `test_missing_function_is_safe` |
 | PR-05 | No NVIDIA card | Driver missing | The panel says so, and it retries later | `test_no_driver_retries_once_per_interval` |
 | PR-06 | No connections | Watch Than in Resource Monitor, Network tab | No connections | Manual |
@@ -345,6 +351,7 @@ Back up `%USERPROFILE%\.claude\settings.json` first.
 - [ ] Python in a folder with spaces and accents: the status line still works in both shells.
 - [ ] Claude asks for permission: Than waves, and stops after you answer.
 - [ ] Pro plan or higher: the weekly percentage matches `/usage` in Claude Code.
+- [ ] Sign in to Claude Code with a Pro plan or higher and open the Claude tab: the percentages match `/usage` within a few seconds.
 - [ ] Close a session with `/exit` and with the terminal's X: Than doesn't forge forever.
 - [ ] Untick the link: `settings.json` matches the backup and new Claude sessions show no hook errors.
 - [ ] Claude app: link, quit the app completely and reopen it. Ask for a long task in a chat, allow the tool, and Than announces it's done.

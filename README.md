@@ -50,7 +50,7 @@ Quit the Claude desktop app if you use it. In Settings, tick **Link with Claude*
 - You get news wherever Claude Code runs hooks on your PC.
 - Chats in the Claude desktop app have no hooks. If the app is installed, linking also adds a `notify` tool to it: Claude calls it when a longer reply is done or needs you. Allow the tool the first time it asks. Claude decides when to call it, so some replies go unannounced.
 - Chats on claude.ai in a browser aren't covered.
-- The weekly limit only updates while you use Claude Code in a terminal, on a Pro plan or higher. The **Claude usage** button opens the official usage page.
+- The Claude tab shows how much of the 5-hour session and the week is used. Than asks your own Claude Code with its `/usage` command, which uses no tokens. You need Claude Code signed in with a Pro plan or higher.
 - Than never asks for or reads your Claude login.
 
 ## Count tokens
@@ -63,7 +63,7 @@ This is an independent project, not made or endorsed by Anthropic.
 
 ## Privacy
 
-Than sends nothing anywhere. Measurements stay in `%LOCALAPPDATA%\Than` and are deleted after 30 days; the crash log keeps the latest 200 entries. When linked with Claude Code, it stores only event types and usage percentages, never chat text. Counting tokens is off until you turn it on. It opens the logs of Claude Code and Codex, which also hold your chats, but keeps only the numbers. Than doesn't log keys, take screenshots, read window titles, touch other processes or need Administrator rights.
+Than itself sends nothing anywhere. If you link it with Claude, it runs your own Claude Code to ask for your limits, and Claude Code contacts Anthropic as it always does. Measurements stay in `%LOCALAPPDATA%\Than` and are deleted after 30 days; the crash log keeps the latest 200 entries. When linked with Claude Code, it stores only event types and usage percentages, never chat text. Counting tokens is off until you turn it on. It opens the logs of Claude Code and Codex, which also hold your chats, but keeps only the numbers. Than doesn't log keys, take screenshots, read window titles, touch other processes or need Administrator rights.
 
 ## Limits
 

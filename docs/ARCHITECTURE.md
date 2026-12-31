@@ -83,7 +83,7 @@ Claude app ──notify tool──▶ than.claude.mcp ──JSON files──▶ 
 ```
 
 - The hook keeps only the event type, session id, time and usage percentages. Chat text is dropped inside the hook process.
-- Usage comes from the `rate_limits` field Claude Code hands to status lines, so it's only fresh while Claude Code runs in a terminal, on a Pro plan or higher.
+- Usage comes from two places, and the newest wins: the `rate_limits` field Claude Code hands to status lines, and `UsageCheck`, which runs the user's own `claude -p /usage` and reads `usage_report` from the answer. That field is described in the types of Anthropic's Agent SDK. The command is answered without a model, so it costs no tokens, and it runs without tools, hooks, MCP servers or a saved session. Claude Code handles its own login.
 - Than doesn't use Claude logins, tokens or private APIs: the [terms](https://code.claude.com/docs/en/legal-and-compliance) don't allow that for third-party software.
 
 ## Counting tokens

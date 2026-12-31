@@ -32,7 +32,7 @@ class Outcome(Enum):
     BAD_SETTINGS = auto()  # settings.json is unreadable, so don't touch it
     HOOK_BROKEN = auto()  # the hook command failed its test run
     WRITE_FAILED = auto()
-    OK_WITHOUT_USAGE = auto()  # the user has their own status line, so no usage limits
+    OK_WITHOUT_USAGE = auto()  # the user has their own status line, which stays
 
 
 def settings_path() -> Path:

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- Claude's 5-hour and weekly percentages no longer need a terminal: Than asks your own Claude Code with `/usage`.
+- The Claude tab says why when there are no percentages.
+
 ## 0.6.0
 
 - The stats panel is shorter and has three tabs: Overview, Claude and Apps.

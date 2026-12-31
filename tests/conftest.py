@@ -14,6 +14,7 @@ def _isolated_claude_settings(tmp_path_factory, monkeypatch):
     # where the Claude app keeps its config
     monkeypatch.setenv("APPDATA", str(tmp_path_factory.mktemp("roaming")))
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path_factory.mktemp("local")))
+    monkeypatch.setattr("than.claude.usage.find_claude", lambda: None)  # never start the real Claude Code
 
 
 @pytest.fixture(autouse=True)

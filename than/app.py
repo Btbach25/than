@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 from than import diagnostics, macos
 from than.claude.connect import Outcome, connect, disconnect, is_connected, needs_repair
 from than.claude.inbox import ClaudeInbox
+from than.claude.usage import UsageCheck
 from than.core.brain import IDLE_WEIGHTS, Brain
 from than.core.claude import ClaudeTracker, Notice
 from than.core.config import Config, data_dir, load_config, save_config
@@ -47,6 +48,8 @@ PROCESS_REFRESH_MS = 3_000
 GROWTH_SAVE_S = 300.0  # at most this much time together is lost in a power cut
 STOP_TIMEOUT_MS = 3_000
 CLAUDE_POLL_MS = 1_000
+USAGE_EVERY_MS = 10 * 60_000
+USAGE_FRESH_S = 60.0  # when the user looks, numbers up to this old are fine
 CLAUDE_USAGE_URL = "https://claude.ai/settings/usage"
 CLAUDE_REPEAT_SAY_S = 5.0  # several sessions ending together get one line
 HERE_LINE = "Here I am!"
@@ -59,7 +62,7 @@ CLAUDE_PROBLEMS = {
     Outcome.BAD_SETTINGS: "Claude Code's settings.json could not be read, so Than left it alone.",
     Outcome.HOOK_BROKEN: "The hook command did not run. Reinstall Than, then try again.",
     Outcome.WRITE_FAILED: "Claude's settings could not be saved.",
-    Outcome.OK_WITHOUT_USAGE: "Linked. You have your own status line, so Than can't show usage limits.",
+    Outcome.OK_WITHOUT_USAGE: "Linked. Your own status line stays as it is.",
 }
 
 
@@ -93,6 +96,7 @@ class ThanApp(QObject):
         self.brain = Brain(self.config, self._rng)
         self.claude = ClaudeTracker(self._rng)
         self._inbox = ClaudeInbox(folder)
+        self._usage_check = UsageCheck(self._inbox, folder)
         self._claude_said_at = float("-inf")
         book = SpriteBook()
         self.pet = PetWindow(book, self.config, self.growth.level)
@@ -108,6 +112,7 @@ class ThanApp(QObject):
         self._idle_timer = QTimer(self, singleShot=True)
         self._process_timer = QTimer(self, interval=PROCESS_REFRESH_MS)
         self._claude_timer = QTimer(self, interval=CLAUDE_POLL_MS)
+        self._usage_timer = QTimer(self, interval=USAGE_EVERY_MS)
         self._activated_at = time.monotonic() + LAUNCH_ACTIVATION_S  # launching activates it too
         self._calls = QFileSystemWatcher(self)
         self._watch_calls()
@@ -136,6 +141,7 @@ class ThanApp(QObject):
         self.panel.claude_page_requested.connect(self._open_claude_page)
         self.panel.sort_changed.connect(self._fetch_processes)
         self.panel.tab_changed.connect(self._refresh_processes)
+        self.panel.tab_changed.connect(self._look_at_usage)
 
         self.tray.toggle_visible.connect(self.toggle_pet)
         self.tray.open_panel.connect(self.open_panel)
@@ -148,6 +154,7 @@ class ThanApp(QObject):
         self._idle_timer.timeout.connect(self._play_idle)
         self._process_timer.timeout.connect(self._refresh_processes)
         self._claude_timer.timeout.connect(self.poll_claude)
+        self._usage_timer.timeout.connect(self._ask_usage)
 
     def start(self) -> None:
         self.tray.show()
@@ -161,6 +168,8 @@ class ThanApp(QObject):
             if needs_repair():
                 connect()
             self._claude_timer.start()
+            self._usage_timer.start()
+            self._ask_usage()
 
     def stop(self) -> bool:
         """Stop the background thread and mark a clean exit. False if the monitor is still stuck."""
@@ -169,6 +178,7 @@ class ThanApp(QObject):
         self._stopped = True
         self._save_growth()
         self._claude_timer.stop()
+        self._usage_timer.stop()
         self._idle_timer.stop()
         self._process_timer.stop()
         self.tray.hide()
@@ -252,8 +262,20 @@ class ThanApp(QObject):
 
     # --- Claude Code ---
 
+    def _ask_usage(self, max_age_s: float = 0.0) -> None:
+        """Ask Claude Code for the limits, but don't start programs during a game or while nobody is there."""
+        resting = self._mood in (Mood.GAMING, Mood.SLEEPING) or bool(self._snap and self._snap.fullscreen)
+        if self.config.claude and not self._stopped and not resting:
+            self._usage_check.ask(max_age_s)
+
+    def _look_at_usage(self) -> None:
+        if self.panel.isVisible() and self.panel.tab == "claude":
+            self._ask_usage(USAGE_FRESH_S)
+
     def poll_claude(self) -> None:
         now = time.time()
+        if not self._usage_check.busy:
+            self.panel.set_usage_problem(self._usage_check.problem)
         if usage := self._inbox.new_usage():
             self.panel.update_claude(usage, now)
             if warning := self.claude.update_usage(usage, now, self._can_chat()):
@@ -302,8 +324,11 @@ class ThanApp(QObject):
         linked = enabled if succeeded else not enabled
         if linked:
             self._claude_timer.start()
+            self._usage_timer.start()
+            QTimer.singleShot(0, lambda: self._ask_usage(USAGE_FRESH_S))  # once the new settings apply
         else:
             self._claude_timer.stop()
+            self._usage_timer.stop()
             self.claude.reset()
             self.panel.update_claude(None)
         if problem := CLAUDE_PROBLEMS.get(outcome):
@@ -335,6 +360,7 @@ class ThanApp(QObject):
         self.panel.update_stats(self._snap or Snapshot(ts=time.time()), self._panel_title())
         self._activated_at = time.monotonic()
         self.panel.show_near(self.pet.frameGeometry())
+        self._look_at_usage()
         self._refresh_processes()
         self._process_timer.start()
         self.acknowledge_crash()

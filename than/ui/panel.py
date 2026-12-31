@@ -36,9 +36,9 @@ PROC_VALUE_WIDTH = 64
 CLOSE_SIZE = 28
 GPU_BUSY = 70  # Config has no threshold of its own for GPU load
 UNREADABLE = "Not available"
-NO_USAGE = "Waiting for Claude Code"
+NO_USAGE = "Not available yet"
 NOT_LINKED = "Not linked"
-TERMINAL_HELP = "Claude shares its limits only in a terminal: run claude there and send one message."
+ASKING = "Asking Claude Code"
 LINK_HELP = "Tick Link with Claude in Settings to see your limits."
 TOKENS_HELP = "Tick Count tokens in Settings to count them here."
 CLAUDE_WARN, CLAUDE_BAD = 80, 95  # percent of the limit
@@ -185,6 +185,7 @@ class StatsPanel(QWidget):
         self.codex_week = StatRow("Codex this week")
         self.codex_five_hour = StatRow("Codex 5 hours")
         self._usage: ClaudeUsage | None = None
+        self._usage_problem: str | None = None
         self._tokens: TokenReport | None = None
 
         self.pages = QStackedWidget()  # as tall as its tallest page, so the tabs stay put
@@ -240,8 +241,14 @@ class StatsPanel(QWidget):
         self.claude_five_hour.setToolTip(tip)
         self._update_notes()
 
+    def set_usage_problem(self, problem: str | None) -> None:
+        """Why there are no limits to show, if Claude Code couldn't tell them."""
+        if problem != self._usage_problem:
+            self._usage_problem = problem
+            self._update_notes()
+
     def _update_notes(self) -> None:
-        help_text = "" if self._usage else TERMINAL_HELP if self._config.claude else LINK_HELP
+        help_text = "" if self._usage else self._usage_problem or ASKING if self._config.claude else LINK_HELP
         _set_note(self.claude_note, help_text)
         report = self._tokens
         if not self._config.tokens:

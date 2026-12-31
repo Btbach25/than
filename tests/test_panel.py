@@ -212,8 +212,10 @@ def test_claude_tab_says_how_to_get_numbers(panel):
     assert panel.claude_week.value.text() == "Not linked"
     assert "Link with Claude" in panel.claude_note.text() and "Count tokens" in panel.token_note.text()
     panel.set_config(Config(claude=True, tokens=True))
-    assert panel.claude_week.value.text() == "Waiting for Claude Code"
-    assert "terminal" in panel.claude_note.text()
+    assert panel.claude_week.value.text() == "Not available yet"
+    assert "Asking" in panel.claude_note.text()
+    panel.set_usage_problem("Something to do")
+    assert panel.claude_note.text() == "Something to do"
     panel.update_claude(ClaudeUsage(NOW, UsageWindow(61, NOW + 90_000), UsageWindow(34, NOW + 60)), NOW)
     assert (panel.claude_five_hour.value.text(), panel.claude_week.value.text()) == ("34%", "61%")
     assert panel.claude_note.isHidden()

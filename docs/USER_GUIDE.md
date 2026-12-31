@@ -124,11 +124,11 @@ Tick **Link with Claude** in Settings and open a new Claude Code session.
 
 - Than forges iron while Claude works, and holds up a sign when Claude is done or needs you. It does no tricks, strolls or hunts meanwhile. Answers quicker than 20 seconds aren't announced.
 - **Chats in the Claude desktop app** have no hooks, so linking also adds a small tool called `notify` to the app's `claude_desktop_config.json`. Quit the app completely before linking (also from the system tray), because a running app can overwrite its config. Then open it again and allow the tool when it first asks. Claude chooses when to call it. If it often forgets, add this to your personal preferences in the app: *When a longer task is done or you need my answer, call Than's notify tool.*
-- The stats panel shows your weekly and 5-hour limits. The numbers come from Claude Code's status line, so they only update while you use it in a terminal, on a Pro plan or higher.
-- Until the first numbers arrive, the panel says **Waiting for Claude Code**. Run `claude` in a terminal and send one message to fill it in. The Claude desktop app and claude.ai don't provide these numbers to Than.
-- If you already have your own status line, Than leaves it alone and can't show limits.
+- The stats panel shows your weekly and 5-hour limits. Than asks Claude Code itself by running its `/usage` command: when you open the Claude tab, and every 10 minutes unless you're gaming or away. This uses no tokens. You need Claude Code on this computer, signed in with a Pro plan or higher. It works wherever you use Claude, because the limits belong to your account.
+- If there are no numbers, the Claude tab says why: Claude Code is missing, too old, or not signed in.
+- If you already have your own status line, Than leaves it alone.
 - **Count tokens** shows tokens for the running 5-hour session, today and the last 7 days, including today, from the logs that Claude Code and Codex keep on this computer. It works wherever you run them, also inside apps like Synara. Hover over a number to see input, cached input and output. Cached input is usually by far the largest part. The session is estimated from when replies came in.
-- Codex writes its limits in those logs, so its weekly and 5-hour percentages appear as well. Claude Code doesn't, so for Claude's percentages use a terminal or the **Claude usage** button.
+- Codex writes its limits in those logs, so its weekly and 5-hour percentages appear as well. For Claude's percentages, tick **Link with Claude**.
 - Than never asks for or reads your Claude login. `settings.json` and the app's config are backed up before they're changed.
 
 ## Where files are kept

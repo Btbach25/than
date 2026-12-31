@@ -17,9 +17,11 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton
 
 import than.app
 import than.claude.connect as connect_module
+import than.claude.usage
 import than.worker
 from than.app import HUNT_CHANCE, STROLL_CHANCE, ThanApp, call_back
 from than.claude.connect import Outcome
+from than.claude.usage import Problem
 from than.core import config as config_module
 from than.core.brain import IDLE_WEIGHTS
 from than.core.claude import ClaudeEvent, ClaudeMessage, ClaudeUsage, UsageWindow
@@ -1028,8 +1030,48 @@ def test_weekly_usage_reaches_the_panel_and_warns(linked):
     assert linked.panel.claude_week.isVisible()
     assert linked.panel.claude_week.value.text() == "82%"
     assert linked.panel.claude_week.state.text() == "3 days left"
-    assert linked.panel.claude_five_hour.value.text() == "Waiting for Claude Code"
+    assert linked.panel.claude_five_hour.value.text() == "Not available yet"
     assert linked.pet._bubble.isVisible()
+
+
+def test_limits_are_asked_for_when_the_claude_tab_opens(linked, monkeypatch, qtbot):
+    answer = ClaudeUsage(time.time(), UsageWindow(38, time.time() + 9e4), UsageWindow(28, time.time() + 900))
+    asked = []
+    monkeypatch.setattr(than.claude.usage, "ask_claude", lambda folder: asked.append(folder) or answer)
+    linked._usage_check.asked_at = float("-inf")
+    linked.open_panel()
+    assert not asked
+    linked.panel.show_tab("claude")
+    qtbot.waitUntil(lambda: bool(asked) and not linked._usage_check.busy)
+    linked.poll_claude()
+    assert linked.panel.claude_five_hour.value.text() == "28%"
+    linked.panel.show_tab("apps")
+    linked.panel.show_tab("claude")  # still fresh
+    assert len(asked) == 1
+
+
+@pytest.mark.parametrize("changes", [{"fullscreen": True}, {"idle_seconds": 9999.0}])
+def test_limits_are_not_asked_for_during_a_game_or_a_nap(linked, monkeypatch, changes):
+    asked = []
+    monkeypatch.setattr(linked._usage_check, "ask", asked.append)
+    feed(linked, time.time(), **changes)
+    linked._ask_usage()
+    assert not asked
+    feed(linked, time.time() + 3)
+    linked._ask_usage()
+    assert asked
+
+
+def test_limits_are_not_asked_for_without_the_link(shown, monkeypatch):
+    monkeypatch.setattr(shown._usage_check, "ask", lambda _: pytest.fail("asked"))
+    feed(shown)
+    shown._ask_usage()
+
+
+def test_the_panel_says_why_there_are_no_limits(linked):
+    linked._usage_check.problem = Problem.MISSING
+    linked.poll_claude()
+    assert "isn't installed" in linked.panel.claude_note.text()
 
 
 def test_claude_tab_before_linking(shown):

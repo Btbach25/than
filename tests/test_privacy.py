@@ -107,11 +107,11 @@ def test_no_hidden_imports(path):
     assert "import_module" not in words(tree)
 
 
-def test_only_two_modules_run_programs():
+def test_only_three_modules_run_programs():
     users = {
         path.relative_to(PACKAGE).as_posix() for path in FILES if matches(imports(parse(path)), RUNS_PROGRAMS)
     }
-    # wevtutil at startup, and a test run of Than's own hook command when the user links Claude
-    assert users == {"monitor/session.py", "claude/connect.py"}
+    # wevtutil at startup, a test run of Than's own hook command, and `claude -p /usage` once linked
+    assert users == {"monitor/session.py", "claude/connect.py", "claude/usage.py"}
     for path in FILES:
         assert not words(parse(path)) & OS_RUNS_PROGRAMS, path
