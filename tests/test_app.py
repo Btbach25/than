@@ -348,7 +348,15 @@ worker.Sampler = Slow
 
 def test_quit_while_a_measurement_is_stuck(tmp_path):
     """wevtutil may take up to 5 seconds, and NVML and psutil can hang for a few as well."""
-    code, out = run_main(tmp_path, SLOW_SAMPLER)
+    # Quit once the measurement has begun, which takes a while on a slow computer.
+    after = f"""
+    from pathlib import Path
+    def quit_when_measuring():
+        ready = Path({str(tmp_path)!r}, "session.json").exists()
+        QTimer.singleShot(200 if ready else 50, app.QApplication.quit if ready else quit_when_measuring)
+    quit_when_measuring()
+"""
+    code, out = run_main(tmp_path, SLOW_SAMPLER, after)
     assert code == 0, out
     assert session_file(tmp_path)["clean"] is True
 
