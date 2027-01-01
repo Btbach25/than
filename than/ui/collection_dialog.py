@@ -67,8 +67,7 @@ class CollectionDialog(QDialog):
 
 def picture(book: SpriteBook, anim: str, stage: int, *, silhouette: bool) -> QPixmap:
     """A frame from the middle of the animation, or only its shape."""
-    frames = book.frames(anim, stage)
-    still = frames[len(frames) // 2]
+    still = book.frame(anim, stage, book.info(anim, stage).frames // 2)
     if silhouette:
         still = still.copy()
         painter = QPainter(still)

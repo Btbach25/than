@@ -5,7 +5,8 @@
 - The crash log draws the 10 minutes before a crash, and says if a screen was just plugged in or out.
 - Weekly report.
 - Care points for a healthy PC, snacks to spend them on, and a collection of everything Than can do.
-- An Android app: home screen widgets, news when Claude is done, and Than walking over other apps. It gets its numbers from your PC, encrypted and only on your own network.
+- Smoother motion: twice the frames, and Than now moves into and out of everything it does.
+- An Android app: home screen widgets in ten looks, news when Claude is done, and a Than that walks and flies over your other apps. It gets its numbers from your PC, encrypted and only on your own network.
 - Optional reminders to drink water and go to bed.
 - Expenses in one line, such as `coffee 35k`, with a monthly overview and CSV.
 

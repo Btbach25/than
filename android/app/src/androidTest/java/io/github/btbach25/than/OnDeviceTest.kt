@@ -3,20 +3,19 @@ package io.github.btbach25.than
 import android.app.NotificationManager
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.provider.Settings
-import android.view.View
-import android.widget.FrameLayout
-import android.widget.RemoteViews
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.btbach25.than.core.Mood
 import io.github.btbach25.than.core.PhoneStats
+import io.github.btbach25.than.core.moodOf
 import io.github.btbach25.than.link.Pairing
 import io.github.btbach25.than.link.PcClient
 import io.github.btbach25.than.link.Status
 import io.github.btbach25.than.ui.Sprites
-import io.github.btbach25.than.widget.Widgets
+import io.github.btbach25.than.widget.Board
+import io.github.btbach25.than.widget.Design
+import io.github.btbach25.than.widget.Painter
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -64,7 +63,8 @@ class OnDeviceTest {
     fun everyAnimationOpens() {
         val sprites = Sprites.of(context)
         for (stage in 1..3) {
-            val names = Mood.entries.map(Mood::anim) + listOf("walk", "held", "fall", "land", "petted", "claudeworking", "claudewaiting", "claudedone", "claudelimit")
+            val names = Mood.entries.map(Mood::anim) + listOf("walk", "held", "fall", "land", "petted", "claudeworking", "claudewaiting", "claudedone", "claudelimit",
+                "takeoff", "cruise", "touchdown", "air_idle", "air_claudeworking", "bathang", "sneak_duck", "chase_bat", "catch_dragonfly")
             for (name in names) assertTrue("$stage/$name", sprites.get(name, stage).frames.size > 1)
         }
         assertTrue(sprites.get("walk", 1).speedAt(3) > 0)
@@ -122,39 +122,56 @@ class OnDeviceTest {
         assertNull(memory.heard)
     }
 
+    private fun board(stats: PhoneStats, status: Status?, hour: Int = 12) =
+        Board(stats, status, moodOf(stats, hour), now(), hour) { "14:05" }
+
+    private fun busy(time: Double = now()) = Status(
+        JSONObject(
+            """{"ts": $time, "name": "Demo PC", "level": 1, "pc": {"gpu_temp": 61, "cpu": 18, "ram": 70},
+            "claude": {"state": "working", "session": {"used": 35, "resets_at": ${time + 6600}},
+            "week": {"used": 39, "resets_at": ${time + 90000}}, "tokens": {"today": 27500000}}}""",
+        ),
+    )
+
     @Test
-    fun widgetsDraw() {
-        val time = now()
-        val status = Status(
-            JSONObject(
-                """{"ts": $time, "name": "Demo PC", "level": 2, "pc": {"gpu_temp": 61, "ram": 70},
-                "claude": {"state": "working", "session": {"used": 35, "resets_at": ${time + 6600}},
-                "week": {"used": 39, "resets_at": ${time + 90000}}}}""",
-            ),
-        )
+    fun everyDesignDrawsInEverySize() {
         val fine = PhoneStats(battery = 82, batteryTemp = 31.0, ramUsed = 71, diskFree = 40)
-        val hot = fine.copy(batteryTemp = 46.0)
-        draw("widget-small", Widgets.small(context, fine, status), 160, 160)
-        draw("widget-small-hot", Widgets.small(context, hot, null), 160, 160)
-        draw("widget-medium", Widgets.medium(context, fine, status), 340, 160)
-        draw("widget-medium-alone", Widgets.medium(context, fine, null), 340, 160)
+        val charging = fine.copy(battery = 22, plugged = true, batteryTemp = 39.0)
+        Design.ALL.forEachIndexed { i, design ->
+            val name = "look-$i"
+            save("$name-a", Painter(context, design, board(charging, null), 312f, 216f).still())
+            save("$name-b", Painter(context, design, board(fine, busy()), 312f, 216f, tab = 2).still(scroll = 70f))
+            save("$name-c", Painter(context, design, board(fine.copy(batteryTemp = 46.0), busy()), 340f, 130f, tab = 1).still())
+            save("$name-d", Painter(context, design, board(fine, busy(now() - 9000), hour = 23), 150f, 160f).still())
+            Painter(context, design, board(PhoneStats(), Status(JSONObject())), 600f, 500f).still()
+        }
     }
 
-    private fun draw(name: String, views: RemoteViews, widthDp: Int, heightDp: Int) {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val density = context.resources.displayMetrics.density
-            val width = (widthDp * density).toInt()
-            val height = (heightDp * density).toInt()
-            val view = views.apply(context, FrameLayout(context))
-            view.measure(
-                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
-            )
-            view.layout(0, 0, width, height)
-            val picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            view.draw(Canvas(picture))
-            val folder = File(context.filesDir, "shots").apply { mkdirs() }
-            File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    /** The home screen refuses widgets with too many pictures: one and a half screens' worth. */
+    @Test
+    fun widgetsAreNotTooHeavy() {
+        val metrics = context.resources.displayMetrics
+        for (design in Design.ALL) {
+            val painter = Painter(context, design, board(PhoneStats(battery = 50, plugged = true), busy()), 380f, 240f)
+            val size = painter.background().byteCount + painter.than().frames.sumOf { it.byteCount }
+            assertTrue("${design.title}: $size", size < metrics.widthPixels * metrics.heightPixels * 4)
+            assertEquals(Painter.FRAMES, painter.than().frames.size)
+            if (painter.list != null) assertTrue(design.title, painter.items().sumOf { it.height.toDouble() } > painter.list!!.h)
         }
+    }
+
+    @Test
+    fun widgetsRememberTheirOwnLook() {
+        memory.design = 3
+        memory.setDesign(7, 5)
+        assertEquals(listOf(5, 3), listOf(memory.design(7), memory.design(8)))
+        memory.design = 1
+        assertEquals(1, memory.design(7))
+        memory.design = 0
+    }
+
+    private fun save(name: String, picture: Bitmap) {
+        val folder = File(context.filesDir, "shots").apply { mkdirs() }
+        File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

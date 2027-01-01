@@ -42,17 +42,38 @@ tap() { # by the text on the screen
 tap Pair; sleep 5; shot app-paired
 adb shell input swipe 400 1500 400 700 300; sleep 2
 tap "Tell me about Claude"; sleep 2; shot app-switches
-adb shell input swipe 400 1700 400 300 300; sleep 2
+than() { # the middle of Than's window
+    adb shell dumpsys window windows | awk '/Window #/ {mine = / Than}/} mine && match($0, /[fF]rame=\[[-0-9]+,[-0-9]+\]\[[-0-9]+,[-0-9]+\]/) {
+        split(substr($0, RSTART + 7, RLENGTH - 8), n, /[^-0-9]+/); print int((n[1] + n[3]) / 2), int(n[4] - 90); exit}'
+}
+down() { # until the words are on the screen
+    for _ in 1 2 3 4 5; do
+        adb shell input swipe 400 1700 400 900 400; sleep 1
+        adb shell uiautomator dump /sdcard/ui.xml > /dev/null
+        if adb shell cat /sdcard/ui.xml | python tools/find_on_screen.py "$1" > /dev/null 2>&1; then return; fi
+    done
+}
 
 # A real widget on the home screen. Only the launcher's own words differ between versions.
+down "Add the widget to the home screen"; sleep 2; shot app-looks
 tap "Add the widget to the home screen"; sleep 3; shot widget-ask
 tap "Add automatically" 2>/dev/null || tap "Add to home screen"; sleep 3
-adb shell input keyevent KEYCODE_HOME; sleep 3; shot widget-home
+adb shell input keyevent KEYCODE_HOME; sleep 4; shot widget-home
 has "widget.MediumWidget" dumpsys appwidget
+# Than never stands still, so uiautomator can't look at the widget. These are places on a Pixel 6.
+adb shell input swipe 700 560 700 330 400; sleep 2; shot widget-scrolled
+adb shell input tap 260 540; sleep 3; shot widget-next
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 31 ]; then tab="900 610"; else tab="708 539"; fi
+adb shell input tap $tab; sleep 3; shot widget-tab
+saved=$(adb shell run-as $app cat shared_prefs/than.xml)
+grep -q 'name="design [0-9]*" value="1"' <<< "$saved"
+grep -q 'name="tab [0-9]*" value="2"' <<< "$saved"
 adb shell am start -W -n $app/.ui.MainActivity; sleep 2
 
-tap "Let Than walk over other apps"; sleep 2; shot app-bottom
+tap "Let Than out over other apps"; sleep 2; shot app-bottom
 adb shell input keyevent KEYCODE_HOME; sleep 3; shot home
+# Pick Than up, and let go in the middle of the screen: it stays up there.
+adb shell input swipe $(than) 540 900 1500; sleep 3; shot flying
 
 touch "$demo/working"; sleep 5; shot claude-chip
 adb shell cmd statusbar expand-notifications; sleep 2; shot claude-working

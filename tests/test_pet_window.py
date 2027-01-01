@@ -19,6 +19,7 @@ from than.ui.turntable import Turntable
 
 LEFT = Qt.MouseButton.LeftButton
 RIGHT = Qt.MouseButton.RightButton
+FRAME = 50  # ms, at 20 frames per second
 SCREEN = QRect(0, 0, 1000, 700)
 SECOND = QRect(1000, 0, 800, 600)
 
@@ -67,6 +68,12 @@ def make_pet(qtbot, book, screens):
 @pytest.fixture
 def pet(make_pet):
     return make_pet()
+
+
+def skip_lead(pet):
+    """Go to the first frame of the animation itself."""
+    while pet._bridge:
+        pet.tick(FRAME)
 
 
 def feet_x(pet):
@@ -245,18 +252,18 @@ def test_repaints_only_when_the_frame_changes(pet, monkeypatch):
     updates = []
     monkeypatch.setattr(pet, "update", lambda: updates.append(pet._frame))
     for _ in range(10):
-        pet.tick(33)  # 330 ms at 10 frames per second
+        pet.tick(16)  # 160 ms at 20 frames per second
     assert updates == [1, 2, 3]
 
 
 def test_same_base_does_not_restart(pet):
-    pet.tick(300)
+    pet.tick(3 * FRAME)
     pet.set_base("idle")
     assert pet._frame == 3
 
 
 def test_base_loops(pet):
-    pet.tick(4900)  # 'idle' has 48 frames
+    pet.tick(97 * FRAME)  # 'idle' has 96 frames
     assert (pet.state, pet._frame) == (State.BASE, 1)
 
 
@@ -264,9 +271,10 @@ def test_play_once_returns_to_the_latest_base(pet):
     pet.play_once("petted")
     pet.set_base("sleep")
     assert (pet.state, pet.anim) == (State.ONCE, "petted")
-    pet.tick(1500)
+    skip_lead(pet)
+    pet.tick(1550)
     assert pet.state is State.ONCE
-    pet.tick(100)
+    pet.tick(FRAME)
     assert (pet.state, pet.anim) == (State.BASE, "sleep")
 
 
@@ -335,6 +343,7 @@ def test_transparent_pixels_ignore_clicks(pet, qtbot):
 
 def test_hit_test_follows_the_mirrored_image(pet):
     pet.set_base("walk")
+    skip_lead(pet)
     pet._turn = 0.0  # done turning into the side view
     image = pet._book.frames("walk", 1)[0].toImage()
     x, y = next(
@@ -563,11 +572,71 @@ def test_long_word_is_wrapped(pet):
     assert pet._bubble.width() <= bubble_module.MAX_TEXT_WIDTH + 2 * bubble_module.PADDING + 2
 
 
+# --- the way in and out ---
+
+
+def watch(pet, ms=FRAME, until=lambda: False):
+    """The pictures shown, in order."""
+    seen = [pet._shown()]
+    while not until():
+        pet.tick(ms)
+        if pet._shown() != seen[-1]:
+            seen.append(pet._shown())
+    return seen
+
+
+def test_than_moves_into_a_trick_and_back_out(pet):
+    info = pet._book.info("punchingbag", 1)
+    pet.play_once("punchingbag")
+    lead = [("punchingbag", 1, i) for i in range(info.frames, info.frames + info.lead)]
+    seen = watch(pet, until=lambda: pet.state is State.BASE and not pet._bridge)
+    assert seen[: info.lead + 1] == [*lead, ("punchingbag", 1, 0)]
+    assert seen[-info.lead - 2 :] == [("punchingbag", 1, info.frames - 1), *reversed(lead), ("idle", 1, 0)]
+
+
+def test_a_change_of_mind_goes_back_the_same_way(pet):
+    pet.set_base("charging")
+    pet.tick(4 * FRAME)
+    halfway = pet._shown()
+    pet.set_base("idle")
+    assert pet._shown() == halfway
+    seen = watch(pet, until=lambda: not pet._bridge)
+    frames = [frame for anim, _, frame in seen if anim == "charging"]
+    assert frames == list(range(halfway[2], halfway[2] - 5, -1)) and seen[-1][0] == "idle"
+
+
+def test_from_one_mood_to_another_through_the_resting_pose(pet):
+    pet.set_base("charging")
+    skip_lead(pet)
+    pet.set_base("hot")
+    seen = watch(pet, until=lambda: not pet._bridge)
+    assert [s[0] for s in seen].count("charging") == [s[0] for s in seen[:-1]].count("hot") == 10
+
+
+def test_sudden_things_have_no_way_in(pet):
+    pet.set_base("charging")
+    pet._enter(State.DRAG, "held")
+    assert not pet._bridge
+    pet._enter(State.ONCE, "chase_rabbit")
+    assert not pet._bridge
+
+
+def test_than_stays_put_until_it_has_turned(pet):
+    pet.stroll()
+    start = pet._feet.x()
+    while pet._bridge:
+        pet.tick(16)
+        assert pet._feet.x() == start
+    pet.tick(100)
+    assert pet._feet.x() != start
+
+
 # --- tricks, hunting ---
 
 
 def test_short_tricks_repeat_whole_loops_for_eight_seconds(pet):
     pet.play_once("juggling", min_ms=8000)
+    skip_lead(pet)
     elapsed = 0
     while pet.state is State.ONCE:
         pet.tick(100)
@@ -634,6 +703,7 @@ def test_hunt_can_be_interrupted(make_pet, how):
 
 def test_feet_do_not_slide_while_walking(pet):
     pet.stroll()
+    skip_lead(pet)
     pet._walk_left, start = 1000.0, pet._feet.x()
     pet.tick(1000)
     info = pet._book.info("walk", 1)
@@ -789,5 +859,5 @@ def test_late_ticks_do_not_slow_the_animation(pet, monkeypatch):
 
 def test_slightly_early_ticks_still_change_the_frame(pet):
     for _ in range(10):
-        pet.tick(99)
+        pet.tick(FRAME - 1)
     assert pet._frame == 10

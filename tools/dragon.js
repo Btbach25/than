@@ -1,4 +1,4 @@
-/* Than's voxel rig. Run: node tools/dragon.js <temp folder>, then python tools/build_sprites.py */
+/* Than's voxel rig. python tools/build_sprites.py runs it: node tools/dragon.js <temp folder> <ground|air> <stage> */
 const INK = '#1A2450', CREAM = '#F4D88C', CREAM2 = '#D9B45C', EMBER = '#F2A33C', RED = '#E2542D', WHITE = '#FFFFFF', SKY = '#7CC4EA';
 const PAL = {
   ok: ['#35BFA8', '#1E8A78'], sleep: ['#6FAFCB', '#487F99'], warm: ['#A9B85A', '#7C8A36'],
@@ -23,12 +23,12 @@ const INKS = { Y: '#FFD23F', R: '#E8455A', W: WHITE, B: '#2C8FD0' };
 const key = (x, y, z) => (x + 45) * 10000 + y * 100 + (z + 45);
 
 class Model {
-  constructor() { this.v = new Map(); this.tf = null; this.oz = 0; }
+  constructor() { this.v = new Map(); this.tf = null; this.oz = 0; this.own = 0; }
   set(x, y, z, c) {
     if (this.tf) y = this.tf(x, y);
     x = Math.round(x); y = Math.round(y); z = Math.round(z) + this.oz;
     if (y < 0 || y > 98) return;
-    this.v.set(key(x, y, z), [x, y, z, c]);
+    this.v.set(key(x, y, z), [x, y, z, c, this.own]); // the last one tells Than's body from its things
   }
   box(x, y, z, w, h, d, c) { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) for (let k = 0; k < d; k++) this.set(x + i, y + j, z + k, c); }
   ball(cx, cy, cz, rx, ry, rz, c) {
@@ -78,7 +78,7 @@ function turnHead(m, head, x0, z0, angle) {
   }
 }
 
-function dragon(m, st, p) {
+function body(m, st, p) {
   const D = FORM[st], pal = PAL[p.pal || 'ok'], A = pal[0], B = pal[1], one = p.pal === 'flash';
   const G = one ? WHITE : CREAM, E = one ? WHITE : EMBER;
   const by = p.by || 0, sq = p.sq || 0, fat = p.fat || 0, lie = !!p.lie, t = p.t || 0;
@@ -118,8 +118,8 @@ function dragon(m, st, p) {
   });
   const hx = Math.round(p.hx || 0), hy = Math.round((lie ? 5.4 : D.hy - sq) + by + (p.hy || 0)), hz = (lie ? rz + 3 : D.hz) + (p.hz || 0);
   if (st > 1 && !lie) m.limb([0, bc + ry - 3, 0], [hx, hy - 2, hz - 1], st === 3 ? 3.6 : 3.2, A);
-  const body = m;
-  if (p.turn) { m = new Model(); m.oz = body.oz; }
+  const whole = m;
+  if (p.turn) { m = new Model(); m.oz = whole.oz; }
   if (p.tilt) m.tf = (x, y) => y + (x - hx) * p.tilt;
   const h = D.head;
   for (let i = 0; i < D.horn; i++) { m.box(hx - 5 - i * D.hs, hy + 3 + i * (st === 3 ? 0.7 : 1), hz - 2.5 - i * D.hb, 2, 2, 2, G); m.box(hx + 4 + i * D.hs, hy + 3 + i * (st === 3 ? 0.7 : 1), hz - 2.5 - i * D.hb, 2, 2, 2, G); }
@@ -137,11 +137,15 @@ function dragon(m, st, p) {
     m.eyes(hx, hy, p.eye || 'open');
   }
   m.tf = null;
-  if (p.turn) turnHead(body, m, hx, Math.round(hz) - 1 + body.oz, p.turn);
+  if (p.turn) turnHead(whole, m, hx, Math.round(hz) - 1 + whole.oz, p.turn);
   return { x: hx, y: hy, z: hz, top: hy + 5, nose: nz + D.sn, hands, rx, bc, ry, rz, by };
 }
 
 const TAU = Math.PI * 2, R = Math.round;
+/* Every pose passes through here, so that poses can be looked at and mixed. See "Smooth motion". */
+let seePose = null;
+const pose = (m, st, p) => { m.own = 1; const a = body(m, st, seePose ? seePose(p) : p); m.own = 0; return a; };
+let dragon = pose, AIR = null, BLEND = 1; // AIR: 'hover' while poses are turned into flying ones, 'sky' for no shadow
 const battery = (m, x, y, z, cells, c) => { m.box(x, y, z, 12, 6, 1, INK); m.box(x + 12, y + 2, z, 1, 2, 1, INK); m.box(x + 1, y + 1, z, 10, 4, 2, '#E9EEF2'); for (let i = 0; i < cells; i++) m.box(x + 2 + i * 2, y + 2, z + 1, 1, 2, 2, c); };
 const rise = (m, x, y, z, u, far, c, s) => m.box(x, y + u * far, z, s || 2, s || 2, s || 2, c);
 const stars = (m, a, w, r) => { for (let i = 0; i < 3; i++) m.art('star', R(a.x + Math.cos(w + i * TAU / 3) * r) - 1, a.top + 2, R(a.z + Math.sin(w + i * TAU / 3) * r)); };
@@ -149,7 +153,7 @@ const stars = (m, a, w, r) => { for (let i = 0; i < 3; i++) m.art('star', R(a.x 
 /* ---- Physics ----
  * Steps: for half the cycle a foot is planted and moves back exactly at walking speed, so it never slides; then it lifts and swings forward.
  * speed is in voxels per second; the app uses it to move the window. */
-const FPS = 10, GRAVITY = 90; // voxels per second squared, about right for a plush-sized animal
+const BEATS = 10, SUB = 2, FPS = BEATS, GRAVITY = 90; // voxels per second squared, about right for a plush-sized animal
 const foot = (p, stride, lift) => { p = ((p % 1) + 1) % 1; if (p < 0.5) return [stride * (0.5 - 2 * p), 0]; const u = (p - 0.5) * 2; return [stride * (u - 0.5), Math.sin(u * Math.PI) * lift]; };
 const gait = (p, stride, lift) => [foot(p, stride, lift), foot(p + 0.5, stride, lift)];
 const strideFor = (speed, frames) => speed * frames / FPS / 2;
@@ -655,7 +659,7 @@ function raster(model, W, H, yaw, flat, make) {
   });
   const on = (i) => zb[i] > -1e8;
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (!on(i) && (on(i - 1) || on(i + 1) || on(i - W) || on(i + W))) { px[i * 4] = 26; px[i * 4 + 1] = 36; px[i * 4 + 2] = 80; px[i * 4 + 3] = 255; } }
-  if (!flat) shadow(model, px, W, H, S, sp);
+  if (!flat && AIR !== 'sky') shadow(model, px, W, H, S, sp);
   return img;
 }
 /* A soft shadow under the feet shows whether Than is standing or in the air. */
@@ -669,14 +673,8 @@ function shadow(model, px, W, H, S, sp) {
     if (r < 1 && px[i + 3] === 0) { px[i] = 12; px[i + 1] = 18; px[i + 2] = 44; px[i + 3] = r < 0.6 ? 90 : 50; }
   }
 }
-const sizeOf = (anim, st) => { const D = FORM[anim === 'evolve' ? Math.min(3, st + 1) : st]; return { W: 2 * Math.round(D.W * (ANIM[anim].wide || 1) / 2), H: D.H }; };
+const sizeOf = (anim, st) => { const a = ANIM[anim], D = FORM[anim === 'evolve' ? Math.min(3, st + 1) : st]; if (a.air) return { W: 2 * R(D.W * Math.max(a.wide || 1, a.mode ? 1.3 : 1.2) / 2), H: D.H + R((20 + (a.tall || 0)) * (1 + (st - 1) * 0.35)) }; return { W: 2 * Math.round(D.W * (ANIM[anim].wide || 1) / 2), H: D.H }; };
 const yawOf = (anim, t) => { const y = (ANIM[anim] || ANIM.idle).yaw; return typeof y === 'function' ? y(t) : y || 0; };
-function frame(anim, st, t, yaw, flat, make) {
-  const a = ANIM[anim] || ANIM.idle, m = new Model(), D = sizeOf(anim, st);
-  a.f(m, st, t, TAU * t / a.n);
-  return raster(m, D.W, D.H, yaw === null ? yawOf(anim, t) : yaw, flat, make);
-}
-
 /* Voxel data so the app can turn the dragon: 5 bytes each for x, y, z, colour, open faces.
  * The 6 bits follow DIRS. Voxels buried inside are dropped. */
 function pack(model, palette) {
@@ -693,27 +691,288 @@ function pack(model, palette) {
   return Buffer.concat([count, ...[0, 1, 2, 3, 4].map((c) => Buffer.from(rows.map((r) => r[c])))]);
 }
 
+/* ---- In the air, for the phone ----
+ * hover: wings beat, legs dangle. cloud: for anything that sits, lies or needs a floor.
+ * Hunts and walks have flying ones of their own, further down. */
+const hover = (m, st, p) => {
+  const n = AIR_N, beats = Math.max(1, R(n / 8)), g = TAU * beats * p.t / n, q = Math.sin(g), sway = Math.sin(g / beats);
+  return pose(m, st, Object.assign({}, p, {
+    by: 3 + (p.by || 0) * 0.6 - q * 0.9, sq: 0, fold: 0, flap: q * 1.05 + 0.25,
+    leg: [[-1.5 + sway, -0.6 + (q > 0 ? 0 : 0.4)], [-1.5 - sway, -0.6 + (q > 0 ? 0.4 : 0)]],
+    wag: typeof p.wag === 'function' ? p.wag : whip(g / beats * 2, 0.5), drop: 0.35,
+  }));
+};
+let AIR_N = 24;
+function lifted(m, by) { by = R(by); const v = new Map(); m.v.forEach((q) => { q[1] += by; v.set(key(q[0], q[1], q[2]), q); }); m.v = v; }
+function cloud(m, x, y, z, rx, rz, c = WHITE, low = '#C4DCF0') {
+  m.ball(x, y, z, rx, 2.4, rz, c);
+  [[-0.72, 0.5, 0.3, 2.6], [0.7, 0.3, 0.35, 2.8], [-0.3, 0.4, 0.85, 2.3], [0.35, 0.1, 0.9, 2.5], [0.95, -0.3, 0, 1.9], [-1, -0.4, 0, 1.9]].forEach(([a, b, d, r]) => m.ball(x + a * rx, y + b, z + d * rz, r * 1.25, r, r, c));
+  m.tint((X, Y, Z, q) => q === c && Y < y - 0.9, low);
+}
+/* Turn the whole model around a point: axis x tips it forwards, z rolls it. */
+function spin(m, axis, angle, cy, cz = 0) {
+  angle *= BLEND;
+  const c = Math.cos(angle), s = Math.sin(angle), v = new Map();
+  for (let u = -38; u <= 38; u++) for (let k = -38; k <= 38; k++) {
+    const a = R(u * c + k * s), b = R(-u * s + k * c), y = k + cy; // where this cell came from
+    if (y < 0) continue;
+    for (let o = -30; o <= 30; o++) {
+      const q = m.v.get(axis === 'z' ? key(a, b + cy, o) : key(o, b + cy, a + cz));
+      if (q) { const X = axis === 'z' ? u : o, Z = axis === 'z' ? o : u + cz; v.set(key(X, y, Z), [X, y, Z, q[3], q[4]]); }
+    }
+  }
+  m.v = v;
+}
+const CLOUD = 'sleep lowbattery claudelimit claudeworking typing marshmallow coffee gardening cooking fishing drums stargazing snowman punchingbag sandcastle painting ram swinglegs nodoff read guitar noodles cupcake crashed bedtime muted sweeping disk basketball jumprope lift'.split(' ');
+const GROUND_ONLY = /^(walk|fly|held|fall|land|evolve|(sneak|chase|catch|miss)_.*)$/;
+const AIRSET = {};
+Object.keys(ANIM).filter((n) => !GROUND_ONLY.test(n)).forEach((name) => {
+  const a = ANIM[name], on = CLOUD.includes(name);
+  AIRSET['air_' + name] = Object.assign({}, a, { mode: on ? 'cloud' : 'hover', from: name, f(m, s, t, w) {
+    AIR_N = a.n; a.f(m, s, t, w);
+    if (!on) return;
+    let l = 0, r = 0, b = 0, f = 0; m.v.forEach((q) => { if (q[1] < 2) { l = Math.min(l, q[0]); r = Math.max(r, q[0]); b = Math.min(b, q[2]); f = Math.max(f, q[2]); } });
+    lifted(m, 5 * BLEND); const sink = Math.sin(w) * 0.5;
+    const c = new Model(); cloud(c, (l + r) / 2, 3.4 + sink, (b + f) / 2, (r - l) / 2 + 1.5, Math.min(9, (f - b) / 2 + 1));
+    c.v.forEach((q, k) => { if (!m.v.has(k)) m.v.set(k, q); });
+  } });
+});
+const fl = pose;
+const beat = (t, n) => Math.sin(TAU * t / n);
+Object.assign(AIRSET, {
+  takeoff: { n: 20, k: 9, yaw: 0.5, f(m, s, t) {
+    const up = t > 5, u = Math.max(0, t - 5), y = Math.min(8, u * u * 0.18 + u * 0.3);
+    fl(m, s, { t, sq: t > 1 && t < 6 ? 3 : 0, by: up ? y - beat(t, 4) * 0.7 : 0, flap: up ? beat(t, 4) * 1.2 + 0.2 : t > 1 ? 1.1 : 0, eye: up ? 'happy' : 'open', mouth: up ? 'open' : 'smile', leg: up ? [[-2, -1], [-2, -0.5]] : [[0, 0], [0, 0]], arm: up ? [[2, 3, 3], [2, 3, 3]] : [[2, -2, -1], [2, -2, -1]], wag: whip(t * 0.8, 0.5) });
+    if (up && t < 13) [-1, 1].forEach((d) => m.ball(d * (4 + u * 1.3), 0.8, 2, 2.4 - u * 0.25, 1.6 - u * 0.15, 2, '#E9EEF2'));
+  } },
+  cruise: { n: 16, k: 2, yaw: 1.0, wide: 1.5, f(m, s, t, w) {
+    const q = Math.sin(w * 2); fl(m, s, { t, by: 6, flap: q * 1.1 + 0.2, eye: 'open', mouth: 'smile', hy: 1, hz: 1, arm: [[0.5, 4, 5], [0.5, 4, 5]], leg: [[-1, -1.5 - Math.sin(w)], [-1, -1.5 + Math.sin(w)]], drop: 1, wag: whip(w * 2, 0.3) });
+    spin(m, 'x', -0.62, 14); lifted(m, R(-q * 1.2));
+    for (let i = 0; i < 4; i++) m.box(-7 + i * 5, 6 + i * 5, -16 - ((t * 2.5 + i * 5) % 14), 1, 1, 5, WHITE);
+  } },
+  glide: { n: 32, k: 8, yaw: 0.55, wide: 1.4, f(m, s, t, w) {
+    fl(m, s, { t, by: 6, flap: 0.35 + Math.sin(w * 4) * 0.06, eye: t % 16 > 3 ? 'happy' : 'closed', mouth: 'smile', hy: 1, arm: [[4, 0, 1], [4, 0, 1]], leg: [[-1, -1], [-1, -1]], drop: 0.8, wag: whip(w * 2, 0.3) });
+    spin(m, 'x', -0.38, 14); spin(m, 'z', Math.sin(w) * 0.32, 14);
+  } },
+  loop: { n: 24, k: 7, yaw: 1.05, wide: 1.5, f(m, s, t, w) {
+    const u = ramp(t, 2, 20), a = (u * u * (3 - 2 * u)) * TAU;
+    fl(m, s, { t, by: 6, flap: beat(t, 4) * 0.8 + 0.3, eye: u > 0.2 && u < 0.85 ? 'squeeze' : 'happy', mouth: 'open', arm: [[1, 4, 4], [1, 4, 4]], leg: [[-1, -1], [-1, -1]], drop: 0.6, wag: 0 });
+    spin(m, 'x', -0.5 + a, 17);
+    for (let i = 1; i < 9; i++) { const g = a - i * 0.3; if (g > 0 && u < 1) m.box(0, 17 - Math.cos(g) * 15, Math.sin(g) * 15, 1, 1, 1, i % 2 ? WHITE : '#BFE6F5'); }
+  } },
+  barrel: { n: 24, k: 5, f(m, s, t, w) {
+    const u = ramp(t, 3, 14), a = u * u * (3 - 2 * u) * TAU, rolling = u > 0 && u < 1;
+    fl(m, s, { t, by: 4 - (rolling ? 0 : beat(t, 8)), flap: rolling ? -0.5 : beat(t, 8) + 0.2, eye: rolling ? 'squeeze' : t > 14 && t < 19 ? 'dizzy' : 'happy', mouth: rolling || t > 18 ? 'open' : 'smile', arm: rolling ? [[-0.5, 0, 5], [-0.5, 0, 5]] : [[3, 2, 2], [3, 2, 2]], leg: [[-1, 0], [-1, 0]], wag: whip(w * 3, 0.4) });
+    if (rolling) spin(m, 'z', a, 15);
+  } },
+  touchdown: { n: 20, k: 6, yaw: 0.5, f(m, s, t) {
+    const down = t < 10, y = down ? 9 * (1 - t / 10) ** 1.4 : 0, near = t > 5;
+    fl(m, s, { t, by: y, flap: down ? beat(t, near ? 2.6 : 5) * 1.1 + 0.3 : t < 14 ? 0.8 : 0, eye: down ? 'open' : 'happy', mouth: down ? 'flat' : 'smile', sq: t === 10 || t === 11 ? 3 : t === 12 ? 1 : 0, leg: down ? [[2, 0], [1, 0]] : [[0, 0], [0, 0]], arm: t < 14 ? [[3, 2, 1], [3, 2, 1]] : [], wag: whip(t * 0.6, 0.4) });
+    if (t > 7 && t < 15) [-1, 1].forEach((d) => m.ball(d * (4 + (t - 7) * 1.2), 0.8, 2, 2.4 - (t - 7) * 0.25, 1.6 - (t - 7) * 0.15, 2, '#E9EEF2'));
+  } },
+  cloudbounce: { n: 20, k: 6, f(m, s, t, w) {
+    const u = (t % 10) / 10, y = toss(u, 1) * 0.34, hit = t % 10 === 0 || t % 10 === 9, flip = t < 10;
+    fl(m, s, { t, by: y, sq: hit ? 3 : 0, eye: 'happy', mouth: 'open', flap: hit ? 0 : 0.6, arm: hit ? [[2, -2, 2], [2, -2, 2]] : [[3, 5, 1], [3, 5, 1]], leg: hit ? [[0, 0], [0, 0]] : flip ? [[3, 1], [3, 1]] : [[-2, 1], [2, 1]], wag: whip(w * 2, 0.5) });
+    lifted(m, 5 * BLEND); const c = new Model(); cloud(c, 0, hit ? 2.4 : 3.6, 1, hit ? 11 : 9, 6); c.v.forEach((q, k) => { if (!m.v.has(k)) m.v.set(k, q); });
+  } },
+  bathang: { n: 32, k: 6, f(m, s, t, w) {
+    const a = fl(m, s, { t, pal: 'sleep', by: 0, fold: 1, flap: -0.9, eye: 'closed', mouth: t > 20 && t < 25 ? 'open' : 'flat', hy: Math.sin(w * 2) > 0 ? 0 : -1, arm: [[-1, -1, 4], [-1, -1, 4]], wag: whip(w, 0.3) });
+    spin(m, 'z', Math.PI, 16); lifted(m, 2);
+    const v = new Map(), g = Math.sin(w) * 0.1; m.v.forEach((q) => { const x = R(q[0] + (33 - q[1]) * g); v.set(key(x, q[1], q[2]), [x, q[1], q[2], q[3], q[4]]); }); m.v = v;
+    m.art('zed', 9, 8 - R(t / 32 * 6), 3);
+  } },
+  balloons: { n: 32, k: 6, tall: 26, f(m, s, t, w) {
+    const q = Math.sin(w), a = fl(m, s, { t, by: 3 + q * 1.2, fold: 1, flap: -0.5, eye: 'happy', mouth: 'smile', hx: R(q), arm: [[1, 8, 3], [1, 8, 3]], leg: [[2 * Math.sin(w * 2), -0.5], [-2 * Math.sin(w * 2), -0.5]], wag: whip(w * 2, 0.6) });
+    [[-8, 17, RED], [0, 20, '#FFD23F'], [8, 17, '#2C8FD0']].forEach(([x, y, c], i) => { const h = a.hands[i < 2 ? 0 : 1], X = x + Math.sin(w - 0.8 - i * 0.4) * 1.5, Y = a.y + y; for (let k = 0; k <= 24; k++) { const u = k / 24; m.box(h[0] + (X - h[0]) * u, h[1] + (Y - 4 - h[1]) * u, h[2] - 3 * u, 1, 1, 1, WHITE); } m.ball(X, Y, h[2] - 3, 3.8, 4.5, 3.8, c); m.paint(X - 2, Y + 1, 1, 2, WHITE); });
+  } },
+  starcatch: { n: 40, k: 26, f(m, s, t, w) {
+    const got = t > 21, g = t * 0.42, sx = Math.sin(g) * 13 * (1 - ramp(t, 14, 21)), side = Math.sign(sx);
+    const a = fl(m, s, { t, by: 3 - beat(t, 8), flap: beat(t, got ? 8 : 4) + 0.2, eye: got ? 'happy' : 'wide', mouth: 'open', turn: got ? 0 : -sx * 0.05, blush: got, hx: got ? 0 : R(side), arm: got ? [[-1.5, 0.5, 6], [-1.5, 0.5, 6]] : side > 0 ? [[2, 0, 3], [3, 5, 4]] : [[3, 5, 4], [2, 0, 3]], leg: [[-1, 0], [-1, 0]], wag: whip(w * 4, 0.6) });
+    const y = got ? a.bc + 1 : a.y + 3 + Math.sin(g * 2) * 4 * (1 - ramp(t, 14, 21)), z = got ? a.rz + 7 : 9, x = got ? 0 : sx;
+    m.ball(x, y, z, 1.6, 1.6, 1, '#FFD23F'); [[0, 3], [0, -3], [3, 1], [-3, 1], [2, -2], [-2, -2]].forEach(([i, j]) => m.box(R(x) + i, R(y) + j, z, 1, 1, 1, '#FFD23F')); m.box(R(x) - 2, R(y) + 1, z, 5, 1, 1, '#FFD23F'); m.box(R(x), R(y) - 2, z, 1, 5, 1, '#FFD23F');
+    if (got) for (let i = 0; i < 5; i++) if ((t + i * 2) % 6 < 3) m.box((i - 2) * 6, a.y + 5 - i % 3 * 5, 6, 1, 1, 1, '#FFE98A');
+  } },
+  raincloud: { n: 40, k: 8, tall: 12, f(m, s, t, w) {
+    const fan = t > 20, off = fan ? Math.max(0, t - 24) ** 1.5 * 0.45 : 0, sun = t > 32;
+    const a = fl(m, s, { t, by: 3 - beat(t, 8), flap: fan && !sun ? beat(t, 2.6) * 1.4 : beat(t, 8) * 0.7, eye: sun ? 'happy' : fan ? 'squeeze' : 'tired', mouth: sun ? 'open' : 'flat', hy: fan ? 0 : -1, turn: fan && !sun ? 0.4 : 0, arm: fan && !sun ? [[1, 1, 4], [4, 4 + beat(t, 2.6) * 2, 2]] : [[1, -2, 3], [1, -2, 3]], leg: [[-1, 0], [-1, 0]], drop: 0.5, wag: whip(w * 2, 0.3) });
+    const x = off, y = a.top + 9; if (off < 20) { cloud(m, x, y, 1, 7, 4, '#8C98B8', '#5D6A8C'); }
+    if (off < 6) for (let i = 0; i < 10; i++) { const u = (i * 0.31 + t / 10) % 1, X = (i * 7) % 15 - 7 + x; m.box(X, y - 3 - u * 24, 7 - i % 4, 1, 2, 1, SKY); }
+  } },
+  airmail: { n: 24, k: 4, yaw: 0.35, f(m, s, t, w) {
+    const q = beat(t, 8), a = fl(m, s, { t, by: 4 - q, flap: q * 1.1 + 0.2, eye: 'happy', mouth: 'open', arm: [[-0.5, -1, 6], [-0.5, -1, 6]], leg: [[-2 + q * 0.5, 0], [-2 - q * 0.5, 0]], drop: 0.5, wag: whip(w * 2, 0.5) }), y = R(a.bc - 4), z = R(a.rz + 6);
+    m.box(-6, y, z, 13, 8, 1, WHITE); for (let i = 0; i < 7; i++) { m.box(-6 + i, y + 7 - R(i * 0.7), z + 1, 1, 1, 1, '#A9B3C6'); m.box(6 - i, y + 7 - R(i * 0.7), z + 1, 1, 1, 1, '#A9B3C6'); }
+    m.box(-1, y + 2, z + 1, 3, 2, 1, RED); m.box(0, y + 1, z + 1, 1, 1, 1, RED);
+    for (let i = 0; i < 3; i++) { const u = ((t + i * 8) % 24) / 24; m.box(-10 - i * 2, 6 + i * 7, -4 - u * 14, 1, 1, 4, WHITE); }
+  } },
+  birdfriend: { n: 48, k: 34, tall: 8, f(m, s, t, w) {
+    const sit = t > 20 && t < 42, u = ramp(t, 0, 20), g = u * TAU * 1.5, out = Math.max(0, t - 41);
+    const a = fl(m, s, { t, by: 3 - beat(t, 8), flap: beat(t, 8) * 0.9 + 0.2, eye: sit ? (t % 12 < 9 ? 'happy' : 'closed') : 'open', mouth: 'smile', turn: sit ? 0 : -Math.sin(g) * 0.6 * (1 - u), arm: [[1.5, -1.5, 3], [1.5, -1.5, 3]], leg: [[-1, 0], [-1, 0]], wag: whip(w * 3, 0.5) });
+    const X = sit ? 0 : Math.sin(g) * 15 * (1 - u) + out * 2, Y = a.top + 2 + (sit ? 0 : (1 - u) * 5 + out * 1.2), z = sit ? a.z : 7, f = sit ? 0 : t % 2 ? 2 : -1;
+    m.ball(X, Y + 1, z, 2.4, 2, 2.4, '#2C8FD0'); m.ball(X, Y + 3, z + 1, 1.8, 1.6, 1.8, '#58B4F0'); m.box(X, Y + 2, z + 3, 1, 1, 2, EMBER); [-1, 1].forEach((d) => { m.box(X + d, Y + 3, z + 2.6, 1, 1, 1, INK); m.box(X + d * 3 - (d < 0 ? 1 : 0), Y + 1 + (f > 0 ? 1 : 0), z, f ? 3 : 1, 1, 2, '#1D6FA8'); });
+    if (sit) note(m, a, t % 16, 16);
+  } },
+  smokering: { n: 32, k: 18, yaw: -0.85, wide: 1.5, f(m, s, t, w) {
+    const puff = t > 9 && t < 15, a = fl(m, s, { t, by: 3 - beat(t, 8), flap: beat(t, 8) * 0.9 + 0.2, eye: t < 10 ? 'closed' : puff ? 'open' : 'happy', mouth: puff ? 'open' : t < 10 ? 'flat' : 'smile', hz: t < 10 ? -t * 0.2 : puff ? 2 : 0, arm: [[1, -1, 3], [1, -1, 3]], leg: [[-1, 0], [-1, 0]], wag: whip(w * 2, 0.5) });
+    [10, 14].forEach((b) => { if (t < b) return; const u = (t - b) / (32 - b), r = 2 + u * 5, z = a.nose + 2 + (1 - Math.exp(-u * 2.2)) * 20; for (let i = 0; i < 40; i++) { const g = i * TAU / 40; if (u < 0.7 || i % 3) m.box(Math.cos(g) * r, 17 + Math.sin(g) * r + u * 3, z, 1, 1, u < 0.5 ? 2 : 1, u < 0.3 ? '#F2C79A' : '#E9EEF2'); } });
+  } },
+});
+
+/* Prey with wings. Flies along z, facing forward (z increasing); f is the wing beat, -1..1. */
+const WINGED = {
+  duck(m, x, y, z, f) {
+    const c = '#8A6B4A'; m.ball(x, y, z, 2.6, 2.2, 4, c); m.ball(x, y - 0.8, z + 1, 2, 1.6, 2.6, '#D9C7A6'); m.ball(x, y + 2, z + 4.6, 1.8, 1.9, 1.9, '#2F8F5B');
+    m.box(x - 1, y, z + 3, 3, 1, 2, WHITE); m.box(x - 1, y + 1, z + 6, 3, 1, 3, EMBER); [-1, 1].forEach((d) => m.box(x + d * 1.6, y + 3, z + 5.4, 1, 1, 1, INK));
+    for (let i = 0; i < 6; i++) [-1, 1].forEach((d) => m.box(x + d * (2 + i), y + 1 + f * i * 0.8, z - 1.5 + i * 0.1, 1, 1, 4 - (i > 3 ? 1 : 0), i > 3 ? '#4C6FB5' : c));
+  },
+  dragonfly(m, x, y, z, f) {
+    m.ball(x, y, z + 2, 1.4, 1.4, 1.8, '#3E7FD0'); for (let i = 0; i < 8; i++) m.box(x, y + i * 0.15, z - i, 1, 1, 1, i % 2 ? '#2A5FA8' : '#5FA8F0');
+    [-1, 1].forEach((d) => m.ball(x + d * 1.2, y + 0.6, z + 3.6, 1.1, 1.1, 1, RED));
+    for (let i = 0; i < 6; i++) [-1, 1].forEach((d) => { m.box(x + d * (1 + i), y + 1 + f * i * 0.4, z + 1, 1, 1, 2, '#DDF3FA'); m.box(x + d * (1 + i), y + 1 - f * i * 0.4, z - 2, 1, 1, 2, '#BFE6F5'); });
+  },
+  bat(m, x, y, z, f) {
+    const c = '#6B5490'; m.ball(x, y, z, 2.3, 2.4, 2.2, c); m.ball(x, y + 1.5, z + 2, 1.9, 1.8, 1.7, c); [-1, 1].forEach((d) => { m.box(x + d * 1.4, y + 3, z + 2, 1, 2, 1, c); m.box(x + d, y + 2, z + 4, 1, 1, 1, '#FFD23F'); });
+    m.box(x, y, z + 4, 1, 1, 1, WHITE);
+    for (let i = 0; i < 8; i++) [-1, 1].forEach((d) => m.box(x + d * (2 + i), y + f * i * 0.7 - (i % 3 === 2 ? 1 : 0), z, 1, 3 - (i > 5 ? 1 : 0), 1, '#4A3670'));
+  },
+};
+/* Ducks fly straight, dragonflies dart and stop, bats tumble about. */
+const course = { duck: (w) => [0, Math.sin(w) * 0.8], dragonfly: (w) => [Math.sin(w * 2) * 1.5, Math.sign(Math.sin(w * 2)) * 1.6], bat: (w) => [Math.sin(w) * 2, Math.sin(w * 2) * 3] };
+const SKYHUNT = { yaw: 1.15, wide: 1.9 };
+Object.keys(WINGED).forEach((name) => {
+  const prey = WINGED[name], flap = (t) => Math.sin(TAU * t / (name === 'dragonfly' ? 2.5 : 4)), ahead = (s) => FORM[s].rz + GAP;
+  const wing = (t, n) => beat(t, n) * 1.1 + 0.2, level = (s) => FORM[s].hy - 2;
+  AIRSET['sneak_' + name] = Object.assign({ n: 24, k: 6, speed: SNEAK_SPEED }, SKYHUNT, { f(m, s, t, w) {
+    fl(m, s, { t, by: 3 - beat(t, 12) * 0.6, flap: beat(t, 12) * 0.6 + 0.1, hz: 2, hy: -1, eye: 'open', mouth: 'flat', arm: [[1, -0.5, 5], [1, -0.5, 5]], leg: [[-2, 0], [-2, 0]], drop: 0.5, wag: whip(w * 2, 0.4) });
+    const [x, y] = course[name](w); prey(m, x * 0.5, level(s) + y * 0.6, ahead(s) - SNEAK_SPEED * t / FPS, flap(t));
+    if (t > 19) { m.box(0, level(s) + 8, ahead(s) - 9, 1, 3, 1, '#FFD23F'); m.box(0, level(s) + 6, ahead(s) - 9, 1, 1, 1, '#FFD23F'); }
+  } });
+  AIRSET['chase_' + name] = Object.assign({ n: 12, k: 3, speed: CHASE_SPEED }, SKYHUNT, { f(m, s, t, w) {
+    fl(m, s, { t, by: 5, flap: wing(t, 4), hz: 1, hy: 1, eye: 'open', mouth: 'open', arm: [[1, 2, 6], [1, 2, 6]], leg: [[-2, -1], [-2, -1]], drop: 0.8, wag: whip(w * 2, 0.35) });
+    spin(m, 'x', -0.35, FORM[s].cy + 6);
+    const [x, y] = course[name](w); prey(m, x, level(s) + y, ahead(s) - 2 + Math.sin(w) * 1.5, flap(t));
+    for (let i = 0; i < 3; i++) m.box(-6 + i * 5, 7 + i * 5, -14 - ((t * 3 + i * 4) % 12), 1, 1, 5, WHITE);
+  } });
+  const dash = Array.from({ length: 34 }, (_, t) => (t >= 2 && t < 9 ? 24 : t < 13 && t >= 9 ? 12 - (t - 9) * 3 : 0));
+  AIRSET['catch_' + name] = Object.assign({ n: 34, k: 26, once: 1 }, SKYHUNT, { speed: dash, f(m, s, t) {
+    const got = t >= 9, up = Math.min(1, Math.max(0, (t - 14) / 6)), a = fl(m, s, { t, by: 4 - beat(t, 8), flap: wing(t, got ? 8 : 4), eye: got ? 'happy' : 'open', mouth: 'open', hz: got ? 0 : 1, arm: got && t < 15 ? [[-0.5, 0, 6], [-0.5, 0, 6]] : got ? [[2.5, 2, 3], [2.5, 2, 3]] : [[1.5, 2, 6], [1.5, 2, 6]], leg: [[-1.5, 0], [-1.5, 0]], drop: 0.5, wag: whip(t * 0.8, 0.5) });
+    const hug = a.rz + 6, z = got ? hug + (a.z - 1 - hug) * up : ahead(s) - 2 - Math.max(0, t - 2) * (ahead(s) - 2 - hug) / 7, y = got ? a.bc + (a.top + 3 - a.bc) * up + Math.sin(up * Math.PI) * 4 : level(s) + (a.bc - level(s)) * t / 9;
+    prey(m, 0, y, z, up >= 1 ? 0.9 : flap(t)); /* friends now: it rides on Than's head */
+    if (t > 21) m.art('heart', -2, a.y + 4 + (t - 21) * 0.5, a.z - 12, 2);
+  } });
+  AIRSET['miss_' + name] = Object.assign({ n: 34, k: 15, once: 1 }, SKYHUNT, { speed: dash, f(m, s, t) {
+    const over = t >= 8 && t < 20, u = Math.min(1, Math.max(0, (t - 8) / 12)), a = fl(m, s, { t, by: 4 - beat(t, 8), flap: over ? -0.3 : wing(t, t < 8 ? 4 : 8), eye: t < 8 ? 'open' : t < 20 ? 'squeeze' : t < 28 ? 'dizzy' : 'tired', mouth: t < 8 ? 'open' : 'flat', hz: t < 8 ? 1 : 0, arm: t < 8 ? [[1.5, 2, 6], [1.5, 2, 6]] : over ? [[3, 3, 2], [3, 3, 2]] : [[1, -1.5, 3], [1, -1.5, 3]], leg: [[-1, 0], [-1, 0]], drop: 0.5, tilt: t >= 20 && t < 28 ? Math.sin(t) * 0.1 : 0, wag: whip(t * 0.7, 0.3) });
+    if (over) spin(m, 'x', -(u * u * (3 - 2 * u)) * TAU, FORM[s].cy + 6); /* tumbles right over */
+    else if (t >= 20 && t < 28) stars(m, a, t * 0.6, 7);
+    const away = Math.max(0, t - 5); if (away < 14) prey(m, 0, level(s) + away * 1.6, ahead(s) - 2 + away * 1.5, flap(t));
+  } });
+});
+
+/* ---- Smooth motion ----
+ * The animations are written in beats, 10 a second, and shown at 20: every second frame mixes the poses around it.
+ * They also come with a lead of LEAD frames from Than's resting pose into the first frame, in which Than turns,
+ * moves its arms and takes out its things. Played backwards it's the way out. An animation that only happens
+ * once, such as a catch, has a lead from its last frame instead, for the way out only. */
+const LEAD = 10;
+const NO_LEAD = /^(idle|air_idle|held|fall|land|evolve|takeoff|touchdown|chase_.*)$/;
+const REST = { eye: 'open', mouth: 'smile', arm: [[1.2, -2.6, 3], [1.2, -2.6, 3]], leg: [[0, 0], [0, 0]] };
+const LYING = [[1, -3, 5], [1, -3, 5]];
+const mixNumber = (a, b, u) => a + (b - a) * u;
+function mixPose(p, q, u) {
+  const out = {}, near = u < 0.5 ? p : q, value = (o, k) => (o[k] !== undefined ? o[k] : k === 'arm' && o.lie ? LYING : REST[k]);
+  new Set([...Object.keys(p), ...Object.keys(q)]).forEach((k) => {
+    const a = value(p, k), b = value(q, k);
+    if (k === 'arm' || k === 'leg') out[k] = a.map((v, i) => v.map((n, j) => mixNumber(n, (b[i] || REST[k][i])[j], u)));
+    else if (k === 'wag') { const f = (w) => (typeof w === 'function' ? w : () => w || 0), x = f(a), y = f(b); out[k] = (i) => mixNumber(x(i), y(i), u); }
+    else if (['eye', 'mouth', 'pal', 'glow', 'lie', 'fold', 'blush'].includes(k)) out[k] = near[k];
+    else out[k] = mixNumber(a || 0, b || 0, u);
+  });
+  /* lying down goes through a deep crouch */
+  if (!p.lie !== !q.lie) { const up = p.lie ? 1 - u : u; if (!near.lie) { out.sq = (out.sq || 0) + up * 8; out.hz = (out.hz || 0) + up * 5; } }
+  return out;
+}
+function drawn(name, st, t, change) {
+  const a = ANIM[name], m = new Model(), poses = [];
+  AIR_N = a.n;
+  seePose = (p) => { const q = change ? change(p, poses.length) : p; poses.push(p); return q; };
+  const before = AIR; AIR = a.mode === 'hover' ? 'hover' : null;
+  a.f(m, st, t, TAU * t / a.n);
+  AIR = before; seePose = null;
+  return { m, poses };
+}
+const things = (m) => { let n = 0; m.v.forEach((q) => { if (!q[4]) n++; }); return n; };
+function between(name, st, t) {
+  const a = ANIM[name], next = t + 1 < a.n ? t + 1 : a.once || /^(catch|miss)_/.test(name) ? t : 0;
+  const here = drawn(name, st, t), there = drawn(name, st, next);
+  if (here.poses.length !== there.poses.length) return here.m;
+  const mid = (p, i) => mixPose(Object.assign({}, here.poses[i]), there.poses[i], 0.5), still = (p, i) => Object.assign(mid(p, i), { t: p.t });
+  const half = drawn(name, st, t + 0.5, still).m, n = things(half), [low, high] = [things(here.m), things(there.m)].sort((x, y) => x - y);
+  /* some things only exist on whole beats, and would flicker */
+  return n >= low * 0.9 - 2 && n <= high * 1.1 + 2 ? half : drawn(name, st, t, still).m;
+}
+function grow(m, u) {
+  const free = new Map(), parts = []; let low = 99;
+  m.v.forEach((q, k) => { if (!q[4]) { free.set(k, q); m.v.delete(k); } else low = Math.min(low, q[1]); });
+  while (free.size) {
+    const [k0, q0] = free.entries().next().value, part = [q0], todo = [q0]; free.delete(k0);
+    while (todo.length) { const q = todo.pop(); for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const k = key(q[0] + x, q[1] + y, q[2] + z), o = free.get(k); if (o) { free.delete(k); part.push(o); todo.push(o); } } }
+    parts.push(part);
+  }
+  const k = Math.max(0, (u - 0.25) / 0.75), size = k < 1 ? Math.sin(k * 1.9) / Math.sin(1.9) : 1; /* a little too big just before the end */
+  if (size < 0.15) return;
+  parts.forEach((part) => {
+    if (part.length < 5) { if (u > 0.8) part.forEach((q) => m.v.set(key(q[0], q[1], q[2]), q)); return; }
+    const at = new Map(part.map((q) => [key(q[0], q[1], q[2]), q])), min = [0, 1, 2].map((i) => Math.min(...part.map((q) => q[i]))), max = [0, 1, 2].map((i) => Math.max(...part.map((q) => q[i])));
+    /* things on the floor grow out of it, the others out of the spot closest to Than */
+    const near = part.reduce((b, q) => (q[0] ** 2 + (q[1] - 9) ** 2 + (q[2] - 4) ** 2 < b[0] ** 2 + (b[1] - 9) ** 2 + (b[2] - 4) ** 2 ? q : b));
+    const o = min[1] <= 1 ? [(min[0] + max[0]) / 2, 0, (min[2] + max[2]) / 2] : near, lo = min.map((v, i) => Math.floor(o[i] + (v - o[i]) * size) - 1), hi = max.map((v, i) => Math.ceil(o[i] + (v - o[i]) * size) + 1);
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = Math.max(0, lo[1]); y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
+      const q = at.get(key(R(o[0] + (x - o[0]) / size), R(o[1] + (y - o[1]) / size), R(o[2] + (z - o[2]) / size)));
+      if (q && !m.v.has(key(x, y, z))) m.v.set(key(x, y, z), [x, y, z, q[3], 0]);
+    }
+  });
+}
+function leading(name, st, i) {
+  const a = ANIM[name], v = (i + 1) / (LEAD + 1), u = v * v * (3 - 2 * v), t = leavesOnly(name) ? a.n - 1 : 0;
+  const from = drawn(a.air ? 'air_idle' : 'idle', st, 0).poses[0];
+  BLEND = u;
+  const { m } = drawn(name, st, t, (p) => Object.assign(mixPose(from, p, u), { t: p.t }));
+  BLEND = 1;
+  grow(m, u);
+  return { m, yaw: turnOf(yawOf(name, t)) * u };
+}
+const turnOf = (y) => Math.atan2(Math.sin(y), Math.cos(y)); // the short way round
+const leavesOnly = (name) => /^(catch|miss)_/.test(name);
+/* Everything to show for one animation: whole beats, the frames between them, then the lead. */
+function shots(name, st) {
+  const a = ANIM[name], out = [];
+  for (let t = 0; t < a.n; t++) {
+    out.push({ m: drawn(name, st, t).m, yaw: yawOf(name, t) });
+    for (let i = 1; i < SUB; i++) out.push({ m: between(name, st, t), yaw: yawOf(name, t + i / SUB) });
+  }
+  if (!NO_LEAD.test(name)) for (let i = 0; i < LEAD; i++) out.push(leading(name, st, i));
+  return out;
+}
+
 /* ---- write raw RGBA frames and voxel data ---- */
 const fs = require('fs'), path = require('path');
-const outDir = process.argv[2];
-if (!outDir) { console.error('Usage: node tools/dragon.js <output folder>'); process.exit(1); }
+const [outDir, set, only] = process.argv.slice(2);
+if (!outDir || !['ground', 'air'].includes(set) || !FORM[only]) { console.error('Usage: node tools/dragon.js <output folder> <ground|air> <stage>'); process.exit(1); }
 const make = (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) });
+const st = +only, names = Object.keys(ANIM);
+if (set === 'air') { FORM[st].wing += [0, 5, 4, 3][st]; dragon = (m, s, p) => (AIR === 'hover' ? hover : pose)(m, s, p); Object.entries(AIRSET).forEach(([n, a]) => { ANIM[n] = Object.assign(a, { air: 1 }); }); }
 fs.mkdirSync(outDir, { recursive: true });
 const view = { unit: UNIT, pitch: PITCH, light: LIGHT, base: BASE, gain: GAIN, steps: LIGHT_STEPS };
-const manifest = { fps: FPS, ground: GROUND, view, stages: {} };
-for (const st of [1, 2, 3]) {
-  manifest.stages[st] = {};
-  for (const name of Object.keys(ANIM)) {
-    const D = sizeOf(name, st), n = ANIM[name].n, times = Array.from({ length: n }, (_, t) => t), palette = [];
-    fs.writeFileSync(path.join(outDir, `${st}_${name}.rgba`), Buffer.concat(times.map((t) => Buffer.from(frame(name, st, t, null, false, make).data.buffer))));
-    const voxels = Buffer.concat(times.map((t) => {
-      const m = new Model();
-      ANIM[name].f(m, st, t, TAU * t / n);
-      return pack(m, palette);
-    }));
-    fs.writeFileSync(path.join(outDir, `${st}_${name}.vox`), voxels);
-    const angles = times.map((t) => +yawOf(name, t).toFixed(4)), fixed = angles.every((y) => y === angles[0]);
-    manifest.stages[st][name] = { frames: n, w: D.W, h: D.H, yaw: fixed ? angles[0] : angles, speed: ANIM[name].speed || 0, palette };
-  }
+const manifest = { fps: BEATS * SUB, ground: GROUND, view, anims: {} };
+for (const name of set === 'air' ? Object.keys(AIRSET) : names) {
+  const a = ANIM[name], D = sizeOf(name, st), palette = [], all = shots(name, st), lead = all.length - a.n * SUB, turns = all.map((q) => +q.yaw.toFixed(4));
+  const shade = AIR; AIR = set === 'air' && !/^(takeoff|touchdown)$/.test(name) ? 'sky' : null;
+  fs.writeFileSync(path.join(outDir, `${st}_${name}.rgba`), Buffer.concat(all.map((q) => Buffer.from(raster(q.m, D.W, D.H, q.yaw, false, make).data.buffer))));
+  AIR = shade;
+  if (set === 'ground') fs.writeFileSync(path.join(outDir, `${st}_${name}.vox`), Buffer.concat(all.map((q) => pack(q.m, palette))));
+  const speed = Array.isArray(a.speed) ? a.speed.flatMap((v) => Array(SUB).fill(v)) : a.speed || 0;
+  const info = { frames: a.n * SUB, w: D.W, h: D.H, speed };
+  if (lead) { info.lead = lead; if (leavesOnly(name)) info.leaves = true; }
+  if (set === 'ground') Object.assign(info, { yaw: turns.every((y) => y === turns[0]) ? turns[0] : turns, palette });
+  manifest.anims[name] = info;
 }
-fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify(manifest));
+fs.writeFileSync(path.join(outDir, `${set}_${st}.json`), JSON.stringify(manifest));

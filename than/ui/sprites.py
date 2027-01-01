@@ -30,23 +30,41 @@ class AnimInfo:
     fps: int
     ground: int  # from the bottom of the frame up to the ground line
     speed: float | tuple[float, ...] = 0  # voxels per second; may differ per frame
+    lead: int = 0  # frames stored after the others, from Than's resting pose into this animation
+    enters: bool = True  # False: the lead is only for the way out
+
+    def way_in(self) -> range:
+        return range(self.frames, self.frames + self.lead) if self.enters else range(0)
+
+    def way_out(self) -> range:
+        return range(self.frames + self.lead - 1, self.frames - 1, -1)
 
     def speed_at(self, frame: int) -> float:
         return self.speed[frame] if isinstance(self.speed, tuple) else self.speed
 
 
 class SpriteBook:
-    """Loads animations on demand and keeps only the `max_anims` most recent in RAM."""
+    """Loads animations on demand and keeps only the `max_anims` most recent in RAM.
+
+    Sheets stay in memory with their 256-colour palette, a quarter of the size of ready-made pictures.
+    """
 
     def __init__(self, folder: Path = SPRITE_DIR, max_anims: int = 6) -> None:
         self._folder = folder
         self._max_anims = max(1, max_anims)
-        self._cache: OrderedDict[tuple[str, int], list[QPixmap]] = OrderedDict()
+        self._cache: OrderedDict[tuple[str, int], QImage] = OrderedDict()
         self._warned: set[tuple[str, int]] = set()
         self._infos = self._read_manifest()
 
     def frames(self, anim: str, stage: int) -> list[QPixmap]:
-        """The frames exactly as in the file. An unknown name gives 'idle'."""
+        """The frames of the loop, without the lead. An unknown name gives 'idle'."""
+        return [self.frame(anim, stage, i) for i in range(self.info(anim, stage).frames)]
+
+    def frame(self, anim: str, stage: int, index: int) -> QPixmap:
+        info = self.info(anim, stage)
+        return QPixmap.fromImage(self.sheet(anim, stage).copy(index * info.w, 0, info.w, info.h))
+
+    def sheet(self, anim: str, stage: int) -> QImage:
         key = (self._resolve(anim, stage), stage)
         if key not in self._cache:
             self._cache[key] = self._load(*key)
@@ -82,7 +100,14 @@ class SpriteBook:
             }
             return {
                 (anim, int(stage)): AnimInfo(
-                    a["frames"], a["w"], a["h"], raw["fps"], raw["ground"], _speed(a["speed"])
+                    a["frames"],
+                    a["w"],
+                    a["h"],
+                    raw["fps"],
+                    raw["ground"],
+                    _speed(a["speed"]),
+                    a.get("lead", 0),
+                    not a.get("leaves", False),
                 )
                 for stage, anims in raw["stages"].items()
                 for anim, a in anims.items()
@@ -103,14 +128,13 @@ class SpriteBook:
             log.warning("No animation '%s' at stage %d, using '%s'", anim, stage, FALLBACK_ANIM)
         return FALLBACK_ANIM
 
-    def _load(self, anim: str, stage: int) -> list[QPixmap]:
+    def _load(self, anim: str, stage: int) -> QImage:
         info = self._infos[anim, stage]
         # Go through QImage, because QPixmap(path) keeps another copy in QPixmapCache.
         sheet = QImage(str(self._sheet_path(anim, stage)))
-        w, h = info.w, info.h
-        if sheet.width() < w * info.frames or sheet.height() < h:
+        if sheet.width() < info.w * (info.frames + info.lead) or sheet.height() < info.h:
             raise SpriteError(f"{self._sheet_path(anim, stage)} is corrupt or does not match manifest.json")
-        return [QPixmap.fromImage(sheet.copy(i * w, 0, w, h)) for i in range(info.frames)]
+        return sheet
 
     def _sheet_path(self, anim: str, stage: int) -> Path:
         return self._folder / str(stage) / f"{anim}.png"

@@ -21,6 +21,7 @@ import android.view.ViewConfiguration
 import android.view.WindowInsets
 import android.view.WindowManager
 import io.github.btbach25.than.Phone
+import io.github.btbach25.than.core.Stage
 import io.github.btbach25.than.core.Walker
 import io.github.btbach25.than.core.sceneOf
 import io.github.btbach25.than.link.Status
@@ -31,16 +32,17 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /** Than in a small window of its own, over every other app. Touches beside it go through. */
-class Overlay(private val context: Context) {
+class Overlay(private val context: Context) : Stage {
     private val windows = context.getSystemService(WindowManager::class.java)
     private val density = context.resources.displayMetrics.density
     private val times = (SIZE_DP * density / TYPICAL_HEIGHT).roundToInt().coerceAtLeast(1)
     private val view = SpriteView(context, times)
-    private val walker = Walker(Random.Default, TRICKS)
+    private val walker = Walker(Random.Default, this, TRICKS)
     private val main = Handler(Looper.getMainLooper())
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, // wide pictures may reach over the edge
         PixelFormat.TRANSLUCENT,
     )
     private var shown = false
@@ -57,15 +59,14 @@ class Overlay(private val context: Context) {
     private val turned = object : ComponentCallbacks {
         override fun onConfigurationChanged(newConfig: Configuration) = settle()
 
-        @Deprecated("Part of the interface")
+        @Deprecated("Deprecated in Java")
         override fun onLowMemory() = Unit
     }
 
     private val tick = object : Runnable {
         override fun run() {
             live()
-            val moving = walker.doing == Walker.Doing.WALKING || walker.doing == Walker.Doing.FALLING
-            main.postDelayed(this, if (moving) MOVING_MS else Sprites.FRAME_MS)
+            main.postDelayed(this, if (walker.isMoving) MOVING_MS else Sprites.FRAME_MS)
         }
     }
 
@@ -118,45 +119,58 @@ class Overlay(private val context: Context) {
 
     private fun measure() {
         val sprites = Sprites.of(context)
-        val picture = sprites.get("idle", level).frames[0]
-        params.width = picture.width * times
-        params.height = picture.height * times
-        val (width, floor) = room()
-        walker.setRoom(width, floor + sprites.ground * times / 2, params.width, params.height)
+        val (width, top, floor) = room()
+        // Half of the shadow may lie over the navigation bar.
+        val stand = floor - sprites.ground * times / 2
+        walker.setRoom(width, top, stand, (BODY * times).toInt() / 2, density)
     }
 
-    /** The screen's width, and the height of the navigation bar's upper edge. */
-    private fun room(): Pair<Int, Int> {
+    override fun loop(anim: String) = Sprites.of(context).seconds(anim, level)
+
+    override fun hanging(): Float {
+        val sprites = Sprites.of(context)
+        val picture = sprites.get("bathang", level).middle
+        val blank = (0 until picture.height).first { y -> (0 until picture.width step 2).any { picture.getPixel(it, y) != 0 } }
+        return (room().second + (picture.height - sprites.ground - blank) * times).toFloat()
+    }
+
+    /** The screen's width, the lower edge of the status bar and the upper edge of the navigation bar. */
+    private fun room(): Triple<Int, Int, Int> {
         if (Build.VERSION.SDK_INT >= 30) {
             val metrics = windows.maximumWindowMetrics
-            val bars = metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())
-            return metrics.bounds.width() to metrics.bounds.height() - bars.bottom
+            val bars = metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
+            return Triple(metrics.bounds.width(), bars.top, metrics.bounds.height() - bars.bottom)
         }
         val size = Point()
         @Suppress("DEPRECATION")
         windows.defaultDisplay.getSize(size)
-        return size.x to size.y
+        return Triple(size.x, (STATUS_BAR_DP * density).toInt(), size.y)
     }
 
-    private fun place() {
-        params.x = walker.x.roundToInt()
-        params.y = walker.y.roundToInt()
+    /** The window is just as big as the picture, and moves with the point between the feet. */
+    private fun place(): Boolean {
+        val before = intArrayOf(params.x, params.y, params.width, params.height)
+        val sprites = Sprites.of(context)
+        val picture = sprites.get(view.shown, level)
+        params.width = picture.width * times
+        params.height = picture.height * times
+        params.x = walker.x.roundToInt() - params.width / 2
+        params.y = walker.y.roundToInt() - (picture.height - sprites.ground) * times
+        return !before.contentEquals(intArrayOf(params.x, params.y, params.width, params.height))
     }
 
     private fun live() {
         val time = SystemClock.uptimeMillis()
         if (time - lastLook > LOOK_MS) look()
-        walker.step((time - lastStep).coerceAtMost(LONGEST_STEP_MS) / 1000f, view.speed())
+        walker.step((time - lastStep).coerceAtMost(LONGEST_STEP_MS) / 1000f, view.speed(), view.ready)
         lastStep = time
         view.show(walker.anim, level)
-        view.toLeft = walker.doing == Walker.Doing.WALKING && walker.direction < 0
-        if (time - lastFrame >= Sprites.FRAME_MS) {
+        if (time - lastFrame >= Sprites.FRAME_MS - EARLY_MS) {
             view.advance()
             lastFrame = time
         }
-        val (x, y) = params.x to params.y
-        place()
-        if (x != params.x || y != params.y) windows.updateViewLayout(view, params)
+        if (view.shown == walker.anim) view.toLeft = walker.facesLeft
+        if (place()) windows.updateViewLayout(view, params)
     }
 
     private fun look() {
@@ -218,11 +232,16 @@ class Overlay(private val context: Context) {
         const val LOOK_MS = 20_000L
         const val LONGEST_STEP_MS = 200L
 
-        /** Tricks that fit the width of the window. */
+        const val EARLY_MS = 4L
+        const val BODY = 90 // Than's width in the smallest pictures
+        const val STATUS_BAR_DP = 28
+
         val TRICKS = listOf(
             "lookaround", "stretch", "scratch", "swinglegs", "nodoff", "sneeze", "dance", "bubblegum", "headphones",
             "read", "marshmallow", "coffee", "hulahoop", "yoyo", "guitar", "umbrella", "icecream", "juggling",
-            "cupcake", "noodles", "balloon",
+            "cupcake", "noodles", "balloon", "tailchase", "lift", "typing", "ball", "butterfly", "gardening",
+            "jumprope", "painting", "fishing", "kite", "paperplane", "drums", "cooking", "sweeping", "stargazing",
+            "snowman", "punchingbag", "soapbubbles", "basketball", "sandcastle",
         )
     }
 }

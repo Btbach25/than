@@ -54,7 +54,11 @@ Needs Android 9 or newer. The app works on its own, and shows your PC and Claude
 
 **Pair:** turn sharing on under [Phone](#phone) on the PC, then tap **Pair with a PC** and scan the code. Without Google Play services, scan it with the camera app or paste the link.
 
-**Widgets:** tap **Add the widget to the home screen**, or hold an empty spot on the home screen and choose Widgets, Than. The small one shows Than, battery and temperature. The wide one adds memory, the PC and Claude. Than's look follows the phone:
+**Widgets:** tap **Add the widget to the home screen**, or hold an empty spot on the home screen and choose Widgets, Than. The small one shows Than, battery and temperature. The wide one adds memory, storage, the PC and Claude.
+
+There are ten looks: Meadow, Handheld, Arena, Night city, Inventory, Sea, Desk, Forge, Spaceship and Dark glass. Choose one for all widgets in the app, or **tap Than on a widget** for the next one on that widget only. Scroll the numbers to see more, or use the Phone, PC and Claude buttons on Handheld and Night city. Tap anywhere else to open the app.
+
+Than's mood follows the phone:
 
 | It shows | When |
 |---|---|
@@ -69,7 +73,7 @@ Widgets refresh every 15 minutes, the most Android allows, and right away while 
 
 **Tell me about Claude:** a notification when Claude is done or needs you. While Claude works, Android 16 can show it as a live update in the status bar. On Samsung phones that depends on the One UI version. The app keeps one connection to the PC open for this, which costs some battery. If news comes late, set Than's battery use to **Unrestricted** (Settings, Apps, Than, Battery).
 
-**Let Than walk over other apps:** Android asks you to allow Than to appear on top. If that switch is greyed out, open Settings, Apps, Than, the three dots, and choose **Allow restricted settings** first. Than walks along the bottom, rests and does tricks. Tap to pet it, drag it anywhere and let go, or hold it to open the app. It covers what is under it, so use **Stop walking** in its notification when it's in the way. It hides in landscape.
+**Let Than out over other apps:** Android asks you to allow Than to appear on top. If that switch is greyed out, open Settings, Apps, Than, the three dots, and choose **Allow restricted settings** first. At the bottom Than walks, rests, does tricks and hunts. Now and then it takes off, and then mostly hovers in one place with tricks of its own. Up there it hunts ducks, dragonflies and bats, or sleeps hanging from the top edge. Tap to pet it, hold it to open the app, or drag it: let go near the bottom and it lands, let go higher up and it flies. It covers what is under it, so drag it away or use **Stop walking** in its notification when it's in the way. It hides in landscape.
 
 After a restart, whatever you turned on starts again by itself.
 

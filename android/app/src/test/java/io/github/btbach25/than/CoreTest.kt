@@ -2,8 +2,8 @@ package io.github.btbach25.than
 
 import io.github.btbach25.than.core.Mood
 import io.github.btbach25.than.core.PhoneStats
+import io.github.btbach25.than.core.Stage
 import io.github.btbach25.than.core.Walker
-import io.github.btbach25.than.core.Walker.Doing
 import io.github.btbach25.than.core.duration
 import io.github.btbach25.than.core.moodOf
 import io.github.btbach25.than.core.phoneLine
@@ -51,56 +51,118 @@ class CoreTest {
         assertEquals("", phoneLine(PhoneStats()))
     }
 
-    private fun walker(tricks: List<String> = listOf("yoyo")) =
-        Walker(Random(7), tricks).apply { setRoom(1080, 2200, 200, 200) }
+    private object Pictures : Stage {
+        override fun loop(anim: String) = if (anim in listOf("walk", "juggling")) 1.6f else 2.4f
+        override fun hanging() = 300f
+    }
+
+    /** A screen of 360 by 800 dp, at 3 pixels per dp. */
+    private fun walker(seed: Int = 7) =
+        Walker(Random(seed), Pictures, listOf("yoyo", "juggling")).apply { setRoom(1080, 80, 2300, 90, 3f) }
 
     private fun Walker.run(seconds: Float, each: (Walker) -> Unit = {}) {
         repeat((seconds * 30).toInt()) {
-            step(1 / 30f, 90f)
+            val rides = listOf("walk", "sneak", "chase", "catch", "miss").any(anim::startsWith)
+            step(1 / 30f, if (rides) 160f else 0f)
             each(this)
         }
     }
 
-    @Test
-    fun walksAndStaysOnTheFloor() {
-        val than = walker()
-        val seen = mutableSetOf<Doing>()
-        val places = mutableSetOf<Int>()
-        than.run(600f) {
-            seen += it.doing
-            places += it.x.toInt()
-            assertTrue(it.x in 0f..880f)
-            assertEquals(2000f, it.y)
+    private fun Walker.runUntil(met: (Walker) -> Boolean) {
+        repeat(200_000) {
+            if (met(this)) return
+            run(0.04f)
         }
-        assertEquals(setOf(Doing.RESTING, Doing.TRICK, Doing.WALKING), seen)
-        assertTrue(places.size > 300)
+        throw AssertionError("never happened")
+    }
+
+    @Test
+    fun walksFliesAndStaysOnTheScreen() {
+        val seen = mutableSetOf<String>()
+        for (seed in 1..8) {
+            walker(seed).run(1_800f) {
+                seen += it.anim
+                assertTrue("${it.x}", it.x in 90f..990f)
+                assertTrue("${it.y}", it.y in 80f..2300f)
+            }
+        }
+        for (name in listOf("idle", "walk", "yoyo", "takeoff", "cruise", "air_idle", "air_yoyo", "balloons", "glide", "touchdown", "bathang", "sneak_rabbit", "catch_duck", "miss_bat")) {
+            assertTrue(name, name in seen)
+        }
+    }
+
+    @Test
+    fun theRightKindOfAnimationInTheRightPlace() {
+        val sky = Walker.SKY_TRICKS.toSet() + listOf("cruise", "bathang")
+        walker().run(7_200f) {
+            val name = it.anim
+            val flying = name.startsWith("air_") || name in sky || listOf("duck", "dragonfly", "bat").any { p -> name.endsWith("_$p") }
+            if (name != "glide" && name != "cruise") assertEquals(name, it.airborne, flying)
+            if (name in listOf("walk", "idle", "yoyo", "touchdown")) assertEquals(name, 2300f, it.y)
+        }
+    }
+
+    @Test
+    fun hardlyMovesWhileFlying() {
+        var flying = 0
+        var moving = 0
+        for (seed in 1..8) walker(seed).run(3_600f) {
+            if (it.airborne) flying++
+            if (it.airborne && it.isMoving) moving++
+        }
+        assertTrue("flies at all", flying > 30 * 600)
+        assertTrue("$moving of $flying", moving < flying / 6)
+        assertTrue("but does move", moving > 0)
+    }
+
+    @Test
+    fun tricksLastWholeLoopsOfAtLeastEightSeconds() {
+        val than = walker()
+        than.runUntil { it.anim == "juggling" }
+        var steps = 0
+        while (than.anim == "juggling") than.run(0.04f).also { steps++ }
+        assertEquals(8f, steps / 30f, 0.1f) // five loops of 1.6 seconds
+    }
+
+    @Test
+    fun waitsUntilThePictureIsReady() {
+        val than = walker()
+        than.runUntil { it.anim == "walk" }
+        val x = than.x
+        repeat(100) { than.step(0.1f, 160f, ready = false) }
+        assertEquals("walk", than.anim)
+        assertEquals(x, than.x)
     }
 
     @Test
     fun staysPutWhileClaudeWorks() {
         val than = walker()
-        than.run(60f)
         than.base = "claudeworking"
         val x = than.x
         than.run(120f) { assertEquals("claudeworking", it.anim) }
         assertEquals(x, than.x)
+        than.base = "idle"
+        than.runUntil { it.anim == "air_idle" }
+        val y = than.y
+        than.base = "claudeworking"
+        than.run(120f) { assertEquals("air_claudeworking", it.anim) }
+        assertEquals(y, than.y)
     }
 
     @Test
     fun canBeCarriedAndFallsDown() {
         val than = walker()
         than.carry(-50f, -50f)
-        assertEquals("only while held", 2000f, than.y)
+        assertEquals("only while held", 2300f, than.y)
         than.hold()
-        than.carry(-9999f, -900f)
-        assertEquals(0f, than.x)
-        assertEquals(1100f, than.y)
+        than.carry(-9999f, -200f)
+        assertEquals(90f, than.x)
         than.run(5f) { assertEquals("held", it.anim) }
         than.drop()
         assertEquals("fall", than.anim)
         than.run(1f)
         assertEquals("land", than.anim)
-        assertEquals(2000f, than.y)
+        assertEquals(2300f, than.y)
         than.run(3f)
         assertEquals("idle", than.anim)
         than.pet()
@@ -108,10 +170,22 @@ class CoreTest {
     }
 
     @Test
+    fun spreadsItsWingsWhenLetGoHighUp() {
+        val than = walker()
+        than.hold()
+        than.carry(300f, -1200f)
+        than.drop()
+        assertEquals("air_idle", than.anim)
+        assertEquals(1100f, than.y)
+        than.pet()
+        assertEquals("air_petted", than.anim)
+    }
+
+    @Test
     fun fitsAfterARotation() {
         val than = walker()
-        than.setRoom(500, 900, 200, 200)
-        assertTrue(than.x <= 300f)
-        assertEquals(700f, than.y)
+        than.setRoom(500, 20, 900, 90, 3f)
+        assertTrue(than.x <= 410f)
+        assertEquals(900f, than.y)
     }
 }

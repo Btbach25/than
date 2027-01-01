@@ -53,6 +53,8 @@ The level and the look are separate. `Config.look` picks an unlocked form, or 0 
 ## Animation
 
 - `tools/dragon.js` builds the dragon from voxels and draws each frame at its default angle, front-facing unless the action turns. The result is one PNG sheet per animation plus the raw voxels (`.vox`).
+- The animations are written in beats, 10 a second, and shown at 20 frames a second. Every second frame mixes the poses around it, joint by joint.
+- Most sheets end with a *lead*: 10 frames from the resting pose into the first frame, in which Than turns, moves its arms and takes out its things. Played backwards it's the way out. `PetWindow` and the Android `SpriteView` put the two together as a bridge between any two animations. Dragging, falling and the steps of a hunt follow at once, without one.
 - The app shows the PNG sheets. Only while Than is turned does `Turntable` draw the voxels with QPainter, using the same projection and light, which are stored in `manifest.json`.
 - The landing page in `site` uses the same sprites and voxels. `python tools/build_site.py` puts it together in `dist/site`, and `pages.yml` publishes it.
 - When an action starts at another angle, the body turns into it instead of jumping.
@@ -118,12 +120,15 @@ Off by default, and the only part that opens a port (47821, or a free one). `tha
 | Package | Job |
 |---|---|
 | `link` | The protocol, the pairing and asking the PC |
-| `core` | Moods, wording and how Than walks. No Android classes, so it's tested on the computer |
-| `ui`, `widget` | The screen, the walking window and the widgets |
+| `core` | Moods, wording, and how Than walks and flies. No Android classes, so it's tested on the computer |
+| `ui` | The screen and the small window Than lives in over other apps |
+| `widget` | `Board` holds the numbers, each `Design` draws one look, and `Painter` turns both into the pictures a widget shows |
 | `PetService` | Runs only while walking or news is turned on |
 | `RefreshJob` | Refreshes the widgets every 15 minutes |
 
-The pictures come straight from `than/assets/sprites` at build time. `tests/shared/phone.json` is a message sealed by Python that both sides must read, so the two can't drift apart.
+Than on the ground comes straight from `than/assets/sprites` at build time. The flying animations are only for the phone and live in `assets/air`. `tools/build_sprites.py` makes both: an animation either gets beating wings and dangling legs, or a cloud if it needs a floor.
+
+Android widgets can only show simple views, so nearly everything in them is a picture. Only the list scrolls, and Than is four pictures that take turns. The pixel scenes and icons in `assets/widget` can be edited with any pixel editor. `tests/shared/phone.json` is a message sealed by Python that both sides must read, so the two can't drift apart.
 
 ## Why there is no CPU temperature
 

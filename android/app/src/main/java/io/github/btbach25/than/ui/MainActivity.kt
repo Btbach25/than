@@ -8,6 +8,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +21,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
@@ -41,7 +43,9 @@ import io.github.btbach25.than.link.Pairing
 import io.github.btbach25.than.link.PcClient
 import io.github.btbach25.than.link.Status
 import io.github.btbach25.than.now
+import io.github.btbach25.than.widget.Design
 import io.github.btbach25.than.widget.MediumWidget
+import io.github.btbach25.than.widget.Painter
 import io.github.btbach25.than.widget.Widgets
 import java.util.Date
 import kotlin.concurrent.thread
@@ -69,7 +73,9 @@ class MainActivity : Activity() {
     private val tokensToday by lazy { blocks.Row("Claude tokens today") }
 
     private val news by lazy { blocks.switch("Tell me about Claude") { setListening(it) } }
-    private val walk by lazy { blocks.switch("Let Than walk over other apps") { setWalking(it) } }
+    private val walk by lazy { blocks.switch("Let Than out over other apps") { setWalking(it) } }
+
+    private val looks by lazy { LinearLayout(this) }
 
     private var client: PcClient? = null
     private var askedAt = 0L
@@ -104,6 +110,7 @@ class MainActivity : Activity() {
         than.playing = true
         askedAt = 0
         main.post(tick)
+        drawLooks()
     }
 
     override fun onPause() {
@@ -138,7 +145,14 @@ class MainActivity : Activity() {
             addView(blocks.card("This phone").apply { listOf(battery, heat, ram, disk).forEach(::addView) })
             addView(blocks.card("Than on this phone").apply {
                 addView(walk)
-                addView(blocks.note("Tap to pet it, drag it anywhere, hold it to open this app. It hides in landscape."))
+                addView(blocks.note("It walks along the bottom and flies up now and then. Tap to pet it, drag it anywhere, hold it to open this app. It hides in landscape."))
+            })
+            addView(blocks.card("Widget").apply {
+                addView(blocks.note("Tap a look to use it. On the home screen, tap Than for the next one."))
+                addView(HorizontalScrollView(this@MainActivity).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(looks)
+                })
                 addView(blocks.button("Add the widget to the home screen") { addWidget() })
             })
         }
@@ -155,6 +169,28 @@ class MainActivity : Activity() {
                 }
                 insets
             }
+        }
+    }
+
+    /** Every design with the numbers of this moment. Takes a moment itself, so it's drawn in the background. */
+    private fun drawLooks() {
+        val density = resources.displayMetrics.density * LOOK_SIZE
+        thread(name = "than-looks") {
+            val board = Widgets.board(applicationContext)
+            val pictures = Design.ALL.map { Painter(applicationContext, it, board, Painter.DESIGN_W, Painter.DESIGN_H, density = density).still() }
+            main.post { if (!isDestroyed) showLooks(pictures) }
+        }
+    }
+
+    private fun showLooks(pictures: List<Bitmap>) {
+        looks.removeAllViews()
+        val chosen = memory.design
+        pictures.forEachIndexed { i, picture ->
+            looks.addView(blocks.look(Design.ALL[i].title, picture, i == chosen) {
+                memory.design = i
+                Widgets.refresh(this)
+                showLooks(pictures)
+            })
         }
     }
 
@@ -367,6 +403,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val THAN_DP = 176
+        const val LOOK_SIZE = 0.62f // compared to the real widget
         const val SPRITE_HEIGHT = 132
         const val REFRESH_MS = 2_000L
         const val ASK_EVERY_MS = 10_000L

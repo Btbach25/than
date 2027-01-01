@@ -6,24 +6,22 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.View
 import android.widget.RemoteViews
+import android.widget.RemoteViewsService
 import io.github.btbach25.than.Memory
 import io.github.btbach25.than.Phone
 import io.github.btbach25.than.R
 import io.github.btbach25.than.RefreshJob
-import io.github.btbach25.than.core.PhoneStats
-import io.github.btbach25.than.core.celsius
-import io.github.btbach25.than.core.percent
-import io.github.btbach25.than.core.phoneLine
-import io.github.btbach25.than.core.sceneOf
-import io.github.btbach25.than.link.Status
 import io.github.btbach25.than.now
 import io.github.btbach25.than.ui.MainActivity
-import io.github.btbach25.than.ui.Sprites
+import java.util.Calendar
 import java.util.Date
-import kotlin.math.roundToInt
 
 class SmallWidget : ThanWidget()
 
@@ -34,67 +32,148 @@ abstract class ThanWidget : AppWidgetProvider() {
         Widgets.refresh(context)
         RefreshJob.soon(context)
     }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        Widgets.refresh(context)
+
+    override fun onDeleted(context: Context, ids: IntArray) = ids.forEach { Memory(context).forgetWidget(it) }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
+        val memory = Memory(context)
+        when (intent.action) {
+            NEXT -> memory.setDesign(id, (memory.design(id) + 1) % Design.ALL.size)
+            TAB -> memory.setTab(id, intent.getIntExtra(TAB, 0))
+            else -> return super.onReceive(context, intent)
+        }
+        Widgets.refresh(context)
+    }
+
+    companion object {
+        const val NEXT = "io.github.btbach25.than.NEXT"
+        const val TAB = "io.github.btbach25.than.TAB"
+    }
 }
 
 object Widgets {
-    private const val PICTURE_TIMES = 3
+    private val FRAMES = intArrayOf(R.id.than_0, R.id.than_1, R.id.than_2, R.id.than_3)
+    private val TABS = listOf(R.id.tab_0 to R.id.tab_0_box, R.id.tab_1 to R.id.tab_1_box, R.id.tab_2 to R.id.tab_2_box)
+
+    private fun ids(context: Context, manager: AppWidgetManager) = listOf(SmallWidget::class.java, MediumWidget::class.java)
+        .flatMap { kind -> manager.getAppWidgetIds(ComponentName(context, kind)).map { it to kind } }
 
     /** Redraw every widget from what is known now. Cheap if there are none. */
     fun refresh(context: Context) {
         val manager = AppWidgetManager.getInstance(context) ?: return
-        val small = manager.getAppWidgetIds(ComponentName(context, SmallWidget::class.java))
-        val medium = manager.getAppWidgetIds(ComponentName(context, MediumWidget::class.java))
-        if (small.isEmpty() && medium.isEmpty()) return
+        val widgets = ids(context, manager)
+        if (widgets.isEmpty()) return
+        val board = board(context)
+        for ((id, kind) in widgets) {
+            manager.updateAppWidget(id, views(context, painter(context, id, board), id, kind))
+            @Suppress("DEPRECATION") // its successor needs Android 12
+            manager.notifyAppWidgetViewDataChanged(id, R.id.list)
+        }
+    }
+
+    fun board(context: Context): Board {
         val stats = Phone.stats(context)
-        val status = Memory(context).status
-        if (small.isNotEmpty()) manager.updateAppWidget(small, small(context, stats, status))
-        if (medium.isNotEmpty()) manager.updateAppWidget(medium, medium(context, stats, status))
-    }
-
-    fun small(context: Context, stats: PhoneStats, status: Status?): RemoteViews =
-        card(context, R.layout.widget_small, stats, status).apply {
-            setTextViewText(R.id.phone, phoneLine(stats, short = true))
-        }
-
-    fun medium(context: Context, stats: PhoneStats, status: Status?): RemoteViews =
-        card(context, R.layout.widget_medium, stats, status).apply {
-            setTextViewText(R.id.phone, "Phone ${phoneLine(stats)}")
-            val now = now()
-            val pc = status?.let { pcLine(context, it, now) }
-            setViewVisibility(R.id.pc, if (pc != null) View.VISIBLE else View.GONE)
-            setTextViewText(R.id.pc, pc)
-            val session = status?.claude?.session(now)?.used
-            val week = status?.claude?.week(now)?.used
-            meter(R.id.session_row, R.id.session_name, R.id.session_meter, R.id.session_used, "Claude 5 h", session)
-            meter(R.id.week_row, R.id.week_name, R.id.week_meter, R.id.week_used, "Week", week)
-        }
-
-    private fun card(context: Context, layout: Int, stats: PhoneStats, status: Status?): RemoteViews {
-        val scene = sceneOf(Phone.mood(stats), status?.claudeState(now()))
-        val picture = Sprites.of(context).get(scene.anim, status?.level ?: 1).middle
-        val open = Intent(context, MainActivity::class.java)
-        return RemoteViews(context.packageName, layout).apply {
-            setImageViewBitmap(R.id.than, Sprites.enlarge(picture, PICTURE_TIMES))
-            setTextViewText(R.id.mood, scene.label)
-            setOnClickPendingIntent(R.id.widget, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
+        return Board(stats, Memory(context).status, Phone.mood(stats), now(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+            DateFormat.getTimeFormat(context).format(Date((it.ts * 1000).toLong()))
         }
     }
 
-    /** A widget can sit unchanged for a while, so old numbers carry their time. */
-    private fun pcLine(context: Context, status: Status, now: Double): String {
-        val numbers = listOfNotNull(
-            status.gpuTemp?.let(::celsius),
-            status.battery?.let(::percent),
-            status.ram?.let { "RAM ${percent(it)}" },
-        ).joinToString(", ")
-        val time = DateFormat.getTimeFormat(context).format(Date((status.ts * 1000).toLong()))
-        return if (status.isFresh(now)) "PC $numbers" else "PC $time, $numbers"
+    fun painter(context: Context, id: Int, board: Board): Painter {
+        val memory = Memory(context)
+        val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
+        val upright = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        val w = options.getInt(if (upright) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
+        val h = options.getInt(if (upright) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+        val small = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider?.className == SmallWidget::class.java.name
+        return Painter(
+            context, Design.ALL[memory.design(id)], board,
+            if (w > 0) w.coerceIn(80, 600).toFloat() else if (small) 150f else Painter.DESIGN_W,
+            if (h > 0) h.coerceIn(80, 500).toFloat() else if (small) 150f else Painter.DESIGN_H,
+            memory.tab(id),
+        )
     }
 
-    private fun RemoteViews.meter(row: Int, name: Int, bar: Int, number: Int, label: String, used: Double?) {
-        setViewVisibility(row, if (used != null) View.VISIBLE else View.GONE)
-        setTextViewText(name, label)
-        setProgressBar(bar, 100, used?.roundToInt() ?: 0, false)
-        setTextViewText(number, used?.let(::percent))
+    fun views(context: Context, painter: Painter, id: Int, kind: Class<out ThanWidget>): RemoteViews {
+        val density = context.resources.displayMetrics.density
+        val background = painter.background()
+        val px = { dp: Float -> (dp * density).toInt() }
+        return RemoteViews(context.packageName, R.layout.widget).apply {
+            setImageViewBitmap(R.id.scene, background)
+            setContentDescription(R.id.scene, board(context).let { b -> (b.phone + b.limits).joinToString { "${it.label} ${it.value}" } })
+            val open = Intent(context, MainActivity::class.java)
+            setOnClickPendingIntent(R.id.scene, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
+
+            val than = painter.than()
+            val area = than.area
+            setViewPadding(R.id.than_box, area.left, area.top, background.width - area.right, background.height - area.bottom)
+            than.frames.forEachIndexed { i, frame -> setImageViewBitmap(FRAMES[i], frame) }
+            val caption = painter.caption()
+            setImageViewBitmap(R.id.caption, caption)
+            setViewPadding(R.id.caption, 0, background.height - caption.height, 0, 0)
+            setOnClickPendingIntent(R.id.than, tell(context, kind, ThanWidget.NEXT, id, 0))
+
+            val list = painter.list
+            setViewVisibility(R.id.list_box, if (list != null) View.VISIBLE else View.GONE)
+            if (list != null) {
+                setViewPadding(R.id.list_box, px(list.x), px(list.y), background.width - px(list.x + list.w), background.height - px(list.y + list.h))
+                // A different address for each widget, or they would share one list.
+                val source = Intent(context, ItemService::class.java).setData(Uri.parse("than://widget/$id"))
+                @Suppress("DEPRECATION")
+                setRemoteAdapter(R.id.list, source.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+                val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                setPendingIntentTemplate(R.id.list, PendingIntent.getActivity(context, 1, open, mutable))
+            }
+            val tabs = painter.tabs
+            TABS.forEachIndexed { i, (button, box) ->
+                setViewVisibility(box, if (i < tabs.size) View.VISIBLE else View.GONE)
+                val tab = tabs.getOrNull(i) ?: return@forEachIndexed
+                setViewPadding(box, px(tab.x), px(tab.y), background.width - px(tab.x + tab.w), background.height - px(tab.y + tab.h))
+                setContentDescription(button, Design.TABS[i])
+                setOnClickPendingIntent(button, tell(context, kind, ThanWidget.TAB, id, i))
+            }
+        }
+    }
+
+    private fun tell(context: Context, kind: Class<*>, action: String, id: Int, tab: Int): PendingIntent {
+        val intent = Intent(context, kind).setAction(action)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra(ThanWidget.TAB, tab)
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        return PendingIntent.getBroadcast(context, id * 10 + tab, intent, flags)
+    }
+}
+
+/** Hands the lines of the scrolling part to the home screen, as pictures. */
+class ItemService : RemoteViewsService() {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Items(applicationContext, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
+
+    private class Items(private val context: Context, private val id: Int) : RemoteViewsFactory {
+        private var painter: Painter? = null
+        private var items: List<Item> = emptyList()
+
+        override fun onCreate() = Unit
+
+        override fun onDataSetChanged() {
+            painter = Widgets.painter(context, id, Widgets.board(context))
+            items = painter!!.items()
+        }
+
+        override fun getCount() = items.size
+
+        override fun getViewAt(position: Int) = RemoteViews(context.packageName, R.layout.widget_item).apply {
+            val item = items.getOrNull(position) ?: return@apply
+            setImageViewBitmap(R.id.item, painter!!.item(item))
+            setOnClickFillInIntent(R.id.item, Intent())
+        }
+
+        override fun getLoadingView() = RemoteViews(context.packageName, R.layout.widget_item)
+        override fun getViewTypeCount() = 1
+        override fun getItemId(position: Int) = position.toLong()
+        override fun hasStableIds() = true
+        override fun onDestroy() = Unit
     }
 }
