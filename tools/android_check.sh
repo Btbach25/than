@@ -27,7 +27,6 @@ for name in $(adb shell run-as $app ls files/shots | tr -d '\r'); do
     adb exec-out run-as $app cat "files/shots/$name" > "$shots/$name"
 done
 
-
 # The same by hand: open it, pair through the link, turn everything on.
 adb shell am start -W -n $app/.ui.MainActivity; sleep 3; shot app-unpaired
 adb shell am start -W -a android.intent.action.VIEW -d "'$link'" $app; sleep 2; shot app-pair
@@ -79,6 +78,7 @@ adb reboot; adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
 sleep 30; adb shell input keyevent KEYCODE_MENU; adb shell wm dismiss-keyguard; sleep 10; shot after-restart
 on_screen
+has "widget.MediumWidget" dumpsys appwidget
 
 if adb logcat -d -b crash | grep -q "$app"; then adb logcat -d -b crash; exit 1; fi
 echo "All good"

@@ -39,12 +39,7 @@ class PetService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == REST) memory.walking = false
         // Android wants the notification first, whatever comes next.
-        val notice = Notices.ongoing(this, memory.status, memory.walking)
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(Notices.ONGOING_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(Notices.ONGOING_ID, notice)
-        }
+        showNotice(memory.walking)
         setWalking(memory.walking && Settings.canDrawOverlays(this))
         setListening(memory.listening)
         if (overlay == null && listener == null) {
@@ -59,7 +54,7 @@ class PetService : Service() {
     override fun onDestroy() {
         setWalking(false)
         setListening(false)
-        Notices.clearOngoing(this) // an update on its way would outlive the service
+        stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
 
@@ -82,9 +77,19 @@ class PetService : Service() {
     }
 
     private fun refresh() {
-        Notices.show(this, Notices.ongoing(this, memory.status, overlay != null))
+        showNotice(overlay != null)
         overlay?.show(memory.status)
         Widgets.refresh(this)
+    }
+
+    /** Always through the service. A notification sent on its own could arrive after the service has stopped, and stay. */
+    private fun showNotice(walking: Boolean) {
+        val notice = Notices.ongoing(this, memory.status, walking)
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(Notices.ONGOING_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(Notices.ONGOING_ID, notice)
+        }
     }
 
     /** Asks again and again. The PC holds each answer until something happens, so this is mostly waiting. */

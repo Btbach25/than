@@ -93,19 +93,23 @@ class OnDeviceTest {
     @Test
     fun listensAndWalksInTheBackground() {
         assertTrue("grant SYSTEM_ALERT_WINDOW first", Settings.canDrawOverlays(context))
-        memory.pairing = Pairing.fromLink(link)
-        memory.listening = true
-        memory.walking = true
-        PetService.update(context)
-        waitFor("an answer") { memory.status?.name == "Demo PC" }
         val shade = context.getSystemService(NotificationManager::class.java)
-        waitFor("the notification") { shade.activeNotifications.any { it.id == Notices.ONGOING_ID } }
-        assertNotNull(memory.heard)
+        memory.pairing = Pairing.fromLink(link)
+        repeat(5) {
+            memory.status = null
+            memory.listening = true
+            memory.walking = true
+            PetService.update(context)
+            waitFor("an answer") { memory.status?.name == "Demo PC" }
+            waitFor("the notification") { shade.activeNotifications.any { it.id == Notices.ONGOING_ID } }
+            assertNotNull(memory.heard)
 
-        memory.listening = false
-        memory.walking = false
-        PetService.update(context)
-        waitFor("everything to stop") { shade.activeNotifications.none { it.id == Notices.ONGOING_ID } && !PetService.isListening }
+            memory.listening = false
+            memory.walking = false
+            PetService.update(context)
+            waitFor("the listening to stop") { !PetService.isListening }
+            waitFor("the notification to go") { shade.activeNotifications.none { it.id == Notices.ONGOING_ID } }
+        }
     }
 
     @Test
