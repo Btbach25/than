@@ -29,22 +29,31 @@ class PetService : Service() {
     private var overlay: Overlay? = null
     private var listener: Listener? = null
 
+    private var noticed = false
+
+    /** Android 11 brings a notification back if it is removed right after an update, so let the last one settle. */
+    private val leave = Runnable {
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         memory = Memory(this)
+        isRunning = true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == REST) memory.walking = false
+        main.removeCallbacks(leave)
         // Android wants the notification first, whatever comes next.
-        showNotice(memory.walking)
+        if (!noticed || wanted(memory)) showNotice(memory.walking)
         setWalking(memory.walking && Settings.canDrawOverlays(this))
         setListening(memory.listening)
         if (overlay == null && listener == null) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            main.postDelayed(leave, SETTLE_MS)
             return START_NOT_STICKY
         }
         refresh()
@@ -54,7 +63,8 @@ class PetService : Service() {
     override fun onDestroy() {
         setWalking(false)
         setListening(false)
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        main.removeCallbacks(leave)
+        isRunning = false
         super.onDestroy()
     }
 
@@ -84,6 +94,7 @@ class PetService : Service() {
 
     /** Always through the service. A notification sent on its own could arrive after the service has stopped, and stay. */
     private fun showNotice(walking: Boolean) {
+        noticed = true
         val notice = Notices.ongoing(this, memory.status, walking)
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(Notices.ONGOING_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -139,20 +150,23 @@ class PetService : Service() {
         private const val FIRST_PAUSE_S = 5L
         private const val LONGEST_PAUSE_S = 120L
 
+        private const val SETTLE_MS = 1_000L
+
+        @Volatile
+        private var isRunning = false
+
         @Volatile
         var isListening = false
             private set
 
+        private fun wanted(memory: Memory) = memory.walking || (memory.listening && memory.pairing != null)
+
         /** Start, change or stop the service to match what is turned on. */
         fun update(context: Context) {
-            val memory = Memory(context)
             val intent = Intent(context, PetService::class.java)
-            if (!memory.walking && !(memory.listening && memory.pairing != null)) {
-                context.stopService(intent)
-                return
-            }
             try {
-                context.startForegroundService(intent)
+                if (wanted(Memory(context))) context.startForegroundService(intent)
+                else if (isRunning) context.startService(intent) // it stops by itself
             } catch (error: IllegalStateException) {
                 // Only from the background, where newer Androids may say no. Opening the app starts it.
                 if (Build.VERSION.SDK_INT >= 31 && error is ForegroundServiceStartNotAllowedException) {
