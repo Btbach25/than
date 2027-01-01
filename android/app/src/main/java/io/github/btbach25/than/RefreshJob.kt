@@ -19,7 +19,7 @@ class RefreshJob : JobService() {
         Widgets.refresh(this) // the phone's own numbers don't wait for the PC
         val memory = Memory(this)
         val pairing = memory.pairing
-        if (pairing == null || Companion.isListening) return false
+        if (pairing == null || PetService.isListening) return false
         thread(name = "than-refresh") {
             val client = PcClient(pairing).also { client = it }
             Exchange.keep(this, client, client.ask(after = memory.heard))

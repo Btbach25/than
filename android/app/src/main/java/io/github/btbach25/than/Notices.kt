@@ -87,7 +87,7 @@ object Notices {
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setContentIntent(openApp(context))
-        if (walking) builder.addAction(action(context, Companion.REST, "Stop walking"))
+        if (walking) builder.addAction(action(context, PetService.REST, "Stop walking"))
         when (status?.claudeState(now)) {
             "working" -> promote(builder.setContentTitle("Claude is working").setContentText(limits), session)
             "waiting" -> promote(builder.setContentTitle("Claude needs you").setContentText(limits), session)
@@ -119,7 +119,7 @@ object Notices {
     )
 
     private fun action(context: Context, name: String, label: String): Notification.Action {
-        val intent = Intent(context, Companion::class.java).setAction(name)
+        val intent = Intent(context, PetService::class.java).setAction(name)
         val pending = PendingIntent.getService(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         return Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_than), label, pending).build()
     }

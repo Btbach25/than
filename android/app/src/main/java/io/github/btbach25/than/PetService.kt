@@ -23,7 +23,7 @@ import kotlin.concurrent.thread
 import kotlin.math.min
 
 /** Runs only while the user has turned on walking or news, and does both. */
-class Companion : Service() {
+class PetService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var memory: Memory
     private var overlay: Overlay? = null
@@ -116,7 +116,7 @@ class Companion : Service() {
             while (running) {
                 val answer = client.ask(memory.heard, known?.claude?.state, if (known == null) 0 else WAIT_S)
                 if (!running) return
-                Exchange.keep(this@Companion, client, answer)
+                Exchange.keep(this@PetService, client, answer)
                 main.post { if (running) refresh() }
                 known = answer
                 failures = if (answer == null) failures + 1 else 0
@@ -140,7 +140,7 @@ class Companion : Service() {
         /** Start, change or stop the service to match what is turned on. */
         fun update(context: Context) {
             val memory = Memory(context)
-            val intent = Intent(context, Companion::class.java)
+            val intent = Intent(context, PetService::class.java)
             if (!memory.walking && !(memory.listening && memory.pairing != null)) {
                 context.stopService(intent)
                 return

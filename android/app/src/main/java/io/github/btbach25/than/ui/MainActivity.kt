@@ -26,7 +26,7 @@ import android.widget.Toast
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
-import io.github.btbach25.than.Companion
+import io.github.btbach25.than.PetService
 import io.github.btbach25.than.Exchange
 import io.github.btbach25.than.Memory
 import io.github.btbach25.than.Notices
@@ -100,7 +100,7 @@ class MainActivity : Activity() {
         if (wantsToWalk && Settings.canDrawOverlays(this)) memory.walking = true
         if (memory.walking && !Settings.canDrawOverlays(this)) memory.walking = false // taken back in the settings
         wantsToWalk = false
-        Companion.update(this)
+        PetService.update(this)
         than.playing = true
         askedAt = 0
         main.post(tick)
@@ -247,7 +247,7 @@ class MainActivity : Activity() {
     private fun askPc() {
         val pairing = memory.pairing ?: return
         val time = SystemClock.uptimeMillis()
-        if (Companion.isListening || client != null || (askedAt != 0L && time - askedAt < ASK_EVERY_MS)) return
+        if (PetService.isListening || client != null || (askedAt != 0L && time - askedAt < ASK_EVERY_MS)) return
         askedAt = time
         val asking = PcClient(pairing).also { client = it }
         thread(name = "than-ask") {
@@ -291,7 +291,7 @@ class MainActivity : Activity() {
         client = null
         askedAt = 0
         memory.pairing = pairing
-        Companion.update(this)
+        PetService.update(this)
         refresh()
     }
 
@@ -303,7 +303,7 @@ class MainActivity : Activity() {
                 client?.close()
                 memory.pairing = null
                 memory.listening = false
-                Companion.update(this)
+                PetService.update(this)
                 refresh()
             }
             .setNegativeButton("Cancel", null)
@@ -317,15 +317,15 @@ class MainActivity : Activity() {
         if (on && !Notices.allowed(this) && Build.VERSION.SDK_INT >= 33) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
         }
-        Companion.update(this)
+        PetService.update(this)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         if (Notices.allowed(this)) {
-            Companion.update(this)
+            PetService.update(this)
         } else {
             memory.listening = false
-            Companion.update(this)
+            PetService.update(this)
             say("Allow notifications in Than's settings to hear from Claude")
         }
         refresh()
@@ -340,7 +340,7 @@ class MainActivity : Activity() {
             return
         }
         memory.walking = on
-        Companion.update(this)
+        PetService.update(this)
     }
 
     private fun addWidget() {

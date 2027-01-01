@@ -41,7 +41,7 @@ class OnDeviceTest {
         memory.pairing = null
         memory.listening = false
         memory.walking = false
-        Companion.update(context)
+        PetService.update(context)
     }
 
     private fun waitFor(what: String, seconds: Int = 20, met: () -> Boolean) {
@@ -96,7 +96,7 @@ class OnDeviceTest {
         memory.pairing = Pairing.fromLink(link)
         memory.listening = true
         memory.walking = true
-        Companion.update(context)
+        PetService.update(context)
         waitFor("an answer") { memory.status?.name == "Demo PC" }
         val shade = context.getSystemService(NotificationManager::class.java)
         waitFor("the notification") { shade.activeNotifications.any { it.id == Notices.ONGOING_ID } }
@@ -104,8 +104,8 @@ class OnDeviceTest {
 
         memory.listening = false
         memory.walking = false
-        Companion.update(context)
-        waitFor("everything to stop") { shade.activeNotifications.none { it.id == Notices.ONGOING_ID } && !Companion.isListening }
+        PetService.update(context)
+        waitFor("everything to stop") { shade.activeNotifications.none { it.id == Notices.ONGOING_ID } && !PetService.isListening }
     }
 
     @Test

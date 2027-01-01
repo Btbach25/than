@@ -78,7 +78,7 @@
         </receiver>
 
         <service
-            android:name=".Companion"
+            android:name=".PetService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
