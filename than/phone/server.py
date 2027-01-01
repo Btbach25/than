@@ -108,7 +108,11 @@ class PhoneServer(QObject):
         newest = self._news[-1].id if self._news else 0
         self._news = [n for n in self._news if now - n.id / 1000 < KEEP_NEWS_S]
         self._news.append(News(max(round(now * 1000), newest + 1), kind, text))
-        for guest in [g for g in self._guests if g.question is not None]:
+        self.refresh()
+
+    def refresh(self) -> None:
+        """Answer waiting phones that now have something new to hear."""
+        for guest in [g for g in self._guests if g.question is not None and self._has_news(g.question)]:
             self._answer(guest)
 
     def link(self) -> str:
@@ -162,10 +166,14 @@ class PhoneServer(QObject):
         self.asked.emit()
         wait = question.get("wait")
         wait = min(MAX_WAIT_S, wait) if type(wait) in (int, float) and wait > 0 else 0.0
-        if wait and not self._unheard(question):
+        if wait and not self._has_news(question):
             guest.timer.start(round(wait * 1000))
         else:
             self._answer(guest)
+
+    def _has_news(self, question: dict[str, Any]) -> bool:
+        state = self._status().get("claude", {}).get("state")
+        return bool(self._unheard(question)) or ("seen" in question and question["seen"] != state)
 
     def _unheard(self, question: dict[str, Any]) -> list[News]:
         after = question.get("after")

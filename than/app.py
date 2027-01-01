@@ -390,6 +390,7 @@ class ThanApp(QObject):
             if notice := self.claude.handle(message):
                 self._tell_phone(notice)
                 self._announce(notice, now)
+        self.phone.refresh()
         if self._calm:
             self.pet.set_base(self._with_claude(self._calm, now))
             if self.claude.base_anim(now) and self._is_playing():

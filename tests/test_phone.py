@@ -112,6 +112,20 @@ def test_news_arrives_at_once_and_only_once(server, qtbot):
     assert later["news"] == [] and later["newest"] == answer["newest"]
 
 
+def test_a_waiting_phone_hears_that_claude_started(server, qtbot):
+    state = {"claude": {"state": "idle"}}
+    server._status = lambda: state
+    phone = Phone(server, {"n": 1, "after": 0, "seen": "idle", "wait": 30})
+    qtbot.waitUntil(lambda: any(g.question is not None for g in server._guests))
+    server.refresh()
+    assert phone.is_alive()
+    state["claude"] = {"state": "working"}
+    server.refresh()
+    assert phone.answer(qtbot)["claude"]["state"] == "working"
+    again = Phone(server, {"n": 2, "after": 0, "seen": "idle", "wait": 30})
+    assert again.answer(qtbot)["claude"]["state"] == "working"
+
+
 def test_waiting_ends_without_news(server, qtbot):
     assert Phone(server, {"n": 1, "after": 0, "wait": 0.1}).answer(qtbot)["news"] == []
 
