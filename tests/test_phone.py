@@ -23,7 +23,7 @@ from than.phone.status import build_status
 from than.ui.phone_dialog import PhoneDialog, qr_picture
 
 NOW = 1_800_000_000.0
-VECTOR = Path(__file__).parent / "phone_vector.json"
+VECTOR = Path(__file__).parent / "shared" / "phone.json"
 
 
 @pytest.fixture
@@ -193,7 +193,7 @@ def test_messages_are_bound_to_their_purpose():
 
 
 def test_shared_example_with_the_android_app():
-    """android/.../ProtocolTest.kt reads the same file."""
+    """android/app/src/test/.../ProtocolTest.kt reads the same file."""
     example = json.loads(VECTOR.read_text(encoding="utf-8"))
     key = base64.b64decode(example["key"])
     assert unseal(key, ANSWER, base64.b64decode(example["sealed"])) == example["message"]

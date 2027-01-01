@@ -258,6 +258,25 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | PH-09 | What is shared | Look at the message | Numbers and moods, nothing personal | `test_status_has_numbers_and_nothing_personal` |
 | PH-10 | Same language on both sides | The shared example file | Python and Kotlin read it alike | `test_shared_example_with_the_android_app` |
 
+## Android app
+
+| ID | Situation | Steps | Expected | Checked by |
+|---|---|---|---|---|
+| AN-01 | Same language as the PC | Read the shared example | Every field arrives, and a changed byte or wrong key is refused | `readsWhatThePcWrote` |
+| AN-02 | Someone else's code | Scan another QR code | Refused | `refusesOtherLinks` |
+| AN-03 | An address on the internet | A link with a public address | It is never contacted | `staysOnPrivateNetworks` |
+| AN-04 | Ask the PC | Pair and open the app | The PC's numbers | `asksThePc` |
+| AN-05 | The PC has a new address | Ask at the old one | The phone finds it again | `comesBackToAPcThatMoved` |
+| AN-06 | A window has ended | The 5 hours are over | No percentage until the PC knows the new one | `understandsTheStatus` |
+| AN-07 | The phone is in trouble | Hot, low, warm or full | The most pressing mood wins | `moodFollowsThePhone`, `claudeComesAfterTrouble` |
+| AN-08 | Widgets | Draw both, paired and alone | They fit their size | `widgetsDraw` |
+| AN-09 | Turn news and walking on and off | Use both switches | One notification, and none left behind | `listensAndWalksInTheBackground` |
+| AN-10 | Than walks | Ten minutes of walking | It stays on the floor and on the screen | `walksAndStaysOnTheFloor` |
+| AN-11 | Pick Than up | Drag it and let go | It hangs, falls and lands | `canBeCarriedAndFallsDown` |
+| AN-12 | Claude works | Than is out walking | It stays and forges iron | `staysPutWhileClaudeWorks` |
+| AN-13 | Landscape, widget on the home screen, restart | `tools/android_check.sh` | Than makes room, the widget is placed, all comes back | Manual |
+| AN-14 | A Samsung phone | Install, pair, lock the phone, let Claude finish | The news arrives while locked | Manual |
+
 ## Claude Code
 
 | ID | Situation | Steps | Expected | Checked by |
@@ -397,6 +416,14 @@ Automated tests have no real screen, so nothing below has been checked by them. 
 - [ ] End Than in Task Manager and reopen: there's a "Than stopped unexpectedly" entry and Than isn't dizzy.
 - [ ] Sign out while another app takes over 10 seconds to close: no new entry next time.
 - [ ] After a real power cut: "The PC cut out" has a sensible time and temperature, and the folder button works.
+
+**Phone**
+
+- [ ] Windows: turn sharing on. The firewall asks once, and after allowing private networks the phone connects.
+- [ ] Scan the code with the app's scanner and with the camera app.
+- [ ] Samsung: both widgets look right, also after resizing them.
+- [ ] Samsung: news arrives with the screen locked for an hour.
+- [ ] Turn the PC off: the phone says it's out of reach, and reconnects by itself later.
 
 **Claude Code**
 

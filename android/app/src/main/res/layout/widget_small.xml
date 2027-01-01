@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <ImageView
+        android:id="@+id/than"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:contentDescription="@string/than_picture"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/mood"
+        style="@style/WidgetText"
+        android:gravity="center"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/phone"
+        style="@style/WidgetText"
+        android:layout_marginTop="2dp"
+        android:gravity="center"
+        android:textColor="@color/muted_ink" />
+</LinearLayout>

@@ -111,6 +111,20 @@ Off by default, and the only part that opens a port (47821, or a free one). `tha
 - If the PC gets a new address, the phone calls out by UDP broadcast and only its own PC understands it.
 - The server runs in the UI thread on Qt's sockets, which never block.
 
+## Android app
+
+`android` is a small Kotlin app with plain Android views. Its only library is Google's code scanner, which needs no camera permission.
+
+| Package | Job |
+|---|---|
+| `link` | The protocol, the pairing and asking the PC |
+| `core` | Moods, wording and how Than walks. No Android classes, so it's tested on the computer |
+| `ui`, `widget` | The screen, the walking window and the widgets |
+| `PetService` | Runs only while walking or news is turned on |
+| `RefreshJob` | Refreshes the widgets every 15 minutes |
+
+The pictures come straight from `than/assets/sprites` at build time. `tests/shared/phone.json` is a message sealed by Python that both sides must read, so the two can't drift apart.
+
 ## Why there is no CPU temperature
 
 Windows only lets kernel drivers read that sensor. The most common driver today (PawnIO) makes FACEIT refuse to run and needs Administrator rights, so Than relies on GPU temperature through NVML and on CPU load.

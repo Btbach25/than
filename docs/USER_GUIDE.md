@@ -46,6 +46,33 @@ This is a trial version for macOS 14 or newer.
 - Data is kept in `~/Library/Application Support/Than`.
 - On a MacBook with a notch, a full-screen app may not be noticed, so Than doesn't fade there.
 
+## On an Android phone
+
+Needs Android 9 or newer. The app works on its own, and shows your PC and Claude once paired.
+
+**Install:** download `than.apk` to the phone and open it. Android asks once to allow installing from your browser or file app. Samsung's **Auto Blocker** (Settings, Security and privacy) refuses such files while it is on. With a cable and USB debugging, `adb install than.apk` works too. A test build may refuse to install over another one: uninstall the old one first.
+
+**Pair:** turn sharing on under [Phone](#phone) on the PC, then tap **Pair with a PC** and scan the code. Without Google Play services, scan it with the camera app or paste the link.
+
+**Widgets:** tap **Add the widget to the home screen**, or hold an empty spot on the home screen and choose Widgets, Than. The small one shows Than, battery and temperature. The wide one adds memory, the PC and Claude. Than's look follows the phone:
+
+| It shows | When |
+|---|---|
+| Overheating | The battery reaches 45 °C, or Android reports severe heat |
+| Battery is low | 15% or less, not plugged in |
+| Getting warm | 40 °C |
+| Memory or storage is full | Android runs out of memory, or less than 5% storage is free |
+| Claude is working, Claude needs you | The PC says so |
+| Charging, sleeping | Plugged in, or between 23:00 and 6:00 |
+
+Widgets refresh every 15 minutes, the most Android allows, and right away while **Tell me about Claude** is on. Old PC numbers carry their time.
+
+**Tell me about Claude:** a notification when Claude is done or needs you. While Claude works, Android 16 can show it as a live update in the status bar. On Samsung phones that depends on the One UI version. The app keeps one connection to the PC open for this, which costs some battery. If news comes late, set Than's battery use to **Unrestricted** (Settings, Apps, Than, Battery).
+
+**Let Than walk over other apps:** Android asks you to allow Than to appear on top. If that switch is greyed out, open Settings, Apps, Than, the three dots, and choose **Allow restricted settings** first. Than walks along the bottom, rests and does tricks. Tap to pet it, drag it anywhere and let go, or hold it to open the app. It covers what is under it, so use **Stop walking** in its notification when it's in the way. It hides in landscape.
+
+After a restart, whatever you turned on starts again by itself.
+
 ## Everyday use
 
 | Do this | To get this |
@@ -157,6 +184,8 @@ Than guesses the category from the words, in English or Vietnamese. **Expenses**
 ## Phone
 
 Choose **Phone** in the menu, tick **Share with my phone** and scan the code with the Than app for Android. If Windows asks about the firewall, allow private networks. The phone then shows your PC's and Claude's numbers and tells you when Claude is done.
+
+Installing the app and what it can do are described in [On an Android phone](#on-an-android-phone).
 
 - Both must be on the same Wi-Fi. Away from home the phone shows the last numbers and their time.
 - The code is the key. Anyone who scans it can read these numbers on your network, so don't share a picture of it. **Unpair all phones** makes a new one.

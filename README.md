@@ -17,6 +17,7 @@ A voxel dragon that lives on your taskbar and keeps an eye on your PC. When the 
 - **Knows when to be quiet:** in full-screen apps it fades and lets clicks through, and only speaks up about overheating or a dying battery.
 - **Entertains itself:** 42 idle tricks, from juggling to skateboarding, plus strolls and hunting trips. Tick **Stay in place** in its menu to keep it on one spot.
 - **Looks after you too:** optional reminders to drink water and go to bed, care points to buy it snacks, and a one-line expense log (`coffee 35k`).
+- **Comes along on your phone (optional):** an [Android app](docs/USER_GUIDE.md#on-an-android-phone) with home screen widgets, news when Claude is done, and a Than that walks over your other apps.
 - **Grows up:** 10 hours together unlock its teenage form and 50 hours the adult one. You can go back to an earlier look in Settings.
 
 ![Some of its idle tricks](docs/images/idle.gif)
@@ -42,6 +43,12 @@ Run `install.bat` from a newer version to update, and `uninstall.bat` to remove 
 | Hold and drag | Carry it somewhere else |
 | Scroll on it, or drag with the right button | Turn it around |
 | Right-click | Open the menu: stay in place, mute, settings, hide, quit |
+
+## On your phone
+
+![The Android app, its widgets and a notification](docs/images/android.png)
+
+The Android app shows your phone, your PC and Claude. It talks to the PC over your own Wi-Fi, encrypted. Install the app, then scan the code under **Phone** in Than's menu. The [user guide](docs/USER_GUIDE.md#on-an-android-phone) has the details.
 
 ## Link with Claude
 
@@ -77,7 +84,7 @@ Than itself sends nothing over the internet, and nothing at all unless you pair 
 
 Bug reports and ideas are welcome in Issues. Only the owner pushes to this repository; [Contributing](CONTRIBUTING.md) explains how to run the code, test it and suggest a change.
 
-[Architecture](docs/ARCHITECTURE.md) explains the layers and the mood rules. [Test cases](docs/TEST_CASES.md) lists what is tested automatically and what has to be tried by hand on Windows. [Changelog](CHANGELOG.md) lists what is new in each version.
+[Architecture](docs/ARCHITECTURE.md) explains the layers and the mood rules. [Test cases](docs/TEST_CASES.md) lists what is tested automatically and what has to be tried by hand. [Changelog](CHANGELOG.md) lists what is new in each version.
 
 The art is drawn by code. Edit `tools/dragon.js`, then run `python tools/build_sprites.py` (needs Node.js) to rebuild all of it.
 
