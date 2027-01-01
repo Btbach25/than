@@ -63,7 +63,7 @@ class Walker(private val random: Random, private val stage: Stage, private val t
     private var size = 1f // pixels per dp
 
     val anim get() = act.anim
-    val airborne get() = y < floor && act !is Fall && act !is Held
+    val airborne get() = y < floor && act !is Fall
     val isMoving get() = act is Ride || act is Fly || act is Fall
 
     /** Whether the picture should be mirrored: the art always moves right. */
