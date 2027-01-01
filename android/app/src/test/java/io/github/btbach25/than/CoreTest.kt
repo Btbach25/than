@@ -188,7 +188,7 @@ class CoreTest {
     @Test
     fun staysInOnePlace() {
         val than = walker()
-        than.runUntil { it.anim == "cruise" }
+        than.runUntil { it.anim == "cruise" && it.y < 2000f }
         than.still = true
         for (high in listOf(true, false)) {
             val (x, y) = than.x to than.y
