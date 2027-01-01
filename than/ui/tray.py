@@ -6,6 +6,7 @@ from PySide6.QtCore import QObject, QRect, Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
+from than.core.care import FOODS
 from than.ui import theme
 from than.ui.sprites import SpriteBook
 
@@ -28,6 +29,10 @@ class Tray(QSystemTrayIcon):
     open_settings = Signal()
     open_incidents = Signal()
     open_week = Signal()
+    open_collection = Signal()
+    open_expenses = Signal()
+    add_expense = Signal()
+    feed = Signal(object)  # Food
     stay_changed = Signal(bool)
     mute_changed = Signal(bool)
     quit_requested = Signal()
@@ -45,6 +50,22 @@ class Tray(QSystemTrayIcon):
         self.menu.addAction("Settings", lambda: self.open_settings.emit())
         self.menu.addAction("Weekly report", lambda: self.open_week.emit())
         self.menu.addAction("Crash log", lambda: self.open_incidents.emit())
+        self.menu.addSeparator()
+        self._food_menu = QMenu("Feed Than", self.menu)
+        self._food_menu.setFont(theme.font())
+        self._food_menu.setStyleSheet(theme.STYLESHEET)
+        self._foods = {}
+        for food in FOODS:
+            plural = "point" if food.price == 1 else "points"
+            action = self._food_menu.addAction(f"{food.name}, {food.price} {plural}")
+            action.triggered.connect(lambda _checked=False, f=food: self.feed.emit(f))
+            self._foods[food] = action
+        self.menu.addMenu(self._food_menu)
+        self.menu.addAction("Collection", lambda: self.open_collection.emit())
+        self.menu.addAction("Add an expense", lambda: self.add_expense.emit())
+        self.menu.addAction("Expenses", lambda: self.open_expenses.emit())
+        self.menu.addSeparator()
+        self.set_points(0)
         # Unlike toggled, triggered only fires on user clicks, so set_stay and set_muted can't loop.
         self._stay_action = self.menu.addAction("Stay in place")
         self._stay_action.setCheckable(True)
@@ -56,6 +77,12 @@ class Tray(QSystemTrayIcon):
         self.menu.addAction("Quit", lambda: self.quit_requested.emit())
         self.setContextMenu(self.menu)
         self.activated.connect(self._on_activated)
+
+    def set_points(self, points: int) -> None:
+        plural = "point" if points == 1 else "points"
+        self._food_menu.setTitle(f"Feed Than ({points} {plural})")
+        for food, action in self._foods.items():
+            action.setEnabled(points >= food.price)
 
     def set_stay(self, stay: bool) -> None:
         self._stay_action.setChecked(stay)

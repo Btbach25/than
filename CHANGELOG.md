@@ -4,6 +4,9 @@
 
 - The crash log draws the 10 minutes before a crash, and says if a screen was just plugged in or out.
 - Weekly report.
+- Care points for a healthy PC, snacks to spend them on, and a collection of everything Than can do.
+- Optional reminders to drink water and go to bed.
+- Expenses in one line, such as `coffee 35k`, with a monthly overview and CSV.
 
 ## 0.7.0
 

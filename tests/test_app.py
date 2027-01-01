@@ -24,10 +24,12 @@ from than.claude.connect import Outcome
 from than.claude.usage import Problem
 from than.core import config as config_module
 from than.core.brain import IDLE_WEIGHTS
+from than.core.care import FOODS, Care
 from than.core.claude import ClaudeEvent, ClaudeMessage, ClaudeUsage, UsageWindow
 from than.core.config import Config, load_config, save_config
-from than.core.lines import LINES, _for_this_computer, mood_text
+from than.core.lines import LINES, WATER_LINES, _for_this_computer, mood_text
 from than.core.types import CrashInfo, Mood, ProcInfo, Snapshot
+from than.ledger import Ledger
 from than.monitor.incidents import IncidentLog
 from than.monitor.session import SessionGuard
 from than.monitor.store import Store
@@ -1307,3 +1309,76 @@ def test_heaviest_app_is_noted_every_five_minutes(tmp_path, machine):
         assert list(worker._store.heaviest_apps(0).values()) == [5.0]
     finally:
         worker.stop()
+
+
+# --- care, reminders and expenses ---
+
+
+def test_feeding_uses_points_and_helps_growth(shown, tmp_path):
+    shown.care.points = 5
+    before = shown.growth.seconds
+    shown.feed(FOODS[0])
+    assert shown.care.points == 5 - FOODS[0].price and shown.pet.anim == "treat"
+    assert shown.growth.seconds > before
+    assert "treat" in Care.load(tmp_path / "care.json").seen
+    shown.care.points = 0
+    shown.pet.stop_act()
+    shown.feed(FOODS[0])
+    assert shown.pet.anim != "treat"
+
+
+def test_water_reminder_waits_for_the_game_to_end(shown):
+    shown.apply_config(replace(shown.config, water=True, water_min=15))
+    ts = feed(shown, seconds=16 * 60, fullscreen=True)
+    assert shown.pet.anim != "water"
+    feed(shown, ts, seconds=30)
+    assert shown.pet.anim == "water" and shown.pet._bubble.text in map(_for_this_computer, WATER_LINES)
+
+
+def test_bedtime_is_mentioned_once_a_night(shown):
+    now = time.localtime(T0)
+    shown.apply_config(replace(shown.config, bedtime=True, bed_at=now.tm_hour * 60 + now.tm_min))
+    ts = feed(shown)
+    assert shown.pet.anim == "bedtime"
+    shown.pet.stop_act()
+    feed(shown, ts, seconds=60)
+    assert shown.pet.anim != "bedtime"
+
+
+def test_reminders_are_off_by_default(shown):
+    feed(shown, seconds=70 * 60, step=30)
+    assert shown.pet.anim not in ("water", "bedtime")
+
+
+def test_fixing_the_heat_is_celebrated(shown):
+    ts = feed(shown, seconds=90, gpu_temp=95.0)
+    feed(shown, ts, seconds=30)
+    assert shown.care.points == 3
+
+
+def test_an_expense_from_the_menu(shown, tmp_path):
+    shown.tray.add_expense.emit()
+    assert shown.expense_box.isVisible()
+    shown.expense_box.line.setText("coffee 35k")
+    shown.expense_box._enter()
+    assert [e.amount for e in Ledger(tmp_path / "expenses.db").between(0, 1e12)] == [35_000]
+    assert shown.pet.anim == "treat"
+    shown.tray.open_expenses.emit()
+    assert "35,000" in shown._expenses.title.text()
+    shown._expenses.close()
+    assert shown._expenses is None
+
+
+def test_taken_shortcut_switches_itself_off(shown, monkeypatch, tray_messages):
+    monkeypatch.setattr("than.monitor.winapi.register_hotkey", lambda _id: False)
+    shown.apply_config(replace(shown.config, hotkey=True))
+    assert shown.config.hotkey is False and "expense" in tray_messages[0]
+
+
+def test_collection_opens_and_plays(shown):
+    shown.care.see("yoyo")
+    shown.tray.open_collection.emit()
+    shown._collection.play_requested.emit("yoyo")
+    assert shown.pet.anim == "yoyo"
+    shown._collection.close()
+    assert shown._collection is None

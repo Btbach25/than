@@ -16,6 +16,7 @@ A voxel dragon that lives on your taskbar and keeps an eye on your PC. When the 
 - **Links with Claude Code (optional):** it forges iron while Claude works, holds up a sign when Claude is done or needs you, and shows your weekly limit in the stats panel.
 - **Knows when to be quiet:** in full-screen apps it fades and lets clicks through, and only speaks up about overheating or a dying battery.
 - **Entertains itself:** 42 idle tricks, from juggling to skateboarding, plus strolls and hunting trips. Tick **Stay in place** in its menu to keep it on one spot.
+- **Looks after you too:** optional reminders to drink water and go to bed, care points to buy it snacks, and a one-line expense log (`coffee 35k`).
 - **Grows up:** 10 hours together unlock its teenage form and 50 hours the adult one. You can go back to an earlier look in Settings.
 
 ![Some of its idle tricks](docs/images/idle.gif)
