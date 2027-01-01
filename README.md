@@ -44,6 +44,12 @@ Run `install.bat` from a newer version to update, and `uninstall.bat` to remove 
 | Scroll on it, or drag with the right button | Turn it around |
 | Right-click | Open the menu: stay in place, mute, settings, hide, quit |
 
+## On your phone
+
+![The Android app, its widgets and a notification](docs/images/android.png)
+
+The Android app shows your phone, your PC and Claude. It talks to the PC over your own Wi-Fi, encrypted. Install the app, then scan the code under **Phone** in Than's menu. The [user guide](docs/USER_GUIDE.md#on-an-android-phone) has the details.
+
 ## Link with Claude
 
 ![Than while Claude works, finishes, waits and runs out of usage](docs/images/claude.gif)

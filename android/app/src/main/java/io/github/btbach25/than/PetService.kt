@@ -30,11 +30,13 @@ class PetService : Service() {
     private var listener: Listener? = null
 
     private var noticed = false
+    private var lastStart = 0
 
     /** Android 11 brings a notification back if it is removed right after an update, so let the last one settle. */
     private val leave = Runnable {
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        noticed = false
+        stopSelf(lastStart) // unless it has been turned on again just now
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -48,6 +50,7 @@ class PetService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == REST) memory.walking = false
         main.removeCallbacks(leave)
+        lastStart = startId
         // Android wants the notification first, whatever comes next.
         if (!noticed || wanted(memory)) showNotice(memory.walking)
         setWalking(memory.walking && Settings.canDrawOverlays(this))
