@@ -14,8 +14,12 @@ object Meadow : Design("Meadow") {
 
     override fun Pen.backdrop(w: Float, h: Float, board: Board, tab: Int) {
         scene(if (board.night) "meadow_night" else "meadow", w, h)
-        outlined(board.label, 14f, h - 15, 19f, paper, line, room = w - 28)
     }
+
+    override fun Pen.caption(w: Float, h: Float, board: Board) =
+        outlined(board.label, 14f, h - 15, 19f, paper, line, room = w - 28)
+
+    override fun Pen.small(w: Float, h: Float, board: Board) = backdrop(w, h, board, 0)
 
     override fun than(pen: Pen, w: Float, h: Float) = Place(76f, h - pen.above(91, w, h), BIG)
 
@@ -72,15 +76,17 @@ object Pocket : Design("Handheld") {
         text(board.label, s.x + 12, s.y + 18, 18f, dark, room = s.w - 24)
         val x = s.x + 92
         val wide = s.w - 104
-        val rows = group(board, tab).take(3)
+        val room = ((s.h - 30) / 34).toInt().coerceIn(1, 3) // fewer in a low widget
+        val step = (s.h - 46) / 3
+        val rows = group(board, tab).take(room)
         rows.forEachIndexed { i, stat ->
-            val y = s.y + 40 + i * (s.h - 46) / 3
+            val y = s.y + 40 + i * step
             text(stat.label, x, y, 17f, dark, room = wide - 44)
             text(stat.value, x + wide, y, 23f, dark, Side.RIGHT)
             bar(x, y + 12, wide, 9f, stat.share, dark, dim)
         }
-        if (tab == 2 && board.tokens != null && rows.size == 2) {
-            val y = s.y + 40 + 2 * (s.h - 46) / 3
+        if (tab == 2 && board.tokens != null && rows.size == 2 && room == 3) {
+            val y = s.y + 40 + 2 * step
             text("Tokens", x, y, 17f, dark)
             text(board.tokens, x + wide, y, 23f, dark, Side.RIGHT)
         }
@@ -141,6 +147,8 @@ object Arena : Design("Arena") {
             text(stat.value, 213f, 22f + i * 30, 18f, INK, Side.RIGHT)
             bar(109f, 32f + i * 30, 104f, 9f, stat.share, if (i == 0) INDIGO else rgb(0x8A5AD0), off)
         }
+        box(10f, h - 62, w - 20, 54f, paper, line)
+        if (h < 190) return // no room for both boxes
         val y = h - 116
         box(w - 172, y, 162f, 52f, paper, line)
         text("THAN", w - 163, y + 14, 18f, INK)
@@ -148,7 +156,6 @@ object Arena : Design("Arena") {
         icon("heart", w - 164, y + 25)
         bar(w - 138, y + 31, 78f, 10f, board.battery, if (board.battery < 25) Board.RED else Board.GREEN, off)
         text("${board.battery}%", w - 19, y + 36, 18f, INK, Side.RIGHT)
-        box(10f, h - 62, w - 20, 54f, paper, line)
     }
 
     override fun Pen.small(w: Float, h: Float, board: Board) = scene("arena", w, h)
@@ -270,6 +277,8 @@ object Sea : Design("Sea") {
         rect(0f, 0f, w, sky, rgb(0xFFCF9E))
         rect(0f, sky, w, 4f, rgb(0xE9FBFF))
     }
+
+    override fun Pen.small(w: Float, h: Float, board: Board) = backdrop(w, h, board, 0)
 
     override fun than(pen: Pen, w: Float, h: Float) = Place(76f, h - pen.above(97, w, h), BIG)
 
@@ -416,6 +425,9 @@ object Spaceship : Design("Spaceship") {
 
     override fun Pen.backdrop(w: Float, h: Float, board: Board, tab: Int) {
         scene("space", w, h)
+    }
+
+    override fun Pen.caption(w: Float, h: Float, board: Board) {
         val wide = 16 + board.label.length * 7.5f
         rect(14f, h - 30, wide, 24f, glass)
         text(board.label, 14 + wide / 2, h - 18, 18f, glow, Side.CENTER, room = wide - 10)
@@ -463,6 +475,9 @@ object Glass : Design("Dark glass") {
 
     override fun Pen.backdrop(w: Float, h: Float, board: Board, tab: Int) {
         scene("glass", w, h)
+    }
+
+    override fun Pen.caption(w: Float, h: Float, board: Board) {
         text(board.label, 64f, h - 17, 18f, pale, Side.CENTER, room = 120f)
     }
 

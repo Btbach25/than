@@ -54,6 +54,12 @@
         </ViewFlipper>
     </FrameLayout>
 
+    <ImageView
+        android:id="@+id/caption"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY" />
+
     <FrameLayout
         android:id="@+id/list_box"
         android:layout_width="match_parent"

@@ -19,6 +19,9 @@ abstract class Design(val title: String) {
 
     abstract fun than(pen: Pen, w: Float, h: Float): Place
 
+    /** Words at the lower edge that Than mustn't cover, in a strip of [CAPTION] dp. */
+    open fun Pen.caption(w: Float, h: Float, board: Board) = Unit
+
     /** The part that scrolls, if any. */
     open fun list(w: Float, h: Float): Area? = null
 
@@ -31,10 +34,7 @@ abstract class Design(val title: String) {
     open fun tint(color: Int): Int = color
 
     /** The small widget: only the scene. Its words are drawn by [Painter]. */
-    open fun Pen.small(w: Float, h: Float, board: Board) = backdrop(w, h, board, 0)
-
-    /** The ground under Than in the small widget, in dp from the lower edge. */
-    open val smallGround = 34f
+    abstract fun Pen.small(w: Float, h: Float, board: Board)
 
     protected fun group(board: Board, tab: Int): List<Stat> = when (tab) {
         0 -> board.phone
@@ -43,6 +43,7 @@ abstract class Design(val title: String) {
     }
 
     companion object {
+        const val CAPTION = 34f
         val TABS = listOf("Phone", "PC", "Claude")
         val ALL: List<Design> = listOf(Meadow, Pocket, Arena, City, Chest, Sea, Desk, Forge, Spaceship, Glass)
     }

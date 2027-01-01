@@ -41,11 +41,19 @@ class Painter(
         }
         canvas.clipPath(round)
         with(design) { if (isSmall) small(w, h, board) else backdrop(w, h, board, tab) }
-        if (isSmall) {
-            val words = listOfNotNull("${board.battery}%", board.temp?.let { "$it°" }).joinToString("   ")
-            rect(0f, h - CHIP, w, CHIP, 0xCC141A33.toInt())
-            text(words, w / 2, h - CHIP / 2, 20f, WHITE, Side.CENTER, room = w - 20)
-        }
+        if (isSmall) rect(0f, h - CHIP, w, CHIP, 0xCC141A33.toInt())
+    }
+
+    /** The lowest strip of the widget, [Design.CAPTION] dp high, which goes over Than. */
+    fun caption(): Bitmap = paint(w, Design.CAPTION) {
+        canvas.translate(0f, (Design.CAPTION - h) * density)
+        drawCaption()
+    }
+
+    private fun Pen.drawCaption() {
+        if (!isSmall) return with(design) { caption(w, h, board) }
+        val words = listOfNotNull("${board.battery}%", board.temp?.let { "$it°" }).joinToString("   ")
+        outlined(words, w / 2, h - CHIP / 2, 20f, WHITE, INK, Side.CENTER, room = w - 20)
     }
 
     /** A few frames of what Than is doing. Widgets can't play more than that. */
@@ -109,6 +117,7 @@ class Painter(
         val pen = Pen(Canvas(picture), density, art)
         val than = than(1)
         than.frames.forEach { pen.canvas.drawBitmap(it, than.area.left.toFloat(), than.area.top.toFloat(), null) }
+        pen.drawCaption()
         val area = list ?: return picture
         pen.clip(area.x, area.y, area.w, area.h) {
             pen.canvas.translate(area.x * density, (area.y - scroll) * density)

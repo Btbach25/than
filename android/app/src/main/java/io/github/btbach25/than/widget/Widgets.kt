@@ -111,6 +111,9 @@ object Widgets {
             val area = than.area
             setViewPadding(R.id.than_box, area.left, area.top, background.width - area.right, background.height - area.bottom)
             than.frames.forEachIndexed { i, frame -> setImageViewBitmap(FRAMES[i], frame) }
+            val caption = painter.caption()
+            setImageViewBitmap(R.id.caption, caption)
+            setViewPadding(R.id.caption, 0, background.height - caption.height, 0, 0)
             setOnClickPendingIntent(R.id.than, tell(context, kind, ThanWidget.NEXT, id, 0))
 
             val list = painter.list

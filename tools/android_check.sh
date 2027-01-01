@@ -60,9 +60,14 @@ tap "Add the widget to the home screen"; sleep 3; shot widget-ask
 tap "Add automatically" 2>/dev/null || tap "Add to home screen"; sleep 3
 adb shell input keyevent KEYCODE_HOME; sleep 4; shot widget-home
 has "widget.MediumWidget" dumpsys appwidget
-adb shell input swipe 850 900 850 600 300; sleep 2; shot widget-scrolled
-tap "Than. Tap for the next look"; sleep 3; shot widget-next
-tap "Claude"; sleep 3; shot widget-tab
+# Than never stands still, so uiautomator can't look at the widget. These are places on a Pixel 6.
+adb shell input swipe 700 560 700 330 400; sleep 2; shot widget-scrolled
+adb shell input tap 260 540; sleep 3; shot widget-next
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 31 ]; then tab="900 610"; else tab="708 539"; fi
+adb shell input tap $tab; sleep 3; shot widget-tab
+saved=$(adb shell run-as $app cat shared_prefs/than.xml)
+grep -q 'name="design [0-9]*" value="1"' <<< "$saved"
+grep -q 'name="tab [0-9]*" value="2"' <<< "$saved"
 adb shell am start -W -n $app/.ui.MainActivity; sleep 2
 
 tap "Let Than out over other apps"; sleep 2; shot app-bottom
