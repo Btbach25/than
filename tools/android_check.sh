@@ -27,6 +27,7 @@ for name in $(adb shell run-as $app ls files/shots | tr -d '\r'); do
     adb exec-out run-as $app cat "files/shots/$name" > "$shots/$name"
 done
 
+
 # The same by hand: open it, pair through the link, turn everything on.
 adb shell am start -W -n $app/.ui.MainActivity; sleep 3; shot app-unpaired
 adb shell am start -W -a android.intent.action.VIEW -d "'$link'" $app; sleep 2; shot app-pair
@@ -37,17 +38,18 @@ has() { # words, then what to ask the phone
 }
 tap() { # by the text on the screen
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null
-    adb shell cat /sdcard/ui.xml | python tools/find_on_screen.py "$1" | xargs adb shell input tap
+    adb shell cat /sdcard/ui.xml | python tools/find_on_screen.py "$1" > "$demo/tap" && adb shell input tap $(cat "$demo/tap")
 }
 tap Pair; sleep 5; shot app-paired
 adb shell input swipe 400 1500 400 700 300; sleep 2
 tap "Tell me about Claude"; sleep 2; shot app-switches
 adb shell input swipe 400 1700 400 300 300; sleep 2
+
 # A real widget on the home screen. Only the launcher's own words differ between versions.
 tap "Add the widget to the home screen"; sleep 3; shot widget-ask
-tap "Add automatically" || tap "Add to home screen"; sleep 3
+tap "Add automatically" 2>/dev/null || tap "Add to home screen"; sleep 3
 adb shell input keyevent KEYCODE_HOME; sleep 3; shot widget-home
-has "$app/.widget.MediumWidget" dumpsys appwidget
+has "widget.MediumWidget" dumpsys appwidget
 adb shell am start -W -n $app/.ui.MainActivity; sleep 2
 
 tap "Let Than walk over other apps"; sleep 2; shot app-bottom

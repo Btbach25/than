@@ -10,7 +10,7 @@
     android:baselineAligned="false"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="10dp">
+    android:padding="8dp">
 
     <ImageView
         android:id="@+id/than"
@@ -32,32 +32,32 @@
             android:id="@+id/mood"
             android:text="Feeling great"
             style="@style/WidgetText"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/phone"
             android:text="Phone 82%, 31°C, RAM 71%"
             style="@style/WidgetText"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="5dp" />
 
         <TextView
             android:id="@+id/pc"
             android:text="PC 61°C, RAM 70%"
             style="@style/WidgetText"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="5dp" />
 
         <LinearLayout
             android:id="@+id/session_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="5dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/session_name"
-            android:text="Claude 5 h"
+                android:text="Claude 5 h"
                 style="@style/WidgetText"
                 android:layout_width="wrap_content"
                 android:minWidth="68dp" />
@@ -74,7 +74,7 @@
 
             <TextView
                 android:id="@+id/session_used"
-            android:text="35%"
+                android:text="35%"
                 style="@style/WidgetText"
                 android:layout_width="wrap_content"
                 android:gravity="end"
@@ -86,13 +86,13 @@
             android:id="@+id/week_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="5dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/week_name"
-            android:text="Week"
+                android:text="Week"
                 style="@style/WidgetText"
                 android:layout_width="wrap_content"
                 android:minWidth="68dp" />
@@ -109,7 +109,7 @@
 
             <TextView
                 android:id="@+id/week_used"
-            android:text="39%"
+                android:text="39%"
                 style="@style/WidgetText"
                 android:layout_width="wrap_content"
                 android:gravity="end"

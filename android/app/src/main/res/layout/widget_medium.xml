@@ -7,7 +7,7 @@
     android:baselineAligned="false"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="10dp">
+    android:padding="8dp">
 
     <ImageView
         android:id="@+id/than"
@@ -27,25 +27,25 @@
         <TextView
             android:id="@+id/mood"
             style="@style/WidgetText"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/phone"
             style="@style/WidgetText"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="5dp" />
 
         <TextView
             android:id="@+id/pc"
             style="@style/WidgetText"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="5dp"
             android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/session_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="5dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:visibility="gone">
@@ -78,7 +78,7 @@
             android:id="@+id/week_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="5dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:visibility="gone">
