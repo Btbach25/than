@@ -243,6 +243,21 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | EX-06 | Shortcut already taken | Another app uses Ctrl+Alt+M | Than says so and switches it off | `test_taken_shortcut_switches_itself_off` |
 | EX-07 | Shortcut | Press it in another app on Windows | The box opens | `test_windows_reports_the_shortcut` |
 
+## Phone link
+
+| ID | Situation | Steps | Expected | Checked by |
+|---|---|---|---|---|
+| PH-01 | Off by default | Open Than | No port is open | `test_phone_link_is_off_until_turned_on` |
+| PH-02 | A paired phone asks | Scan the code, open the app | It gets the numbers | `test_a_paired_phone_gets_an_answer` |
+| PH-03 | A stranger asks | Connect without the key | No answer, connection closed | `test_strangers_get_silence` |
+| PH-04 | From the internet | An address outside private networks | Refused | `test_only_the_local_network` |
+| PH-05 | Claude is done | The phone is waiting | It hears at once, and only once | `test_news_arrives_at_once_and_only_once` |
+| PH-06 | During a game | Claude finishes in full screen | Than keeps quiet on the PC, the phone hears it | `test_phone_hears_about_claude_even_during_a_game` |
+| PH-07 | The PC gets a new address | The phone searches the network | The PC answers its own phone | `test_the_phone_finds_a_pc_that_moved` |
+| PH-08 | Unpair | Press **Unpair all phones** | Old phones get nothing | `test_unpairing_locks_old_phones_out` |
+| PH-09 | What is shared | Look at the message | Numbers and moods, nothing personal | `test_status_has_numbers_and_nothing_personal` |
+| PH-10 | Same language on both sides | The shared example file | Python and Kotlin read it alike | `test_shared_example_with_the_android_app` |
+
 ## Claude Code
 
 | ID | Situation | Steps | Expected | Checked by |

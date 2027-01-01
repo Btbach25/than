@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["PySide6-Essentials>=6.7", "psutil>=5.9", "nvidia-ml-py>=12.535"]
+dependencies = ["PySide6-Essentials>=6.7", "psutil>=5.9", "nvidia-ml-py>=12.535", "cryptography>=42", "segno>=1.6"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-qt>=4.4", "pytest-cov>=5", "ruff>=0.6", "pillow>=10"]

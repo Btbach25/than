@@ -1,0 +1,43 @@
+{
+ "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+ "sealed": "ZGVmZ2hpamtsbW5vMzmoREPJZ7IeQDHK4EVInCChJCarTp0TyrSOctuB54s0h2Csj7L2JIuamYR6IejjO3n2glc5YxLaqtf0huWHsCi94z7mews1u1/dcyG6HcZGE3Zaw+e35v2SWqUOdys14R/3XEdtmgrWgqrnmC2aq05K9XukXsoU1hb91PSWdZoev7rGDEUnWL1rbCW4uGyypvfNdmB7tqIBvV5vlGKHwLAAH2yg7NHQW2iR28xWzqH5le+TF5Exoxl0dS21722lo0FhyIQ1Vm0jHQ4PZwDSKgYt827uNmudlWpntZjHPctsS8eNx+kJBDqecPGKJePzavZ8iZS0mJSzlXcbAATarUZduKxdC+a30CrspM+WMCWEq29ayUoXArwnZGhPDjYGtok5S1oG0YkV/DO+ydetiXRlOp0sJ3T4OK4BaL25Ak6Cfc3TaG1in+u3bRegWRwHwptuW6c4zeuB+oukXdO9c673if8cNQLYgKmE1Wo13042+Ypn4urPlXFymtMa8MKQX2o8L9Cx+hKg+1y1ea7f5rNIdVKwDrrFiWkAXdkvDgFGMlFSwljQBqM+/4P6bo1cTKhmtdQDCpRrkv6uSU3RYwBxfD3FZSQZRP3KIW4QKSaYMv3ecFKdKzssQmX3nMqiCGreJDAf2NbfTpsAeiztOfPc5LzuJnyZzEQ=",
+ "message": {
+  "v": 1,
+  "n": "abc",
+  "name": "Bàn làm việc",
+  "news": [
+   {
+    "id": 1800000000000,
+    "kind": "claudedone",
+    "text": "Claude's done."
+   }
+  ],
+  "newest": 1800000000000,
+  "ts": 1800000000,
+  "mood": "claudeworking",
+  "label": "Feeling great",
+  "level": 2,
+  "pc": {
+   "gpu_temp": 61.2,
+   "ram": 70.5,
+   "plugged": true
+  },
+  "claude": {
+   "state": "working",
+   "session": {
+    "used": 35,
+    "resets_at": 1800006600.0
+   },
+   "week": {
+    "used": 39,
+    "resets_at": 1800100000.0
+   },
+   "tokens": {
+    "session": 900,
+    "today": 27500000,
+    "week": 400000000
+   }
+  }
+ },
+ "link": "than://pair?k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&h=192.168.1.5%2C10.0.0.2&p=47821&n=B%C3%A0n%20l%C3%A0m%20vi%E1%BB%87c"
+}

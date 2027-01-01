@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import platform
 import random
 import sqlite3
 import sys
@@ -11,6 +12,7 @@ import tempfile
 import time
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from PySide6.QtCore import QFileSystemWatcher, QLockFile, QObject, QPoint, Qt, QThread, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
@@ -35,11 +37,14 @@ from than.core.lines import (
     mood_text,
 )
 from than.core.money import Expense
+from than.core.tokens import TokenReport
 from than.core.types import CrashInfo, Decision, Mood, Snapshot
 from than.core.week import Week, week_number
 from than.ledger import Ledger
 from than.monitor.autostart import is_autostart, set_autostart
 from than.monitor.incidents import IncidentLog
+from than.phone.server import PhoneServer
+from than.phone.status import build_status
 from than.ui.collection_dialog import CollectionDialog
 from than.ui.expenses import ExpenseBox, ExpensesDialog, receipt_line
 from than.ui.hotkey import LABEL as HOTKEY_LABEL
@@ -47,6 +52,7 @@ from than.ui.hotkey import Hotkey
 from than.ui.incidents_dialog import IncidentsDialog
 from than.ui.panel import StatsPanel
 from than.ui.pet_window import PetWindow
+from than.ui.phone_dialog import PhoneDialog
 from than.ui.settings_dialog import SettingsDialog
 from than.ui.sprites import SpriteBook
 from than.ui.tray import Tray
@@ -115,6 +121,9 @@ class ThanApp(QObject):
         self._week: QDialog | None = None
         self._collection: QDialog | None = None
         self._expenses: ExpensesDialog | None = None
+        self._phone: PhoneDialog | None = None
+        self._tokens: TokenReport | None = None
+        self.phone = PhoneServer(folder, self._phone_status, platform.node() or "PC")
         self._care_path = folder / "care.json"
         self.care = Care.load(self._care_path)
         self._water = WaterClock()
@@ -156,6 +165,7 @@ class ThanApp(QObject):
         self.worker.crashed.connect(self.on_crash)
         self.worker.processes.connect(self.panel.update_processes)
         self.worker.tokens.connect(self.panel.update_tokens)
+        self.worker.tokens.connect(self._remember_tokens)
         # Direct: stop() blocks the UI thread, so a queued signal would never arrive.
         self.worker.finished.connect(self._thread.quit, Qt.ConnectionType.DirectConnection)
         self._configure_worker.connect(self.worker.configure)
@@ -181,6 +191,7 @@ class ThanApp(QObject):
         self.tray.open_settings.connect(self.open_settings)
         self.tray.open_incidents.connect(self.open_incidents)
         self.tray.open_week.connect(self.open_week)
+        self.tray.open_phone.connect(self.open_phone)
         self.tray.open_collection.connect(self.open_collection)
         self.tray.open_expenses.connect(self.open_expenses)
         self.tray.add_expense.connect(self.ask_expense)
@@ -204,6 +215,8 @@ class ThanApp(QObject):
         self._count_tokens.emit(self.config.tokens)
         self._schedule_idle()
         self._use_hotkey()
+        if self.config.phone:
+            self.phone.start()
         self._inbox.take(time.time())  # ignore anything that happened before Than opened
         if self.config.claude:
             if needs_repair():
@@ -224,6 +237,7 @@ class ThanApp(QObject):
         self._idle_timer.stop()
         self._process_timer.stop()
         self.hotkey.set_active(False)
+        self.phone.stop()
         self.expense_box.close()
         self.tray.hide()
         if not self._thread.isRunning():
@@ -332,6 +346,8 @@ class ThanApp(QObject):
         self.pet.set_base(self._with_claude(decision.anim, snap.ts))
         if decision.say:
             self._speak(decision)
+            if decision.urgent:
+                self.phone.tell(decision.mood.value, decision.say)
 
     def _speak(self, decision: Decision) -> None:
         """Speak in a bubble. While Than is hidden, urgent news still goes through the tray."""
@@ -369,9 +385,12 @@ class ThanApp(QObject):
             self.panel.update_claude(usage, now)
             if warning := self.claude.update_usage(usage, now, self._can_chat()):
                 self._tell(warning, Notice.LIMIT)
+                self.phone.tell(Notice.LIMIT.value, warning)
         for message in self._inbox.take(now):
             if notice := self.claude.handle(message):
+                self._tell_phone(notice)
                 self._announce(notice, now)
+        self.phone.refresh()
         if self._calm:
             self.pet.set_base(self._with_claude(self._calm, now))
             if self.claude.base_anim(now) and self._is_playing():
@@ -519,6 +538,54 @@ class ThanApp(QObject):
         if self._collection is closed:
             self._collection = None
 
+    # --- the phone ---
+
+    def _remember_tokens(self, report: TokenReport) -> None:
+        self._tokens = report if self.config.tokens else None
+
+    def _phone_status(self) -> dict[str, Any]:
+        now = time.time()
+        state = {"claudeworking": "working", "claudewaiting": "waiting"}
+        scene = self.claude.base_anim(now) if self.config.claude else None
+        return build_status(
+            now,
+            self._snap,
+            self._mood.value,
+            self._mood_label,
+            self.growth.level,
+            state.get(scene or "", "idle") if self.config.claude else None,
+            self.claude.usage if self.config.claude else None,
+            self._tokens if self.config.tokens else None,
+        )
+
+    def _tell_phone(self, notice: Notice) -> None:
+        """Also during a game, when Than keeps quiet on the PC. Not with Do not disturb."""
+        if not self.config.muted:
+            self.phone.tell(notice.value, self.claude.line_for(notice))
+
+    def open_phone(self) -> None:
+        if self._phone:
+            self._phone.close()
+        dialog = PhoneDialog(self.phone)
+        dialog.sharing_changed.connect(self._share_with_phone)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.finished.connect(lambda _result: self._forget_phone(dialog))
+        self._phone = dialog
+        dialog.show()
+        self._activate()
+
+    def _forget_phone(self, closed: QDialog) -> None:
+        if self._phone is closed:
+            self._phone = None
+
+    def _share_with_phone(self, on: bool) -> None:
+        if on:
+            on = self.phone.start()
+        else:
+            self.phone.stop()
+        self.config = replace(self.config, phone=on)
+        self._save()
+
     def ask_expense(self) -> None:
         self._activated_at = time.monotonic()
         self.expense_box.show_near(self.pet.frameGeometry())
@@ -621,12 +688,12 @@ class ThanApp(QObject):
     # --- settings ---
 
     def _apply_dialog(self, config: Config) -> None:
-        """Position and mute may have changed elsewhere while the dialog was open: keep the current ones."""
+        """Keep what has no control in the dialog and may have changed while it was open."""
         if config.claude != is_connected() or config.claude != self.config.claude:
             config = replace(config, claude=self._toggle_claude(config.claude))
-        self.apply_config(
-            replace(config, pos_x=self.config.pos_x, muted=self.config.muted, week_told=self.config.week_told)
-        )
+        now = self.config
+        kept = {"pos_x": now.pos_x, "muted": now.muted, "week_told": now.week_told, "phone": now.phone}
+        self.apply_config(replace(config, **kept))
 
     def set_stay(self, stay: bool) -> None:
         self.apply_config(replace(self.config, walk=not stay))

@@ -98,6 +98,19 @@ Off by default. `TokenCounter` remembers how far it read each `.jsonl` file and 
 - Codex logs a running summary, and in newer versions a record per request. A turn that has records ignores its summaries. A forked session starts with a copy of its parent, which is skipped.
 - `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are respected.
 
+## Phone link
+
+```
+Android app ──TCP, AES-256-GCM──▶ PhoneServer ──build_status()──▶ numbers and moods
+```
+
+Off by default, and the only part that opens a port (47821, or a free one). `than/phone/protocol.py` describes the messages. The 32-byte key goes from screen to camera in a QR code and never over the network. Without it a visitor gets silence. Addresses outside private networks are refused.
+
+- One connection, one question, one answer. The phone can ask the PC to hold the answer for up to 50 seconds until there is news, which costs less battery than asking often.
+- The question holds a random value that the answer repeats, so an old answer can't be replayed.
+- If the PC gets a new address, the phone calls out by UDP broadcast and only its own PC understands it.
+- The server runs in the UI thread on Qt's sockets, which never block.
+
 ## Why there is no CPU temperature
 
 Windows only lets kernel drivers read that sensor. The most common driver today (PawnIO) makes FACEIT refuse to run and needs Administrator rights, so Than relies on GPU temperature through NVML and on CPU load.

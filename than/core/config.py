@@ -63,6 +63,7 @@ class Config:
     water_min: int = 60
     bedtime: bool = False
     bed_at: int = 23 * 60 + 30  # minutes after midnight
+    phone: bool = False  # share numbers with the phone app on this network
     hotkey: bool = False  # a shortcut for typing an expense, Windows only
     # display
     scale: int = 2

@@ -31,6 +31,7 @@ class Tray(QSystemTrayIcon):
     open_week = Signal()
     open_collection = Signal()
     open_expenses = Signal()
+    open_phone = Signal()
     add_expense = Signal()
     feed = Signal(object)  # Food
     stay_changed = Signal(bool)
@@ -48,6 +49,7 @@ class Tray(QSystemTrayIcon):
         self._visible_action = self.menu.addAction("Hide Than", lambda: self.toggle_visible.emit())
         self.menu.addAction("PC stats", lambda: self.open_panel.emit())
         self.menu.addAction("Settings", lambda: self.open_settings.emit())
+        self.menu.addAction("Phone", lambda: self.open_phone.emit())
         self.menu.addAction("Weekly report", lambda: self.open_week.emit())
         self.menu.addAction("Crash log", lambda: self.open_incidents.emit())
         self.menu.addSeparator()
