@@ -46,6 +46,11 @@ class Memory(context: Context) {
         get() = prefs.getBoolean("walking", false)
         set(value) = prefs.edit().putBoolean("walking", value).apply()
 
+    /** Than stays where it was put. */
+    var still: Boolean
+        get() = prefs.getBoolean("still", false)
+        set(value) = prefs.edit().putBoolean("still", value).apply()
+
     /** Which of Design.ALL a widget shows. New widgets start with the one chosen in the app. */
     fun design(widget: Int): Int = prefs.getInt("design $widget", prefs.getInt("design", 0))
 

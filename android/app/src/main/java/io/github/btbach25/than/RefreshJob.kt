@@ -16,15 +16,17 @@ class RefreshJob : JobService() {
     private var client: PcClient? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
-        Widgets.refresh(this) // the phone's own numbers don't wait for the PC
         val memory = Memory(this)
         val pairing = memory.pairing
-        if (pairing == null || PetService.isListening) return false
+        if (pairing == null || PetService.isListening) {
+            Widgets.refresh(this) { jobFinished(params, false) }
+            return true
+        }
+        Widgets.refresh(this) // the phone's own numbers don't wait for the PC
         thread(name = "than-refresh") {
             val client = PcClient(pairing).also { client = it }
             Exchange.keep(this, client, client.ask(after = memory.heard))
-            Widgets.refresh(this)
-            jobFinished(params, false)
+            Widgets.refresh(this) { jobFinished(params, false) }
         }
         return true
     }

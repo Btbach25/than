@@ -3,6 +3,7 @@ package io.github.btbach25.than
 import android.app.NotificationManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -12,6 +13,7 @@ import io.github.btbach25.than.core.moodOf
 import io.github.btbach25.than.link.Pairing
 import io.github.btbach25.than.link.PcClient
 import io.github.btbach25.than.link.Status
+import io.github.btbach25.than.ui.SpriteView
 import io.github.btbach25.than.ui.Sprites
 import io.github.btbach25.than.widget.Board
 import io.github.btbach25.than.widget.Design
@@ -120,6 +122,24 @@ class OnDeviceTest {
         memory.pairing = Pairing(ByteArray(32), listOf("10.0.2.2"), 1, "New")
         assertNull(memory.status)
         assertNull(memory.heard)
+    }
+
+    /** Loading pictures takes longer than a frame, so it must never happen where the screen is drawn. */
+    @Test
+    fun changingAnimationsNeverHoldsUpTheScreen() {
+        val main = InstrumentationRegistry.getInstrumentation()
+        lateinit var view: SpriteView
+        main.runOnMainSync { view = SpriteView(context, 2) }
+        for (name in listOf("air_guitar", "air_idle", "snowman", "air_held", "cruise", "fishing")) {
+            var took = 0L
+            main.runOnMainSync {
+                val began = SystemClock.elapsedRealtimeNanos()
+                view.show(name, 3)
+                took = (SystemClock.elapsedRealtimeNanos() - began) / 1_000_000
+            }
+            assertTrue("$name took $took ms", took < 8)
+            waitFor(name) { view.ready && view.shown == name }
+        }
     }
 
     private fun board(stats: PhoneStats, status: Status?, hour: Int = 12) =

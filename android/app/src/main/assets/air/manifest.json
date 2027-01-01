@@ -112,6 +112,13 @@
     "speed": 0,
     "lead": 10
    },
+   "air_held": {
+    "frames": 24,
+    "w": 156,
+    "h": 132,
+    "speed": 0,
+    "lead": 10
+   },
    "air_bedtime": {
     "frames": 64,
     "w": 156,
@@ -1172,6 +1179,13 @@
     "speed": 0,
     "lead": 10
    },
+   "air_held": {
+    "frames": 24,
+    "w": 188,
+    "h": 159,
+    "speed": 0,
+    "lead": 10
+   },
    "air_bedtime": {
     "frames": 64,
     "w": 188,
@@ -2227,6 +2241,13 @@
    },
    "air_petted": {
     "frames": 32,
+    "w": 254,
+    "h": 194,
+    "speed": 0,
+    "lead": 10
+   },
+   "air_held": {
+    "frames": 24,
     "w": 254,
     "h": 194,
     "speed": 0,

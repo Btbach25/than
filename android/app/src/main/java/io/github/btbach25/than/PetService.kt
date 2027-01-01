@@ -48,7 +48,10 @@ class PetService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == REST) memory.walking = false
+        when (intent?.action) {
+            REST -> memory.walking = false
+            STAY -> memory.still = !memory.still
+        }
         main.removeCallbacks(leave)
         lastStart = startId
         // Android wants the notification first, whatever comes next.
@@ -91,14 +94,14 @@ class PetService : Service() {
 
     private fun refresh() {
         showNotice(overlay != null)
-        overlay?.show(memory.status)
+        overlay?.show(memory.status, memory.still)
         Widgets.refresh(this)
     }
 
     /** Always through the service. A notification sent on its own could arrive after the service has stopped, and stay. */
     private fun showNotice(walking: Boolean) {
         noticed = true
-        val notice = Notices.ongoing(this, memory.status, walking)
+        val notice = Notices.ongoing(this, memory.status, walking, memory.still)
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(Notices.ONGOING_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
@@ -148,6 +151,7 @@ class PetService : Service() {
     }
 
     companion object {
+        const val STAY = "io.github.btbach25.than.STAY"
         const val REST = "io.github.btbach25.than.REST"
         private const val WAIT_S = 45
         private const val FIRST_PAUSE_S = 5L

@@ -3,8 +3,11 @@ package io.github.btbach25.than.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.Executors
 
 /** Than's animations: the same files as on the PC, and the flying ones. Keeps the few latest in memory. */
 class Sprites private constructor(private val context: Context) {
@@ -52,13 +55,28 @@ class Sprites private constructor(private val context: Context) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Anim>) = size > KEEP
     }
 
-    /** An unknown name gives "idle", since the PC may be newer than the phone. */
-    @Synchronized
+    private val loader = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Opens the file if needed, which takes too long for a thread that draws. See [fetch]. */
     fun get(name: String, stage: Int): Anim {
         val form = stage.coerceIn(1, STAGES)
+        // An unknown name gives "idle", since the PC may be newer than the phone.
         val book = books.firstOrNull { it.find(name, form) != null }
         val known = if (book != null) name else "idle"
-        return cache.getOrPut("$form/$known") { (book ?: books[0]).load(known, form) }
+        find(known, form)?.let { return it }
+        val anim = (book ?: books[0]).load(known, form)
+        synchronized(cache) { cache["$form/$known"] = anim }
+        return anim
+    }
+
+    /** The animation if it's in memory already. */
+    fun find(name: String, stage: Int): Anim? = synchronized(cache) { cache["${stage.coerceIn(1, STAGES)}/$name"] }
+
+    /** Loads in the background, then calls [then] on the main thread. */
+    fun fetch(name: String, stage: Int, then: (Anim) -> Unit = {}) = loader.execute {
+        val anim = get(name, stage)
+        main.post { then(anim) }
     }
 
     /** How long one loop takes, without loading any pictures. */

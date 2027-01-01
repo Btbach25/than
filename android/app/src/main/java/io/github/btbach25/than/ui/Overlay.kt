@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.view.Choreographer
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -63,12 +64,42 @@ class Overlay(private val context: Context) : Stage {
         override fun onLowMemory() = Unit
     }
 
-    private val tick = object : Runnable {
-        override fun run() {
-            live()
-            main.postDelayed(this, if (walker.isMoving) MOVING_MS else Sprites.FRAME_MS)
+    private val choreographer = Choreographer.getInstance()
+    private val frame = Choreographer.FrameCallback { beat() }
+    private val tick = Runnable { beat() }
+
+    private fun beat() {
+        live()
+        next()
+    }
+
+    /** While Than moves, once for every frame of the screen. Otherwise only when its picture changes. */
+    private fun next() {
+        pause()
+        if (walker.isMoving) choreographer.postFrameCallback(frame) else main.postDelayed(tick, Sprites.FRAME_MS)
+    }
+
+    private fun pause() {
+        main.removeCallbacks(tick)
+        choreographer.removeFrameCallback(frame)
+    }
+
+    /** What is needed the moment a finger picks Than up. The view would otherwise have to wait for them. */
+    private var handy = emptyList<Sprites.Anim>()
+    private var hangingBlank = 0
+
+    private fun prepare() {
+        val sprites = Sprites.of(context)
+        handy = emptyList()
+        for (name in listOf("held", "air_held")) sprites.fetch(name, level) { handy = handy + it }
+        sprites.fetch("bathang", level) { anim ->
+            val picture = anim.middle
+            hangingBlank = (0 until picture.height).first { y -> (0 until picture.width step 2).any { picture.getPixel(it, y) != 0 } }
+            hangingHeight = picture.height
         }
     }
+
+    private var hangingHeight = 0
 
     fun show() {
         params.gravity = Gravity.TOP or Gravity.START
@@ -82,22 +113,25 @@ class Overlay(private val context: Context) : Stage {
         place()
         windows.addView(view, params)
         shown = true
+        prepare()
         settle()
     }
 
     fun hide() {
         if (!shown) return
         shown = false
-        main.removeCallbacks(tick)
+        pause()
         context.unregisterReceiver(screen)
         context.unregisterComponentCallbacks(turned)
         windows.removeView(view)
     }
 
-    fun show(status: Status?) {
+    fun show(status: Status?, still: Boolean) {
         this.status = status
+        walker.still = still
         if (level != (status?.level ?: 1)) {
             level = status?.level ?: 1
+            prepare()
             settle()
         }
         look()
@@ -106,7 +140,7 @@ class Overlay(private val context: Context) : Stage {
     /** Out of the way in landscape, where games and films live, and asleep while the screen is off. */
     private fun settle() {
         if (!shown) return
-        main.removeCallbacks(tick)
+        pause()
         val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         view.visibility = if (landscape) View.GONE else View.VISIBLE
         if (landscape || !context.getSystemService(PowerManager::class.java).isInteractive) return
@@ -114,7 +148,7 @@ class Overlay(private val context: Context) : Stage {
         place()
         windows.updateViewLayout(view, params)
         lastStep = SystemClock.uptimeMillis()
-        main.post(tick)
+        next()
     }
 
     private fun measure() {
@@ -127,12 +161,8 @@ class Overlay(private val context: Context) : Stage {
 
     override fun loop(anim: String) = Sprites.of(context).seconds(anim, level)
 
-    override fun hanging(): Float {
-        val sprites = Sprites.of(context)
-        val picture = sprites.get("bathang", level).middle
-        val blank = (0 until picture.height).first { y -> (0 until picture.width step 2).any { picture.getPixel(it, y) != 0 } }
-        return (room().second + (picture.height - sprites.ground - blank) * times).toFloat()
-    }
+    override fun hanging(): Float =
+        (room().second + (hangingHeight - Sprites.of(context).ground - hangingBlank).coerceAtLeast(0) * times).toFloat()
 
     /** The screen's width, the lower edge of the status bar and the upper edge of the navigation bar. */
     private fun room(): Triple<Int, Int, Int> {
@@ -150,12 +180,10 @@ class Overlay(private val context: Context) : Stage {
     /** The window is just as big as the picture, and moves with the point between the feet. */
     private fun place(): Boolean {
         val before = intArrayOf(params.x, params.y, params.width, params.height)
-        val sprites = Sprites.of(context)
-        val picture = sprites.get(view.shown, level)
-        params.width = picture.width * times
-        params.height = picture.height * times
+        params.width = view.pictureWidth * times
+        params.height = view.pictureHeight * times
         params.x = walker.x.roundToInt() - params.width / 2
-        params.y = walker.y.roundToInt() - (picture.height - sprites.ground) * times
+        params.y = walker.y.roundToInt() - (view.pictureHeight - Sprites.of(context).ground) * times
         return !before.contentEquals(intArrayOf(params.x, params.y, params.width, params.height))
     }
 
@@ -201,6 +229,8 @@ class Overlay(private val context: Context) : Stage {
                     startY = event.rawY
                     dragging = false
                     opened = false
+                    // Than may be let go in a moment, so have these ready.
+                    for (name in listOf("air_idle", "fall", "land")) Sprites.of(context).fetch(name, level)
                     main.postDelayed(open, ViewConfiguration.getLongPressTimeout().toLong())
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -208,11 +238,9 @@ class Overlay(private val context: Context) : Stage {
                         dragging = true
                         main.removeCallbacks(open)
                         walker.hold()
+                        next()
                     }
-                    if (dragging) {
-                        walker.carry(event.rawX - lastX, event.rawY - lastY)
-                        live()
-                    }
+                    if (dragging) walker.carry(event.rawX - lastX, event.rawY - lastY) // shown with the next frame
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     main.removeCallbacks(open)
@@ -228,7 +256,6 @@ class Overlay(private val context: Context) : Stage {
     private companion object {
         const val SIZE_DP = 88
         const val TYPICAL_HEIGHT = 132
-        const val MOVING_MS = 16L
         const val LOOK_MS = 20_000L
         const val LONGEST_STEP_MS = 200L
 

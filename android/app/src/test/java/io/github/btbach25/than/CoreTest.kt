@@ -177,8 +177,35 @@ class CoreTest {
         than.drop()
         assertEquals("air_idle", than.anim)
         assertEquals(1100f, than.y)
+        than.hold()
+        assertEquals("picked up in flight, wings still beating", "air_held", than.anim)
+        assertTrue("follows the finger with every frame", than.isMoving)
+        than.drop()
         than.pet()
         assertEquals("air_petted", than.anim)
+    }
+
+    @Test
+    fun staysInOnePlace() {
+        val than = walker()
+        than.runUntil { it.anim == "cruise" && it.y < 2000f }
+        than.still = true
+        for (high in listOf(true, false)) {
+            val (x, y) = than.x to than.y
+            val seen = mutableSetOf<String>()
+            than.run(1_200f) {
+                seen += it.anim
+                assertEquals(x, it.x)
+                assertEquals(y, it.y)
+            }
+            assertTrue("still does tricks: $seen", (if (high) "air_yoyo" else "yoyo") in seen)
+            than.hold()
+            than.carry(0f, 9_999f)
+            than.drop()
+            than.run(3f)
+        }
+        than.still = false
+        than.runUntil { it.isMoving }
     }
 
     @Test

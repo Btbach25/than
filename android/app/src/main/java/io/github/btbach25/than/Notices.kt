@@ -72,7 +72,7 @@ object Notices {
     }
 
     /** What keeps the service alive. While Claude works it becomes a live update. */
-    fun ongoing(context: Context, status: Status?, walking: Boolean): Notification {
+    fun ongoing(context: Context, status: Status?, walking: Boolean, still: Boolean): Notification {
         val now = now()
         val claude = status?.claude
         val session = claude?.session(now)?.used
@@ -87,11 +87,14 @@ object Notices {
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setContentIntent(openApp(context))
-        if (walking) builder.addAction(action(context, PetService.REST, "Stop walking"))
+        if (walking) {
+            builder.addAction(action(context, PetService.STAY, if (still) "Roam again" else "Stay there"))
+            builder.addAction(action(context, PetService.REST, "Put away"))
+        }
         when (status?.claudeState(now)) {
             "working" -> promote(builder.setContentTitle("Claude is working").setContentText(limits), session)
             "waiting" -> promote(builder.setContentTitle("Claude needs you").setContentText(limits), session)
-            else -> builder.setContentTitle(if (walking) "Than is out for a walk" else "Than is listening")
+            else -> builder.setContentTitle(if (walking && still) "Than stays where you put it" else if (walking) "Than is out for a walk" else "Than is listening")
                 .setContentText(
                     when {
                         status == null -> null

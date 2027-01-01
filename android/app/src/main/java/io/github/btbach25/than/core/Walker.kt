@@ -36,9 +36,7 @@ class Walker(private val random: Random, private val stage: Stage, private val t
     /** Through the air to a place. */
     private class Fly(override val anim: String, val x: Float, val y: Float, val speed: Float) : Act
 
-    private object Held : Act {
-        override val anim = "held"
-    }
+    private class Held(override val anim: String) : Act
 
     private class Fall(var speed: Float = 0f) : Act {
         override val anim = "fall"
@@ -64,7 +62,7 @@ class Walker(private val random: Random, private val stage: Stage, private val t
 
     val anim get() = act.anim
     val airborne get() = y < floor && act !is Fall
-    val isMoving get() = act is Ride || act is Fly || act is Fall
+    val isMoving get() = act is Ride || act is Fly || act is Fall || act is Held
 
     /** Whether the picture should be mirrored: the art always moves right. */
     val facesLeft get() = direction < 0 && (act is Ride || act is Fly)
@@ -76,6 +74,16 @@ class Walker(private val random: Random, private val stage: Stage, private val t
             field = value
             plan.clear()
             if (act is Stay || (value != IDLE && act !is Held && act !is Fall)) rest()
+        }
+
+    /** Stay where it is, on the floor or in the air. Tricks on the spot go on. */
+    var still = false
+        set(value) {
+            if (value && !field && (act is Ride || act is Fly || plan.isNotEmpty())) {
+                plan.clear()
+                rest()
+            }
+            field = value
         }
 
     /** The space to live in, after a start or a rotation. [margin] is half of Than's width. */
@@ -143,7 +151,7 @@ class Walker(private val random: Random, private val stage: Stage, private val t
 
     fun hold() {
         plan.clear()
-        act = Held
+        act = Held(here("held"))
     }
 
     fun carry(dx: Float, dy: Float) {
@@ -189,6 +197,7 @@ class Walker(private val random: Random, private val stage: Stage, private val t
     private fun onTheFloor() {
         val chance = random.nextFloat()
         when {
+            still -> start(trick(tricks.random(random)))
             chance < 0.45f && tricks.isNotEmpty() -> start(trick(tricks.random(random)))
             chance < 0.70f -> walk()
             chance < 0.78f && hunt(PREY) -> Unit
@@ -200,7 +209,7 @@ class Walker(private val random: Random, private val stage: Stage, private val t
     private fun inTheAir() {
         val chance = random.nextFloat()
         when {
-            chance < 0.58f -> start(trick((tricks + SKY_TRICKS).random(random)))
+            still || chance < 0.58f -> start(trick((tricks + SKY_TRICKS).random(random)))
             chance < 0.68f -> start(flyTo(spot()))
             chance < 0.78f && hunt(WINGED_PREY) -> Unit
             chance < 0.84f -> follow(Fly("cruise", x, stage.hanging(), CRUISE), trick("bathang"), flyTo(x to spot().second))
