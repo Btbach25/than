@@ -9,7 +9,7 @@ import than
 
 ROOT = Path(__file__).resolve().parent.parent
 MANUAL = "Manual"
-AREAS = 16
+AREAS = 17
 
 
 def rows() -> list[list[str]]:

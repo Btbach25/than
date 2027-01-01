@@ -1297,10 +1297,12 @@ def test_a_new_week_is_mentioned_once(shown):
 def test_heaviest_app_is_noted_every_five_minutes(tmp_path, machine):
     worker = MonitorWorker(tmp_path, 3, 30)
     worker.start()
-    machine.top_processes = lambda by, n: [ProcInfo("Chrome", 1, 900, 1)]
+    clock = [0.0]
+    machine.sample = lambda: replace(machine.snap, ts=time.time() + clock[0])
     try:
         for minutes, changes in ((6, {}), (7, {}), (12, {"fullscreen": True}), (13, {"idle_seconds": 900.0})):
-            machine.snap = replace(HEALTHY, ts=time.time() + minutes * 60, **changes)
+            clock[0] = minutes * 60
+            machine.snap = replace(HEALTHY, **changes)
             worker._tick()
         assert list(worker._store.heaviest_apps(0).values()) == [5.0]
     finally:

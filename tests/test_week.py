@@ -31,7 +31,7 @@ def test_heat_is_counted_in_spells():
     start = NOW - 3 * HOUR
     week = build(
         rows(start, 60, 90.0)
-        + rows(start + 120, 60, 88.0)
+        + rows(start + 180, 60, 88.0)
         + rows(start + 2000, 60)
         + rows(start + 4000, 60, 95)
     )
