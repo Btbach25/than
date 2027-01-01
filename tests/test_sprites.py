@@ -25,7 +25,7 @@ def test_frames_match_info():
     book = SpriteBook()
     info = book.info("idle", 1)
     frames = book.frames("idle", 1)
-    assert len(frames) == info.frames == 48
+    assert len(frames) == info.frames == 96
     assert {(f.width(), f.height()) for f in frames} == {(info.w, info.h)}
     assert info.fps > 0 and 0 < info.ground < info.h
 
@@ -35,7 +35,8 @@ def test_every_sheet_loads(stage):
     raw = json.loads((SPRITE_DIR / "manifest.json").read_text(encoding="utf-8"))
     book = SpriteBook(max_anims=1)
     for anim, expected in raw["stages"][str(stage)].items():
-        assert len(book.frames(anim, stage)) == expected["frames"], anim
+        frames = expected["frames"] + expected.get("lead", 0)
+        assert book.sheet(anim, stage).width() == frames * expected["w"], anim
 
 
 @pytest.mark.parametrize("stage", [1, 2, 3])
@@ -46,6 +47,19 @@ def test_every_mood_and_window_anim_exists(stage, caplog):
     assert not caplog.records
 
 
+def test_sheets_keep_their_small_palette_in_memory():
+    sheet = SpriteBook().sheet("idle", 1)
+    assert sheet.depth() == 8
+
+
+@pytest.mark.parametrize("stage", [1, 2, 3])
+def test_every_act_has_a_way_in_or_out(stage):
+    """Only the resting pose, sudden things and the middle of a hunt do without."""
+    raw = json.loads((SPRITE_DIR / "manifest.json").read_text(encoding="utf-8"))["stages"][str(stage)]
+    without = {anim for anim, a in raw.items() if not a.get("lead")}
+    assert without == {"idle", "held", "fall", "land", "evolve", *(a for a in raw if a.startswith("chase_"))}
+
+
 def test_frames_are_consecutive_slices_of_the_sheet():
     book = SpriteBook()
     first, second = (f.toImage() for f in book.frames("walk", 1)[:2])
@@ -54,24 +68,24 @@ def test_frames_are_consecutive_slices_of_the_sheet():
 
 def test_lru_drops_the_least_recently_used():
     book = SpriteBook(max_anims=2)
-    idle, asleep = book.frames("idle", 1), book.frames("sleep", 1)
-    assert book.frames("idle", 1) is idle  # idle becomes the most recent
-    book.frames("busy", 1)  # pushes sleep out
-    assert book.frames("idle", 1) is idle
-    assert book.frames("sleep", 1) is not asleep
+    idle, asleep = book.sheet("idle", 1), book.sheet("sleep", 1)
+    assert book.sheet("idle", 1) is idle  # idle becomes the most recent
+    book.sheet("busy", 1)  # pushes sleep out
+    assert book.sheet("idle", 1) is idle
+    assert book.sheet("sleep", 1) is not asleep
 
 
 def test_unknown_anim_falls_back_and_logs_once(caplog):
     book = SpriteBook()
     with caplog.at_level(logging.WARNING):
-        assert book.frames("no-such-anim", 1) is book.frames("idle", 1)
+        assert book.sheet("no-such-anim", 1) is book.sheet("idle", 1)
         assert book.info("no-such-anim", 1) == book.info("idle", 1)
     assert len(caplog.records) == 1
 
 
 def test_sheet_missing_on_disk_falls_back(folder):
     book = SpriteBook(folder)
-    assert book.frames("busy", 1) is book.frames("idle", 1)
+    assert book.sheet("busy", 1) is book.sheet("idle", 1)
 
 
 def test_missing_manifest_is_a_clear_error(tmp_path):

@@ -117,6 +117,8 @@ class PetWindow(QWidget):
         self._anim = self._base
         self._frame = 0
         self._frame_ms = 0.0  # how long the current frame has been up
+        # Frames to show before the animation starts: out of the last one, then into this one.
+        self._bridge: list[tuple[str, int]] = []
         self._direction = 1  # 1: right, -1: left
         self._walk_left = 0.0
         self._fall_speed = 0.0
@@ -271,6 +273,7 @@ class PetWindow(QWidget):
         if not self._config.walk and self._moves() and self._state in (State.STROLL, State.ONCE):
             self._end_stroll()
         self._frame = min(self._frame, self._info().frames - 1)
+        self._bridge.clear()
         self.reclamp()
         self.update()
 
@@ -284,7 +287,9 @@ class PetWindow(QWidget):
 
     def tick(self, ms: float) -> None:
         """Advance by `ms` milliseconds. The timer calls this; tests call it by hand."""
-        if self._state is State.STROLL:
+        if self._bridge:
+            pass  # stays put until the animation itself starts
+        elif self._state is State.STROLL:
             self._walk(ms / 1000)
         elif self._state is State.ONCE:
             self._step(ms / 1000)
@@ -329,12 +334,12 @@ class PetWindow(QWidget):
 
     def _facing(self) -> float:
         """The direction seen on screen, mirroring included."""
-        _, yaw = self._book.look(self._anim, self._stage(), self._frame)
+        _, yaw = self._book.look(*self._shown())
         return -(yaw + self._turn) if self._mirrored() else yaw + self._turn
 
     def _turn_from(self, facing: float) -> None:
         """Set the turn so the new picture still faces `facing`; _unwind then eases it to its own angle."""
-        _, yaw = self._book.look(self._anim, self._stage(), self._frame)
+        _, yaw = self._book.look(*self._shown())
         self._turn = math.remainder((-facing if self._mirrored() else facing) - yaw, math.tau)
 
     def _advance_frame(self, ms: float) -> None:
@@ -344,6 +349,13 @@ class PetWindow(QWidget):
         if not steps:
             return
         self._frame_ms = max(0.0, self._frame_ms - steps * 1000 / info.fps)
+        if self._bridge:
+            last = self._bridge[0][0]
+            del self._bridge[: int(steps)]
+            if self._shown()[0] != last:
+                self._place()  # the next picture may have another size
+            self.update()
+            return
         frame = self._frame + int(steps)
         if self._state is State.ONCE and frame >= info.frames and self._cycles <= 1:
             moved = self._moves()
@@ -357,11 +369,12 @@ class PetWindow(QWidget):
             self.update()
 
     def _enter(self, state: State, anim: str, facing: float | None = None) -> None:
-        """The only way to change state. Animations always start from their first frame."""
+        """The only way to change state. Animations start from their first frame, after the way into it."""
         if facing is None:
             facing = self._facing()
         if anim != "evolve":
             self._evolving_from = None
+        self._bridge = self._way_to(state, anim)
         self._state, self._anim = state, anim
         self._frame, self._frame_ms = 0, 0.0
         self._turn_from(facing)
@@ -369,6 +382,31 @@ class PetWindow(QWidget):
         self._timer.setInterval(self._interval())
         self._place()
         self.update()
+
+    def _way_to(self, state: State, anim: str) -> list[tuple[str, int]]:
+        """The frames that lead from what's on screen to the new animation. None when something is sudden."""
+        if {state, self._state} & {State.DRAG, State.FALL} or not self.isVisible():
+            return []
+        stage = self._stage()
+        new = self._book.info(anim, stage)
+        if anim == "evolve" or anim.startswith("chase_") or not new.enters:
+            return []  # the next part of a hunt follows at once
+        if self._bridge:  # still on the way: turn back from here
+            shown, frame = self._bridge[0]
+            out = [(shown, i) for i in range(frame, self._book.info(shown, stage).frames - 1, -1)]
+        elif anim != self._anim:
+            out = [(self._anim, i) for i in self._info().way_out()]
+        else:
+            return []
+        return out + [(anim, i) for i in new.way_in()]
+
+    def _shown(self) -> tuple[str, int, int]:
+        """The animation, form and frame on screen."""
+        anim, frame = self._bridge[0] if self._bridge else (self._anim, self._frame)
+        return anim, self._stage(), frame
+
+    def _shown_info(self) -> AnimInfo:
+        return self._book.info(self._shown()[0], self._stage())
 
     def _interval(self) -> int:
         if self._state is State.STROLL or self._moves():
@@ -447,7 +485,7 @@ class PetWindow(QWidget):
 
     def _foot_line(self) -> float:
         """From the top of the window down to the feet, in logical pixels."""
-        info = self._info()
+        info = self._shown_info()
         return (info.h - info.ground + FOOT_DEPTH) * self._unit()
 
     def _half_width(self) -> float:
@@ -463,7 +501,7 @@ class PetWindow(QWidget):
 
     def _place(self) -> None:
         """Place the window so the feet are exactly at `_feet`."""
-        info = self._info()
+        info = self._shown_info()
         unit = self._unit()
         size = QSize(math.ceil(info.w * unit), math.ceil(info.h * unit))
         corner = QPoint(round(self._feet.x() - info.w * unit / 2), round(self._feet.y() - self._foot_line()))
@@ -563,10 +601,10 @@ class PetWindow(QWidget):
     # --- drawing ---
 
     def _mirrored(self) -> bool:
-        return self._direction < 0 and self._moves()  # the art always moves right
+        return self._direction < 0 and self._shown_info().speed != 0  # the art always moves right
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        info = self._info()
+        info = self._shown_info()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)
         painter.scale(self._unit(), self._unit())
@@ -578,13 +616,14 @@ class PetWindow(QWidget):
 
     def _picture(self) -> QPixmap:
         """The current frame: the ready-made sprite, or drawn from voxels while turned."""
-        anim, stage, frame = self._anim, self._stage(), self._frame
-        if not self._turn:
-            return self._book.frames(anim, stage)[frame]
-        key = (anim, stage, frame, round(self._turn, 2))
+        anim, stage, frame = self._shown()
+        key = (anim, stage, frame, round(self._turn, 2) if self._turn else None)
         if key != self._picture_key:
             self._picture_key = key
-            self._picture_cache = QPixmap.fromImage(self._turntable.image(*key))
+            if self._turn:
+                self._picture_cache = QPixmap.fromImage(self._turntable.image(anim, stage, frame, key[3]))
+            else:
+                self._picture_cache = self._book.frame(anim, stage, frame)
         return self._picture_cache
 
     def _is_solid(self, position: QPointF) -> bool:
