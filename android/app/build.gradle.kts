@@ -24,6 +24,17 @@ android {
     sourceSets["test"].resources.srcDir(repo.resolve("tests/shared"))
     androidResources { ignoreAssetsPattern = "!*.vox" }
 
+    // Releases are signed with a key only the owner has. See CONTRIBUTING.md.
+    System.getenv("THAN_KEYSTORE")?.takeIf(String::isNotEmpty)?.let { keystore ->
+        signingConfigs.create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("THAN_KEYSTORE_PASSWORD")
+            keyAlias = "than"
+            keyPassword = System.getenv("THAN_KEYSTORE_PASSWORD")
+        }
+        buildTypes["release"].signingConfig = signingConfigs["release"]
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

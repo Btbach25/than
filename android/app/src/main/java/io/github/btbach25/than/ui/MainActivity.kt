@@ -144,7 +144,6 @@ class MainActivity : Activity() {
         }
         return ScrollView(this).apply {
             isFillViewport = true
-            clipToPadding = false
             addView(page)
             setOnApplyWindowInsetsListener { view, insets ->
                 if (Build.VERSION.SDK_INT >= 30) {

@@ -149,7 +149,7 @@ class OnDeviceTest {
             view.layout(0, 0, width, height)
             val picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(picture))
-            val folder = File(context.getExternalFilesDir(null), "shots").apply { mkdirs() }
+            val folder = File(context.filesDir, "shots").apply { mkdirs() }
             File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }

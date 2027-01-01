@@ -17,6 +17,7 @@ A voxel dragon that lives on your taskbar and keeps an eye on your PC. When the 
 - **Knows when to be quiet:** in full-screen apps it fades and lets clicks through, and only speaks up about overheating or a dying battery.
 - **Entertains itself:** 42 idle tricks, from juggling to skateboarding, plus strolls and hunting trips. Tick **Stay in place** in its menu to keep it on one spot.
 - **Looks after you too:** optional reminders to drink water and go to bed, care points to buy it snacks, and a one-line expense log (`coffee 35k`).
+- **Comes along on your phone (optional):** an [Android app](docs/USER_GUIDE.md#on-an-android-phone) with home screen widgets, news when Claude is done, and a Than that walks over your other apps.
 - **Grows up:** 10 hours together unlock its teenage form and 50 hours the adult one. You can go back to an earlier look in Settings.
 
 ![Some of its idle tricks](docs/images/idle.gif)
@@ -77,7 +78,7 @@ Than itself sends nothing over the internet, and nothing at all unless you pair 
 
 Bug reports and ideas are welcome in Issues. Only the owner pushes to this repository; [Contributing](CONTRIBUTING.md) explains how to run the code, test it and suggest a change.
 
-[Architecture](docs/ARCHITECTURE.md) explains the layers and the mood rules. [Test cases](docs/TEST_CASES.md) lists what is tested automatically and what has to be tried by hand on Windows. [Changelog](CHANGELOG.md) lists what is new in each version.
+[Architecture](docs/ARCHITECTURE.md) explains the layers and the mood rules. [Test cases](docs/TEST_CASES.md) lists what is tested automatically and what has to be tried by hand. [Changelog](CHANGELOG.md) lists what is new in each version.
 
 The art is drawn by code. Edit `tools/dragon.js`, then run `python tools/build_sprites.py` (needs Node.js) to rebuild all of it.
 

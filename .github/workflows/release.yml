@@ -24,8 +24,39 @@ jobs:
           name: than-mac
           path: dist/than-mac.zip
 
+  # Only once the owner has added a signing key. See CONTRIBUTING.md.
+  android:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+      THAN_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE && '/tmp/than.keystore' }}
+      THAN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - if: env.KEYSTORE != ''
+        uses: actions/checkout@v4
+      - if: env.KEYSTORE != ''
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - if: env.KEYSTORE != ''
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - if: env.KEYSTORE != ''
+        run: |
+          base64 -d <<< "$KEYSTORE" > "$THAN_KEYSTORE"
+          gradle -p android testReleaseUnitTest assembleRelease
+          mv android/app/build/outputs/apk/release/app-release.apk than.apk
+      - if: env.KEYSTORE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: than-android
+          path: than.apk
+
   release:
-    needs: mac
+    needs: [mac, android]
     runs-on: windows-latest
     env:
       QT_QPA_PLATFORM: offscreen
@@ -48,5 +79,6 @@ jobs:
       - run: git archive --format=zip --prefix=than/ -o than.zip HEAD
       - uses: actions/download-artifact@v4
         with:
-          name: than-mac
-      - run: gh release create "$TAG" than.zip than-mac.zip --target "$GITHUB_SHA" --title "Than $TAG" --notes-file notes.md
+          pattern: than-*
+          merge-multiple: true
+      - run: gh release create "$TAG" than.zip than-mac.zip $(ls than.apk 2>/dev/null || true) --target "$GITHUB_SHA" --title "Than $TAG" --notes-file notes.md
