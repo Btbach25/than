@@ -3,7 +3,7 @@
 Both hold a 32-byte key that only ever travels as a QR code from screen to camera. Every message is
 AES-256-GCM: [12-byte nonce][ciphertext and tag]. Over TCP a 4-byte big-endian length comes first.
 
-The phone asks {"n": random, "after": id of the last news, "seen": the Claude state it knows, "wait": seconds}.
+The phone asks {"n": random, "after": last news id, "seen": Claude state it knows, "wait": seconds}.
 A waiting question is answered as soon as there is news or Claude's state differs from "seen". The answer
 repeats "n", so an old answer can't be passed off as a new one. Anyone without the key gets no reply at all.
 """
