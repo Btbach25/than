@@ -68,6 +68,7 @@ class Sampler:
             net_ok=self._safe("net", _net_ok, None),
             idle_seconds=self._safe("idle", native.idle_seconds, 0.0),
             fullscreen=self._safe("fullscreen", native.is_fullscreen_app, False),
+            screens=self._safe("screens", native.screen_count, None),
         )
 
     def top_processes(self, by: str = "ram", n: int = 7) -> list[ProcInfo]:

@@ -27,6 +27,7 @@ class Tray(QSystemTrayIcon):
     open_panel = Signal()
     open_settings = Signal()
     open_incidents = Signal()
+    open_week = Signal()
     stay_changed = Signal(bool)
     mute_changed = Signal(bool)
     quit_requested = Signal()
@@ -42,6 +43,7 @@ class Tray(QSystemTrayIcon):
         self._visible_action = self.menu.addAction("Hide Than", lambda: self.toggle_visible.emit())
         self.menu.addAction("PC stats", lambda: self.open_panel.emit())
         self.menu.addAction("Settings", lambda: self.open_settings.emit())
+        self.menu.addAction("Weekly report", lambda: self.open_week.emit())
         self.menu.addAction("Crash log", lambda: self.open_incidents.emit())
         # Unlike toggled, triggered only fires on user clicks, so set_stay and set_muted can't loop.
         self._stay_action = self.menu.addAction("Stay in place")

@@ -8,8 +8,9 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
-from than.core.types import CrashInfo
-from than.monitor.incidents import LOOKBACK_S, IncidentLog, build_incident
+from than.core.types import CrashInfo, Snapshot
+from than.core.week import sum_up, week_start
+from than.monitor.incidents import KEEP, LOOKBACK_S, IncidentKind, IncidentLog, build_incident
 from than.monitor.sampler import Sampler
 from than.monitor.session import SessionGuard
 from than.monitor.store import Store
@@ -19,6 +20,7 @@ log = logging.getLogger(__name__)
 
 PRUNE_EVERY_S = 24 * 3600
 BEAT_EVERY_S = 10
+APPS_EVERY_S = 300  # listing processes costs more than a sample
 TOKENS_EVERY_MS = 15_000
 TOKENS_CATCH_UP_MS = 500  # while old logs are still being read
 
@@ -30,6 +32,7 @@ class MonitorWorker(QObject):
     crashed = Signal(object)  # CrashInfo
     processes = Signal(object)  # list[ProcInfo]
     tokens = Signal(object)  # TokenReport
+    week = Signal(object)  # Week
     finished = Signal()
 
     def __init__(self, folder: Path, sample_s: int, keep_days: int, last_error: str | None = None) -> None:
@@ -41,6 +44,7 @@ class MonitorWorker(QObject):
         self._keep_days = keep_days
         self._last_prune = 0.0
         self._last_beat = 0.0
+        self._last_apps = time.time()  # not right at startup, when everything is busy
         self._sampler: Sampler | None = None
         self._store: Store | None = None
         self._session: SessionGuard | None = None
@@ -78,6 +82,17 @@ class MonitorWorker(QObject):
     def fetch_processes(self, by: str) -> None:
         if self._sampler:
             self.processes.emit(self._sampler.top_processes(by=by))
+
+    @Slot(float)
+    def fetch_week(self, hot_from: float) -> None:
+        if not self._store:
+            return
+        now = time.time()
+        since = week_start(now)
+        incidents = IncidentLog(self._folder / "incidents.jsonl").recent(KEEP)
+        crashes = [item.ended_at for item in incidents if item.kind is IncidentKind.MACHINE]
+        apps = self._store.heaviest_apps(since)
+        self.week.emit(sum_up(self._store.week_rows(since), crashes, apps, hot_from, now))
 
     @Slot(bool)
     def count_tokens(self, on: bool) -> None:
@@ -137,4 +152,13 @@ class MonitorWorker(QObject):
         if abs(snap.ts - self._last_prune) >= PRUNE_EVERY_S:
             self._store.prune(self._keep_days, snap.ts)
             self._last_prune = snap.ts
+        self._note_heaviest(snap)
         self.sampled.emit(snap)
+
+    def _note_heaviest(self, snap: Snapshot) -> None:
+        """For the weekly report. Not during a game, and not while the computer is left alone."""
+        if snap.fullscreen or snap.idle_seconds > APPS_EVERY_S or snap.ts - self._last_apps < APPS_EVERY_S:
+            return
+        self._last_apps = snap.ts
+        if self._sampler and self._store and (top := self._sampler.top_processes(by="ram", n=1)):
+            self._store.add_heaviest(top[0].name, APPS_EVERY_S / 60, snap.ts)

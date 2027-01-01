@@ -61,6 +61,12 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall.ps1
           if ($LASTEXITCODE -ne 0 -or (Test-Path $app) -or (Test-Path $link)) { exit 1 }
           exit 0
+      - run: git archive --format=zip --prefix=than/ -o than.zip HEAD
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: than-windows
+          path: than.zip
 
   mac-app:
     runs-on: macos-latest

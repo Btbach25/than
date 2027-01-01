@@ -61,7 +61,7 @@ def test_round_trip_keeps_types(store):
 
 def test_columns_match_snapshot(store):
     columns = [row[1] for row in store._db.execute("PRAGMA table_info(samples)")]
-    assert columns == [f.name for f in fields(Snapshot) if f.name != "heat"]
+    assert set(columns) == {f.name for f in fields(Snapshot)}
 
 
 def test_recent_is_a_sorted_window(store):
@@ -173,3 +173,28 @@ def test_locked_corrupt_file_disables_history(path, monkeypatch):
 def test_close_twice(store):
     store.close()
     assert_disabled(store)
+
+
+def test_a_file_from_an_older_version_gets_the_new_columns(path):
+    path.parent.mkdir(parents=True)
+    old = sqlite3.connect(path, isolation_level=None)
+    old.executescript(store_module._SCHEMA)
+    old.execute("INSERT INTO samples (ts, idle_seconds, fullscreen) VALUES (10, 0, 0)")
+    old.close()
+    for _ in range(2):  # opening it again changes nothing
+        store = Store(path)
+        store.add(Snapshot(ts=20, heat=1, screens=2))
+        store.close()
+    store = Store(path)
+    snaps = store.recent(100, now=50)
+    store.close()
+    assert [(s.ts, s.heat, s.screens) for s in snaps] == [(10, None, None), (20, 1, 2), (20, 1, 2)]
+
+
+def test_heaviest_apps_add_up_and_are_pruned(store):
+    now = 100 * DAY
+    for name, age in (("Chrome", 0), ("Chrome", 0), ("Code", 1), ("Old", 40)):
+        store.add_heaviest(name, 5, now - age * DAY)
+    assert store.heaviest_apps(now - 3 * DAY) == {"Chrome": 10, "Code": 5}
+    store.prune(30, now)
+    assert "Old" not in store.heaviest_apps(0)

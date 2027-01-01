@@ -171,6 +171,8 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | HI-04 | Corrupt history file | Put junk in `history.db` | Set aside, and a new file is made | `test_corrupt_file_is_set_aside` |
 | HI-05 | Corruption while running | The file breaks while in use | Recreated, and recording goes on | `test_corruption_while_running_starts_over` |
 | HI-06 | Folder can't be written | Put a file where the folder should be | Than runs without history | `test_read_only_data_folder` |
+| HI-07 | File from an older version | Open it with this version | The new columns are added, old samples stay | `test_a_file_from_an_older_version_gets_the_new_columns` |
+| HI-08 | Heaviest app | Use the PC for a while | Noted every 5 minutes, not in games or while away | `test_heaviest_app_is_noted_every_five_minutes` |
 
 ## Sudden shutdowns
 
@@ -201,6 +203,19 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | LG-09 | Open the log repeatedly | Choose Crash log three times | Only one window | `test_only_one_incidents_window` |
 | LG-10 | An error on every tick | The same error many times | Logged only a few times | `test_repeated_error_does_not_flood_the_log` |
 | LG-11 | A real crash on Windows | See the list to try by hand | The right kind of entry | Manual |
+| LG-12 | The 10 minutes before | The PC cuts out | The entry keeps them and draws a chart | `test_the_last_ten_minutes_are_kept_with_the_crash` |
+| LG-13 | Screen unplugged just before | Unplug a screen, then cut the power | The entry says so | `test_a_screen_unplugged_just_before_is_mentioned` |
+| LG-14 | Entries from older versions | Open the log | They still show, without a chart | `test_old_entries_without_a_trail_still_open` |
+
+## Weekly report
+
+| ID | Situation | Steps | Expected | Checked by |
+|---|---|---|---|---|
+| WK-01 | Hours per day | Turn the PC on and off | Time it was off isn't counted | `test_hours_per_day_skip_the_time_it_was_off` |
+| WK-02 | Overheating | Get hot twice, with a short break in one | Two spells, and the highest temperature | `test_heat_is_counted_in_spells` |
+| WK-03 | Open the report | Menu, **Weekly report** | One window with the last 7 days | `test_weekly_report_opens_from_the_menu` |
+| WK-04 | A new week begins | Keep Than open | Than mentions the report once | `test_a_new_week_is_mentioned_once` |
+| WK-05 | No data yet | Open it on the first day | It says so | `test_an_empty_week` |
 
 ## Claude Code
 

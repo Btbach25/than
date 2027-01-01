@@ -6,6 +6,7 @@ import pytest
 
 from than.core.types import CrashInfo, Snapshot
 from than.monitor.incidents import Incident, IncidentKind, IncidentLog, build_incident
+from than.ui.charts import TrailChart
 from than.ui.incidents_dialog import EMPTY_TEXT, IncidentsDialog, describe
 
 MACHINE = CrashInfo(last_seen=1000.0, unexpected_shutdown=True)
@@ -94,3 +95,41 @@ def test_dialog_shows_rows_or_an_empty_message(qtbot, tmp_path):
     assert len(dialog.findChildren(QFrame, "incident")) == 2
     texts = [label.text() for label in dialog.findChildren(QLabel)]
     assert "ValueError: x" in texts and "Unknown time" in texts
+
+
+def machine_dying():
+    """Ten minutes of samples, with a screen unplugged three minutes before the end."""
+    return [
+        Snapshot(ts=400 + i * 3, gpu_temp=60 + i / 10, ram_percent=50, screens=2 if i < 140 else 1)
+        for i in range(201)
+    ]
+
+
+def test_the_last_ten_minutes_are_kept_with_the_crash(journal):
+    journal.add(build_incident(MACHINE, 2000.0, machine_dying(), None))
+    trail = journal.recent()[0].trail
+    assert 55 <= len(trail) <= 61
+    assert trail[0].before_s > trail[-1].before_s == 0
+    assert trail[-1].gpu_temp == 80 and trail[-1].cpu_percent is None
+
+
+def test_a_screen_unplugged_just_before_is_mentioned():
+    text = describe(build_incident(MACHINE, 2000.0, machine_dying(), None))
+    assert "1 screen, changed from 2 about 3 min before" in text
+
+
+def test_the_chart_describes_itself_and_draws_gaps(qtbot):
+    points = [
+        p for p in build_incident(MACHINE, 2000.0, machine_dying(), None).trail if not 100 < p.before_s < 200
+    ]
+    chart = TrailChart(points)
+    qtbot.addWidget(chart)
+    chart.resize(400, 140)
+    assert [line.label for line in chart.lines] == ["GPU", "RAM"]  # nothing is known about the CPU
+    assert "GPU: 80 °C at the end, 80 at most" in chart.toolTip()
+    assert not chart.grab().isNull()
+
+
+def test_old_entries_without_a_trail_still_open(journal, tmp_path):
+    (tmp_path / "incidents.jsonl").write_text('{"kind": "machine", "ended_at": 1, "noticed_at": 2}\n')
+    assert journal.recent()[0].trail == ()

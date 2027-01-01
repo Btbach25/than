@@ -25,6 +25,7 @@ from than.core.config import Config, data_dir, load_config, save_config
 from than.core.growth import Growth
 from than.core.lines import mood_text
 from than.core.types import CrashInfo, Decision, Mood, Snapshot
+from than.core.week import Week, week_number
 from than.monitor.autostart import is_autostart, set_autostart
 from than.monitor.incidents import IncidentLog
 from than.ui.incidents_dialog import IncidentsDialog
@@ -33,6 +34,7 @@ from than.ui.pet_window import PetWindow
 from than.ui.settings_dialog import SettingsDialog
 from than.ui.sprites import SpriteBook
 from than.ui.tray import Tray
+from than.ui.week_dialog import WeekDialog
 from than.worker import MonitorWorker
 
 log = logging.getLogger(__name__)
@@ -41,6 +43,7 @@ IDLE_GAP_MS = (18_000, 40_000)  # from the start of one trick to the start of th
 IDLE_MIN_MS = 8_000  # every trick runs at least this long
 STROLL_CHANCE = 0.2
 HUNT_CHANCE = 0.2
+WEEK_LINE = "A new week! Right-click me to see how the last one went."
 HUNT_SCENES = ("sneak_", "chase_", "catch_", "miss_")
 CALM_MOODS = {Mood.IDLE, Mood.CHARGING, Mood.BUSY, Mood.SLEEPING}  # these give way to Claude's news
 PLAYFUL_MOODS = {Mood.IDLE, Mood.CHARGING}  # plugged in all day should still mean playtime
@@ -72,6 +75,7 @@ class ThanApp(QObject):
     _configure_worker = Signal(int, int)
     _fetch_processes = Signal(str)
     _count_tokens = Signal(bool)
+    _fetch_week = Signal(float)
     _stop_worker = Signal()
 
     def __init__(self, folder: Path, rng: random.Random | None = None, last_error: str | None = None) -> None:
@@ -91,6 +95,7 @@ class ThanApp(QObject):
         self._crash_note: str | None = None  # when the PC cut out; stays on the panel until it closes
         self._dialog: SettingsDialog | None = None
         self._incidents: QDialog | None = None
+        self._week: QDialog | None = None
         self._stopped = False
 
         self.brain = Brain(self.config, self._rng)
@@ -130,6 +135,8 @@ class ThanApp(QObject):
         self._configure_worker.connect(self.worker.configure)
         self._fetch_processes.connect(self.worker.fetch_processes)
         self._count_tokens.connect(self.worker.count_tokens)
+        self._fetch_week.connect(self.worker.fetch_week)
+        self.worker.week.connect(self._show_week)
         self._stop_worker.connect(self.worker.stop)
 
         self.pet.petted.connect(self._on_petted)
@@ -147,6 +154,7 @@ class ThanApp(QObject):
         self.tray.open_panel.connect(self.open_panel)
         self.tray.open_settings.connect(self.open_settings)
         self.tray.open_incidents.connect(self.open_incidents)
+        self.tray.open_week.connect(self.open_week)
         self.tray.stay_changed.connect(self.set_stay)
         self.tray.mute_changed.connect(self.set_muted)
         self.tray.quit_requested.connect(QApplication.quit)
@@ -203,10 +211,21 @@ class ThanApp(QObject):
         self._snap = snap
         self._apply(snap, self.brain.update(snap))
         self._grow(snap)
+        self._mention_week(snap.ts)
         if self.panel.isVisible():
             self.panel.update_stats(snap, self._panel_title())
         else:
             self._crash_note = None
+
+    def _mention_week(self, now: float) -> None:
+        """Once in a new week, and only when Than has nothing else to say."""
+        this_week = week_number(now)
+        if this_week == self.config.week_told or self._mood is not Mood.IDLE or not self.pet.isVisible():
+            return
+        if self.config.week_told and self._can_chat():
+            self.pet.say(WEEK_LINE)
+        self.config = replace(self.config, week_told=this_week)
+        self._save()
 
     def _grow(self, snap: Snapshot) -> None:
         away = snap.idle_seconds >= self.config.idle_sleep_s
@@ -403,6 +422,25 @@ class ThanApp(QObject):
         if self._incidents is closed:  # another window may already have replaced it
             self._incidents = None
 
+    def open_week(self) -> None:
+        self._fetch_week.emit(float(self.config.gpu_hot))  # _show_week() gets the answer
+
+    def _show_week(self, week: Week) -> None:
+        if self._stopped:
+            return
+        if self._week:
+            self._week.close()
+        dialog = WeekDialog(week)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.finished.connect(lambda _result: self._forget_week(dialog))
+        self._week = dialog
+        dialog.show()
+        self._activate()
+
+    def _forget_week(self, closed: QDialog) -> None:
+        if self._week is closed:
+            self._week = None
+
     def _show_menu(self, pos: QPoint) -> None:
         self.tray.menu.popup(pos)
 
@@ -449,7 +487,9 @@ class ThanApp(QObject):
         """Position and mute may have changed elsewhere while the dialog was open: keep the current ones."""
         if config.claude != is_connected() or config.claude != self.config.claude:
             config = replace(config, claude=self._toggle_claude(config.claude))
-        self.apply_config(replace(config, pos_x=self.config.pos_x, muted=self.config.muted))
+        self.apply_config(
+            replace(config, pos_x=self.config.pos_x, muted=self.config.muted, week_told=self.config.week_told)
+        )
 
     def set_stay(self, stay: bool) -> None:
         self.apply_config(replace(self.config, walk=not stay))

@@ -20,11 +20,24 @@ log = logging.getLogger(__name__)
 KEEP = 200  # how many recent incidents are kept
 LOOKBACK_S = 600.0  # look at the 10 minutes before it
 DETAIL_LIMIT = 4000
+TRAIL_STEP_S = 10.0  # one point per 10 seconds is plenty for a small chart
 
 
 class IncidentKind(StrEnum):
     MACHINE = "machine"  # the whole PC cut out
     APP = "app"  # only Than crashed or was killed
+
+
+@dataclass(frozen=True, slots=True)
+class TrailPoint:
+    """The highest readings within one short step before the end."""
+
+    before_s: float  # seconds before the end
+    gpu_temp: float | None = None
+    cpu_percent: float | None = None
+    ram_percent: float | None = None
+    heat: int | None = None  # Macs only
+    screens: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +53,8 @@ class Incident:
     battery_percent: float | None = None
     plugged: bool | None = None
     detail: str | None = None  # traceback, only for app crashes
+    screens: int | None = None
+    trail: tuple[TrailPoint, ...] = ()  # the last 10 minutes, oldest first
 
 
 def build_incident(crash: CrashInfo, now: float, history: Iterable[Snapshot], detail: str | None) -> Incident:
@@ -48,9 +63,10 @@ def build_incident(crash: CrashInfo, now: float, history: Iterable[Snapshot], de
     last = samples[-1] if samples else Snapshot(ts=crash.last_seen)
     temps = [s.gpu_temp for s in samples if s.gpu_temp is not None]
     kind = IncidentKind.MACHINE if crash.unexpected_shutdown else IncidentKind.APP
+    ended_at = max(crash.last_seen, last.ts)
     return Incident(
         kind=kind,
-        ended_at=max(crash.last_seen, last.ts),
+        ended_at=ended_at,
         noticed_at=now,
         gpu_temp=last.gpu_temp,
         gpu_temp_max=max(temps, default=None),
@@ -60,7 +76,26 @@ def build_incident(crash: CrashInfo, now: float, history: Iterable[Snapshot], de
         battery_percent=last.battery_percent,
         plugged=last.plugged,
         detail=detail[-DETAIL_LIMIT:] if detail and kind is IncidentKind.APP else None,
+        screens=last.screens,
+        trail=build_trail(samples, ended_at),
     )
+
+
+def build_trail(samples: Iterable[Snapshot], ended_at: float) -> tuple[TrailPoint, ...]:
+    steps: dict[int, list[Snapshot]] = {}
+    for snap in samples:
+        before = ended_at - snap.ts
+        if 0 <= before <= LOOKBACK_S:
+            steps.setdefault(int(before // TRAIL_STEP_S), []).append(snap)
+    points = []
+    for step in sorted(steps, reverse=True):
+        snaps = steps[step]
+        highest = {
+            name: max((v for s in snaps if (v := getattr(s, name)) is not None), default=None)
+            for name in ("gpu_temp", "cpu_percent", "ram_percent", "heat")
+        }
+        points.append(TrailPoint(step * TRAIL_STEP_S, screens=snaps[-1].screens, **highest))
+    return tuple(points)
 
 
 class IncidentLog:
@@ -103,6 +138,7 @@ def _parse(line: str) -> Incident | None:
     try:
         raw = {k: v for k, v in json.loads(line).items() if k in known}
         raw["kind"] = IncidentKind(raw["kind"])
+        raw["trail"] = tuple(TrailPoint(**point) for point in raw.get("trail") or ())
         raw["ended_at"], raw["noticed_at"] = float(raw["ended_at"]), float(raw["noticed_at"])
         return Incident(**raw)
     except (ValueError, KeyError, TypeError, AttributeError) as exc:

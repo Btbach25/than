@@ -56,7 +56,7 @@ This is a trial version for macOS 14 or newer.
 | Scroll on it, or drag with the right button | Turn it around; tricks still play at their proper angle, and it faces you again after a few seconds |
 | Right-click, or right-click the tray icon | Open the menu |
 
-The menu has **Hide Than**, **PC stats**, **Settings**, **Crash log**, **Stay in place**, **Do not disturb** and **Quit**.
+The menu has **Hide Than**, **PC stats**, **Settings**, **Weekly report**, **Crash log**, **Stay in place**, **Do not disturb** and **Quit**.
 
 When the PC is fine, Than looks at you, wags its tail and blinks. Every 18 to 40 seconds it does one of its 42 tricks, takes a stroll, or hunts a chicken, a rabbit or a crab.
 
@@ -117,6 +117,14 @@ Under **Settings, Look** you can go back to any form you've unlocked. **Newest**
 ## Crash log
 
 Every time the PC cuts out or Than crashes, an entry is saved with the time, the last temperature, the peak of the 10 minutes before, RAM and battery. Open it from the menu. Than can say when it happened, not why. A temperature near the limit is a hint about heat, and a normal one points elsewhere, for example to power or a driver.
+
+If there were measurements, the entry also has a chart of the last 10 minutes, and says how many screens were in use and whether that had just changed. The right edge of the chart is the moment the PC cut out.
+
+## Weekly report
+
+Right-click Than and choose **Weekly report** for the last 7 days: hours the PC was on, how often it got too hot, the highest GPU temperature, average RAM, the app that used the most RAM, and how often the PC cut out. Than mentions it once at the start of a new week.
+
+To know the heaviest app, Than notes the name of the app using the most RAM every 5 minutes, except in full-screen apps or while you're away. The names stay on your computer and are deleted with the other measurements.
 
 ## Claude Code
 
