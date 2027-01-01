@@ -65,7 +65,7 @@ This is an independent project, not made or endorsed by Anthropic.
 
 ## Privacy
 
-Than itself sends nothing anywhere. If you link it with Claude, it runs your own Claude Code to ask for your limits, and Claude Code contacts Anthropic as it always does. Measurements stay in `%LOCALAPPDATA%\Than` and are deleted after 30 days; the crash log keeps the latest 200 entries. When linked with Claude Code, it stores only event types and usage percentages, never chat text. Counting tokens is off until you turn it on. It opens the logs of Claude Code and Codex, which also hold your chats, but keeps only the numbers. Than doesn't log keys, take screenshots, read window titles, touch other processes or need Administrator rights.
+Than itself sends nothing over the internet, and nothing at all unless you pair your phone. The phone gets numbers only, encrypted, on your own network. If you link it with Claude, it runs your own Claude Code to ask for your limits, and Claude Code contacts Anthropic as it always does. Measurements stay in `%LOCALAPPDATA%\Than` and are deleted after 30 days; the crash log keeps the latest 200 entries. When linked with Claude Code, it stores only event types and usage percentages, never chat text. Counting tokens is off until you turn it on. It opens the logs of Claude Code and Codex, which also hold your chats, but keeps only the numbers. Than doesn't log keys, take screenshots, read window titles, touch other processes or need Administrator rights.
 
 ## Limits
 

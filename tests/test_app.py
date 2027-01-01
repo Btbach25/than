@@ -1382,3 +1382,43 @@ def test_collection_opens_and_plays(shown):
     assert shown.pet.anim == "yoyo"
     shown._collection.close()
     assert shown._collection is None
+
+
+# --- the phone ---
+
+
+def test_phone_link_is_off_until_turned_on(shown):
+    shown.start()
+    assert not shown.phone.running
+    shown.tray.open_phone.emit()
+    shown.phone._wanted_port = 0
+    shown._phone.switch.click()
+    assert shown.phone.running and shown.config.phone
+    shown.apply_config(replace(shown.config, walk=False))
+    assert shown.config.phone
+    shown.stop()
+    assert not shown.phone.running
+
+
+def test_phone_hears_about_claude_even_during_a_game(linked):
+    feed(linked, time.time(), fullscreen=True)
+    from_claude(linked, ClaudeEvent.REPORTED)
+    assert [n.kind for n in linked.phone._news] == ["claudedone"]
+    linked.set_muted(True)
+    from_claude(linked, ClaudeEvent.WAITING)
+    assert len(linked.phone._news) == 1
+
+
+def test_phone_hears_about_overheating(shown):
+    feed(shown, seconds=90, gpu_temp=95.0)
+    assert [n.kind for n in shown.phone._news] == ["hot"]
+
+
+def test_phone_status_follows_the_settings(linked):
+    feed(linked, time.time())
+    from_claude(linked, ClaudeEvent.STARTED)
+    linked._remember_tokens(object())
+    status = linked._phone_status()
+    assert status["claude"]["state"] == "working" and status["pc"]["ram"] == 40.0
+    linked.config = replace(linked.config, claude=False)
+    assert "claude" not in linked._phone_status()

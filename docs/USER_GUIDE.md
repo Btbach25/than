@@ -56,7 +56,7 @@ This is a trial version for macOS 14 or newer.
 | Scroll on it, or drag with the right button | Turn it around; tricks still play at their proper angle, and it faces you again after a few seconds |
 | Right-click, or right-click the tray icon | Open the menu |
 
-The menu has **Hide Than**, **PC stats**, **Settings**, **Weekly report**, **Crash log**, **Feed Than**, **Collection**, **Add an expense**, **Expenses**, **Stay in place**, **Do not disturb** and **Quit**.
+The menu has **Hide Than**, **PC stats**, **Settings**, **Phone**, **Weekly report**, **Crash log**, **Feed Than**, **Collection**, **Add an expense**, **Expenses**, **Stay in place**, **Do not disturb** and **Quit**.
 
 When the PC is fine, Than looks at you, wags its tail and blinks. Every 18 to 40 seconds it does one of its 42 tricks, takes a stroll, or hunts a chicken, a rabbit or a crab.
 
@@ -154,6 +154,14 @@ Choose **Add an expense** and type what and how much, then press Enter. On Windo
 
 Than guesses the category from the words, in English or Vietnamese. **Expenses** shows a month, lets you delete entries and saves everything as CSV. They stay in `expenses.db` on your computer and are never deleted by themselves.
 
+## Phone
+
+Choose **Phone** in the menu, tick **Share with my phone** and scan the code with the Than app for Android. If Windows asks about the firewall, allow private networks. The phone then shows your PC's and Claude's numbers and tells you when Claude is done.
+
+- Both must be on the same Wi-Fi. Away from home the phone shows the last numbers and their time.
+- The code is the key. Anyone who scans it can read these numbers on your network, so don't share a picture of it. **Unpair all phones** makes a new one.
+- The phone gets numbers, moods and Than's own lines. It never gets app names, files, chats or expenses.
+
 ## Claude Code
 
 Tick **Link with Claude** in Settings and open a new Claude Code session.
@@ -178,6 +186,7 @@ Everything is in `%LOCALAPPDATA%\Than`:
 | `history.db` | Measurements of the last 30 days |
 | `care.json` | Care points and the collection |
 | `expenses.db` | Your expenses |
+| `phone.json` | The key shared with your phone |
 | `incidents.jsonl` | The latest 200 crashes |
 | `session.json` | The heartbeat used to notice sudden shutdowns |
 | `than.log` | Errors, for bug reports |
