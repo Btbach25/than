@@ -285,6 +285,8 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | AN-18 | Claude works | Than is out | It stays and forges iron, on a cloud if it's flying | `staysPutWhileClaudeWorks` |
 | AN-19 | Landscape, widget on the home screen, restart | `tools/android_check.sh` | Than makes room, the widget scrolls and changes its look, all comes back | Manual |
 | AN-20 | A Samsung phone | Install, pair, lock the phone, let Claude finish | The news arrives while locked | Manual |
+| AN-21 | Smooth changes | Start an animation that isn't loaded | The screen never waits for it | `changingAnimationsNeverHoldsUpTheScreen` |
+| AN-22 | Stay in one place | Turn it on while Than flies | It hovers there and does tricks, until turned off | `staysInOnePlace` |
 
 ## Claude Code
 

@@ -22,6 +22,7 @@ import io.github.btbach25.than.now
 import io.github.btbach25.than.ui.MainActivity
 import java.util.Calendar
 import java.util.Date
+import java.util.concurrent.Executors
 
 class SmallWidget : ThanWidget()
 
@@ -29,12 +30,18 @@ class MediumWidget : ThanWidget()
 
 abstract class ThanWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        Widgets.refresh(context)
+        refresh(context)
         RefreshJob.soon(context)
     }
 
+    /** Keeps the app alive until the widgets are drawn. */
+    private fun refresh(context: Context) {
+        val later = goAsync()
+        Widgets.refresh(context) { later?.finish() }
+    }
+
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
-        Widgets.refresh(context)
+        refresh(context)
 
     override fun onDeleted(context: Context, ids: IntArray) = ids.forEach { Memory(context).forgetWidget(it) }
 
@@ -46,7 +53,7 @@ abstract class ThanWidget : AppWidgetProvider() {
             TAB -> memory.setTab(id, intent.getIntExtra(TAB, 0))
             else -> return super.onReceive(context, intent)
         }
-        Widgets.refresh(context)
+        refresh(context)
     }
 
     companion object {
@@ -62,8 +69,18 @@ object Widgets {
     private fun ids(context: Context, manager: AppWidgetManager) = listOf(SmallWidget::class.java, MediumWidget::class.java)
         .flatMap { kind -> manager.getAppWidgetIds(ComponentName(context, kind)).map { it to kind } }
 
-    /** Redraw every widget from what is known now. Cheap if there are none. */
-    fun refresh(context: Context) {
+    private val painting = Executors.newSingleThreadExecutor()
+
+    /** Redraw every widget from what is known now, in the background. Cheap if there are none. */
+    fun refresh(context: Context, then: () -> Unit = {}) = painting.execute {
+        try {
+            draw(context.applicationContext)
+        } finally {
+            then()
+        }
+    }
+
+    private fun draw(context: Context) {
         val manager = AppWidgetManager.getInstance(context) ?: return
         val widgets = ids(context, manager)
         if (widgets.isEmpty()) return

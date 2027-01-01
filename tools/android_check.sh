@@ -74,6 +74,17 @@ tap "Let Than out over other apps"; sleep 2; shot app-bottom
 adb shell input keyevent KEYCODE_HOME; sleep 3; shot home
 # Pick Than up, and let go in the middle of the screen: it stays up there.
 adb shell input swipe $(than) 540 900 1500; sleep 3; shot flying
+# Then carry it around up there.
+adb shell dumpsys gfxinfo $app reset > /dev/null
+adb shell input swipe $(than) 800 1300 1500 & sleep 1; shot carried; wait $!
+adb shell input swipe $(than) 300 800 1500; sleep 1; shot carried-there
+adb shell dumpsys gfxinfo $app | grep -E "Total frames|Janky frames:|th percentile" | head -6
+
+# Stay there, from the notification.
+adb shell cmd statusbar expand-notifications; sleep 2
+tap "Stay there" || { shot no-button; exit 1; }
+sleep 2; shot stay; adb shell cmd statusbar collapse; sleep 1
+grep -q 'name="still" value="true"' <<< "$(adb shell run-as $app cat shared_prefs/than.xml)"
 
 touch "$demo/working"; sleep 5; shot claude-chip
 adb shell cmd statusbar expand-notifications; sleep 2; shot claude-working

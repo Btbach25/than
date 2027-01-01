@@ -724,7 +724,7 @@ function spin(m, axis, angle, cy, cz = 0) {
   m.v = v;
 }
 const CLOUD = 'sleep lowbattery claudelimit claudeworking typing marshmallow coffee gardening cooking fishing drums stargazing snowman punchingbag sandcastle painting ram swinglegs nodoff read guitar noodles cupcake crashed bedtime muted sweeping disk basketball jumprope lift'.split(' ');
-const GROUND_ONLY = /^(walk|fly|held|fall|land|evolve|(sneak|chase|catch|miss)_.*)$/;
+const GROUND_ONLY = /^(walk|fly|fall|land|evolve|(sneak|chase|catch|miss)_.*)$/;
 const AIRSET = {};
 Object.keys(ANIM).filter((n) => !GROUND_ONLY.test(n)).forEach((name) => {
   const a = ANIM[name], on = CLOUD.includes(name);

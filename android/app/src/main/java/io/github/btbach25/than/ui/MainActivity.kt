@@ -77,6 +77,13 @@ class MainActivity : Activity() {
 
     private val looks by lazy { LinearLayout(this) }
 
+    private val still by lazy {
+        blocks.switch("Stay in one place") {
+            memory.still = it
+            PetService.update(this)
+        }
+    }
+
     private var client: PcClient? = null
     private var askedAt = 0L
     private var pettedUntil = 0L
@@ -145,7 +152,8 @@ class MainActivity : Activity() {
             addView(blocks.card("This phone").apply { listOf(battery, heat, ram, disk).forEach(::addView) })
             addView(blocks.card("Than on this phone").apply {
                 addView(walk)
-                addView(blocks.note("It walks along the bottom and flies up now and then. Tap to pet it, drag it anywhere, hold it to open this app. It hides in landscape."))
+                addView(still)
+                addView(blocks.note("It walks along the bottom and flies up now and then. Tap to pet it, drag it anywhere, hold it to open this app. It hides in landscape. In one place it still does tricks, also in the air."))
             })
             addView(blocks.card("Widget").apply {
                 addView(blocks.note("Tap a look to use it. On the home screen, tap Than for the next one."))
@@ -230,6 +238,7 @@ class MainActivity : Activity() {
         showPhone(stats)
         showPc(status, now)
         walk.isChecked = memory.walking
+        still.isChecked = memory.still
         news.isChecked = memory.listening
         askPc()
     }
