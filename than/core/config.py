@@ -29,6 +29,7 @@ LIMITS: dict[str, tuple[float, float]] = {
     "keep_days": (1, 365),
     "scale": (1, 3),
     "look": (0, 3),
+    "week_told": (0, 999_999),
 }
 
 MAX_POS = 100_000  # wider than any set of monitors; larger numbers overflow in Qt
@@ -59,6 +60,8 @@ class Config:
     scale: int = 2
     look: int = 0  # the form to show; 0 is always the newest one unlocked
     pos_x: int | None = None  # x of the feet; None means the right corner
+    # memory
+    week_told: int = 0  # the last week whose report was announced, such as 202701
 
     def sanitized(self) -> Config:
         """A copy where every value has the right type and is within limits."""

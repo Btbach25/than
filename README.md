@@ -11,7 +11,8 @@ A voxel dragon that lives on your taskbar and keeps an eye on your PC. When the 
 - **Watches your PC:** graphics card, RAM, battery, disk, network and CPU load. When something happens it changes its act, says a line, then goes back to normal.
 - **Shows the numbers:** double-click it for a stats panel with three tabs: your PC, Claude, and the apps using the most RAM or CPU.
 - **Remembers sudden shutdowns:** after a crash it's dizzy and tells you when the PC cut out.
-- **Keeps a crash log:** every PC or app crash is saved with the temperature, RAM and battery just before it.
+- **Keeps a crash log:** every PC or app crash is saved with a chart of the 10 minutes before it.
+- **Sums up your week:** hours, heat, crashes and the app that used the most RAM.
 - **Links with Claude Code (optional):** it forges iron while Claude works, holds up a sign when Claude is done or needs you, and shows your weekly limit in the stats panel.
 - **Knows when to be quiet:** in full-screen apps it fades and lets clicks through, and only speaks up about overheating or a dying battery.
 - **Entertains itself:** 42 idle tricks, from juggling to skateboarding, plus strolls and hunting trips. Tick **Stay in place** in its menu to keep it on one spot.

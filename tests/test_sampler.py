@@ -65,6 +65,7 @@ def machine(monkeypatch):
     monkeypatch.setattr(sampler_module.macos, "heat_level", lambda: 0)
     monkeypatch.setattr(sampler_module.native, "idle_seconds", lambda: 12.0)
     monkeypatch.setattr(sampler_module.native, "is_fullscreen_app", lambda: True)
+    monkeypatch.setattr(sampler_module.native, "screen_count", lambda: 2)
     return monkeypatch
 
 
@@ -108,7 +109,7 @@ def test_healthy_sample(sampler):
     assert (snap.battery_percent, snap.plugged) == (80.0, True)
     assert snap.disk_free_percent == 25.0
     assert snap.net_ok is True
-    assert (snap.idle_seconds, snap.fullscreen) == (12.0, True)
+    assert (snap.idle_seconds, snap.fullscreen, snap.screens) == (12.0, True, 2)
 
 
 def test_first_cpu_value_is_none(sampler):

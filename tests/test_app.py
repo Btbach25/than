@@ -1267,3 +1267,43 @@ def test_moved_python_is_repaired_on_start(make_app, claude_settings, monkeypatc
     save_config(tmp_path / "config.json", Config(claude=True))
     make_app().start()
     assert "/old/python" not in claude_settings.read_text(encoding="utf-8")
+
+
+# --- the weekly report ---
+
+
+def test_weekly_report_opens_from_the_menu(make_app, machine, qtbot):
+    app = make_app()
+    app.start()
+    qtbot.waitUntil(lambda: machine.samples > 0)
+    for _ in range(2):
+        app._week = None
+        app.tray.open_week.emit()
+        qtbot.waitUntil(lambda: app._week is not None and app._week.isVisible())
+    app._week.close()
+
+
+def test_a_new_week_is_mentioned_once(shown):
+    feed(shown)
+    assert shown.config.week_told and not shown.pet._bubble.isVisible()  # the first week has no past
+    week = 7 * 24 * 3600
+    feed(shown, T0 + week)
+    assert shown.pet._bubble.text == than.app.WEEK_LINE
+    shown.pet._bubble.hide()
+    feed(shown, T0 + week + 3)
+    assert not shown.pet._bubble.isVisible()
+
+
+def test_heaviest_app_is_noted_every_five_minutes(tmp_path, machine):
+    worker = MonitorWorker(tmp_path, 3, 30)
+    worker.start()
+    clock = [0.0]
+    machine.sample = lambda: replace(machine.snap, ts=time.time() + clock[0])
+    try:
+        for minutes, changes in ((6, {}), (7, {}), (12, {"fullscreen": True}), (13, {"idle_seconds": 900.0})):
+            clock[0] = minutes * 60
+            machine.snap = replace(HEALTHY, **changes)
+            worker._tick()
+        assert list(worker._store.heaviest_apps(0).values()) == [5.0]
+    finally:
+        worker.stop()

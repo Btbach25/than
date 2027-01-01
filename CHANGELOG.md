@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+- The crash log draws the 10 minutes before a crash, and says if a screen was just plugged in or out.
+- Weekly report.
+
 ## 0.7.0
 
 - Claude's 5-hour and weekly percentages no longer need a terminal: Than asks your own Claude Code with `/usage`.
