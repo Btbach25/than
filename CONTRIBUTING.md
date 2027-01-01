@@ -50,8 +50,8 @@ gradle -p android testDebugUnitTest lintDebug assembleDebug
 
 ## Adding an idle trick
 
-1. Add an entry to the animations in `tools/dragon.js`: `n` is the number of frames (10 per second), `k` the most typical frame, and `f` draws frame `t` at stage `s`.
-2. Run `python tools/build_sprites.py`.
+1. Add an entry to the animations in `tools/dragon.js`: `n` is the number of beats (10 per second), `k` the most typical frame, and `f` draws beat `t` at stage `s`. The frames in between, the way in and out, and the flying version for the phone are made from that.
+2. Run `python tools/build_sprites.py`. It takes a few minutes.
 3. Add its name and weight to `IDLE_WEIGHTS` in `than/core/brain.py`.
 
 Keep movement believable: thrown things follow `toss`, tails follow `whip`, walking feet use `gait`.

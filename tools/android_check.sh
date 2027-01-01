@@ -43,7 +43,7 @@ tap Pair; sleep 5; shot app-paired
 adb shell input swipe 400 1500 400 700 300; sleep 2
 tap "Tell me about Claude"; sleep 2; shot app-switches
 than() { # the middle of Than's window
-    adb shell dumpsys window windows | awk '/Window #/ {mine = / Than}/} mine && match($0, /frame=\[[-0-9]+,[-0-9]+\]\[[-0-9]+,[-0-9]+\]/) {
+    adb shell dumpsys window windows | awk '/Window #/ {mine = / Than}/} mine && match($0, /[fF]rame=\[[-0-9]+,[-0-9]+\]\[[-0-9]+,[-0-9]+\]/) {
         split(substr($0, RSTART + 7, RLENGTH - 8), n, /[^-0-9]+/); print int((n[1] + n[3]) / 2), int(n[4] - 90); exit}'
 }
 down() { # until the words are on the screen

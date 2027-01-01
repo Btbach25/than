@@ -175,15 +175,3 @@ jobs:
         with:
           name: android-screens-${{ matrix.api }}
           path: dist/android
-      - if: always()
-        name: TEMP show screens
-        run: |
-          pip install -q pillow
-          python - <<'EOF'
-          import base64, glob, io, os
-          from PIL import Image
-          for f in sorted(glob.glob('dist/android/*.png')):
-              i = Image.open(f).convert('RGBA'); b = Image.new('RGB', i.size, (60, 50, 70)); b.paste(i, (0, 0), i)
-              b.thumbnail((620, 900)); o = io.BytesIO(); b.save(o, 'JPEG', quality=62)
-              print('SHOT', os.path.basename(f), base64.b64encode(o.getvalue()).decode())
-          EOF

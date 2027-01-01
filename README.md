@@ -17,7 +17,7 @@ A voxel dragon that lives on your taskbar and keeps an eye on your PC. When the 
 - **Knows when to be quiet:** in full-screen apps it fades and lets clicks through, and only speaks up about overheating or a dying battery.
 - **Entertains itself:** 42 idle tricks, from juggling to skateboarding, plus strolls and hunting trips. Tick **Stay in place** in its menu to keep it on one spot.
 - **Looks after you too:** optional reminders to drink water and go to bed, care points to buy it snacks, and a one-line expense log (`coffee 35k`).
-- **Comes along on your phone (optional):** an [Android app](docs/USER_GUIDE.md#on-an-android-phone) with home screen widgets, news when Claude is done, and a Than that walks over your other apps.
+- **Comes along on your phone (optional):** an [Android app](docs/USER_GUIDE.md#on-an-android-phone) with home screen widgets, news when Claude is done, and a Than that walks and flies over your other apps.
 - **Grows up:** 10 hours together unlock its teenage form and 50 hours the adult one. You can go back to an earlier look in Settings.
 
 ![Some of its idle tricks](docs/images/idle.gif)
@@ -47,6 +47,8 @@ Run `install.bat` from a newer version to update, and `uninstall.bat` to remove 
 ## On your phone
 
 ![The Android app, its widgets and a notification](docs/images/android.png)
+
+![The ten widget looks](docs/images/widgets.png)
 
 The Android app shows your phone, your PC and Claude. It talks to the PC over your own Wi-Fi, encrypted. Install the app, then scan the code under **Phone** in Than's menu. The [user guide](docs/USER_GUIDE.md#on-an-android-phone) has the details.
 

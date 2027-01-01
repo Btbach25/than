@@ -43,6 +43,9 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | DM-13 | Steps match movement | Stroll for a second | The window moves exactly as far as the feet step | `test_feet_do_not_slide_while_walking` |
 | DM-14 | Turn into a side view | Start a stroll | The body turns smoothly instead of jumping | `test_body_turns_smoothly_into_a_side_view` |
 | DM-15 | Turned picture matches the sprite | Compare both at angle 0 | Same shape and shading | `test_drawn_voxels_match_the_sprite` |
+| DM-16 | Start a trick | Than stands | It moves into the trick and back out, without a jump | `test_than_moves_into_a_trick_and_back_out` |
+| DM-17 | Change of mind | The mood changes back halfway | Than returns the same way | `test_a_change_of_mind_goes_back_the_same_way` |
+| DM-18 | Dragged or hunting | Something sudden | No way in, it happens at once | `test_sudden_things_have_no_way_in` |
 
 ## Hunting
 
@@ -269,13 +272,19 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | AN-05 | The PC has a new address | Ask at the old one | The phone finds it again | `comesBackToAPcThatMoved` |
 | AN-06 | A window has ended | The 5 hours are over | No percentage until the PC knows the new one | `understandsTheStatus` |
 | AN-07 | The phone is in trouble | Hot, low, warm or full | The most pressing mood wins | `moodFollowsThePhone`, `claudeComesAfterTrouble` |
-| AN-08 | Widgets | Draw both, paired and alone | They fit their size | `widgetsDraw` |
-| AN-09 | Turn news and walking on and off | Use both switches | One notification, and none left behind | `listensAndWalksInTheBackground` |
-| AN-10 | Than walks | Ten minutes of walking | It stays on the floor and on the screen | `walksAndStaysOnTheFloor` |
-| AN-11 | Pick Than up | Drag it and let go | It hangs, falls and lands | `canBeCarriedAndFallsDown` |
-| AN-12 | Claude works | Than is out walking | It stays and forges iron | `staysPutWhileClaudeWorks` |
-| AN-13 | Landscape, widget on the home screen, restart | `tools/android_check.sh` | Than makes room, the widget is placed, all comes back | Manual |
-| AN-14 | A Samsung phone | Install, pair, lock the phone, let Claude finish | The news arrives while locked | Manual |
+| AN-08 | Widgets | Every look in four sizes, paired and alone | All numbers fit | `everyDesignDrawsInEverySize` |
+| AN-09 | Weight of a widget | Every look with Than's four pictures | Light enough for the home screen, and the list is long enough to scroll | `widgetsAreNotTooHeavy` |
+| AN-10 | Change the look | Tap Than on one widget, then choose a look in the app | First only that widget changes, then all | `widgetsRememberTheirOwnLook` |
+| AN-11 | Turn news and walking on and off | Use both switches | One notification, and none left behind | `listensAndWalksInTheBackground` |
+| AN-12 | Than out on the screen | Four hours with eight different kinds of luck | Everything happens, and never outside the screen | `walksFliesAndStaysOnTheScreen` |
+| AN-13 | In the air and on the floor | Watch which animation plays where | Flying ones only in the air, ground ones only on the floor | `theRightKindOfAnimationInTheRightPlace` |
+| AN-14 | Flying | Watch for eight hours | Less than a sixth of the time in the air is spent moving | `hardlyMovesWhileFlying` |
+| AN-15 | Starting something new | Than is still turning | It doesn't move yet | `waitsUntilThePictureIsReady` |
+| AN-16 | Pick Than up | Drag it a little and let go | It hangs, falls and lands | `canBeCarriedAndFallsDown` |
+| AN-17 | Pick Than up and lift it high | Let go | It spreads its wings and stays there | `spreadsItsWingsWhenLetGoHighUp` |
+| AN-18 | Claude works | Than is out | It stays and forges iron, on a cloud if it's flying | `staysPutWhileClaudeWorks` |
+| AN-19 | Landscape, widget on the home screen, restart | `tools/android_check.sh` | Than makes room, the widget scrolls and changes its look, all comes back | Manual |
+| AN-20 | A Samsung phone | Install, pair, lock the phone, let Claude finish | The news arrives while locked | Manual |
 
 ## Claude Code
 
@@ -421,7 +430,8 @@ Automated tests have no real screen, so nothing below has been checked by them. 
 
 - [ ] Windows: turn sharing on. The firewall asks once, and after allowing private networks the phone connects.
 - [ ] Scan the code with the app's scanner and with the camera app.
-- [ ] Samsung: both widgets look right, also after resizing them.
+- [ ] Samsung: every look, small and wide, also after resizing.
+- [ ] Samsung: Than takes off, hovers and lands smoothly, and the buttons beside it still work.
 - [ ] Samsung: news arrives with the screen locked for an hour.
 - [ ] Turn the PC off: the phone says it's out of reach, and reconnects by itself later.
 
