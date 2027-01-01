@@ -30,6 +30,8 @@ LIMITS: dict[str, tuple[float, float]] = {
     "scale": (1, 3),
     "look": (0, 3),
     "week_told": (0, 999_999),
+    "water_min": (15, 240),
+    "bed_at": (0, 1439),
 }
 
 MAX_POS = 100_000  # wider than any set of monitors; larger numbers overflow in Qt
@@ -56,6 +58,12 @@ class Config:
     autostart: bool = False
     claude: bool = False  # linked with Claude Code
     tokens: bool = False  # count tokens from the logs of Claude Code and Codex
+    # care
+    water: bool = False  # remind the user to drink
+    water_min: int = 60
+    bedtime: bool = False
+    bed_at: int = 23 * 60 + 30  # minutes after midnight
+    hotkey: bool = False  # a shortcut for typing an expense, Windows only
     # display
     scale: int = 2
     look: int = 0  # the form to show; 0 is always the newest one unlocked

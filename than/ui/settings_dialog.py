@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import math
+import sys
 from dataclasses import dataclass, replace
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTime, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -15,6 +16,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QPushButton,
     QSpinBox,
+    QTimeEdit,
     QVBoxLayout,
     QWidget,
 )
@@ -23,6 +25,7 @@ from than import macos
 from than.core.config import LIMITS, Config
 from than.core.growth import HOURS_TO_REACH, Growth
 from than.ui import theme
+from than.ui.hotkey import LABEL as HOTKEY_LABEL
 from than.ui.panel import plain_label
 
 
@@ -50,6 +53,7 @@ BEHAVIOUR = (
     NumberField("say_cooldown_s", "Repeat the same warning after", " s", 60),
     NumberField("sample_s", "Check the PC every", " s"),
 )
+REMINDERS = (NumberField("water_min", "After working for", " min", 5),)
 SWITCHES = (
     ("walk", "Let Than walk and hunt"),
     ("autostart", "Start at login" if macos.ON_MAC else "Start with Windows"),
@@ -89,6 +93,7 @@ class SettingsDialog(QDialog):
         right = QVBoxLayout()
         right.addWidget(self._behaviour_group())
         right.addWidget(self._display_group())
+        right.addWidget(self._care_group())
         right.addStretch()
         left = QVBoxLayout()
         left.addWidget(self._number_group("Warnings", THRESHOLDS))
@@ -112,6 +117,8 @@ class SettingsDialog(QDialog):
         """The Config as shown; fields without a control stay as they were."""
         values: dict[str, object] = {key: box.value() for key, box in self._numbers.items()}
         values |= {key: box.isChecked() for key, box in self._switches.items()}
+        at = self._bed_at.time()
+        values["bed_at"] = at.hour() * 60 + at.minute()
         values["scale"] = self._sizes.checkedId()
         values["look"] = self._looks.checkedId()
         return replace(self._original, **values).sanitized()
@@ -132,6 +139,7 @@ class SettingsDialog(QDialog):
             box.setValue(getattr(config, key))
         for key, box in self._switches.items():
             box.setChecked(getattr(config, key))
+        self._bed_at.setTime(QTime(config.bed_at // 60, config.bed_at % 60))
         self._sizes.button(config.scale).setChecked(True)
         look = config.look if config.look <= self._growth.level else 0
         self._looks.button(look).setChecked(True)
@@ -227,6 +235,28 @@ class SettingsDialog(QDialog):
         if goal is None:
             return f"Level {level}, fully grown. {hours} hours together."
         return f"Level {level}. Grows at {goal} hours together, {min(hours, goal)} so far."
+
+    def _care_group(self) -> QGroupBox:
+        group = self._number_group("Reminders", REMINDERS)
+        form = group.layout()
+        assert isinstance(form, QFormLayout)
+        for row, (key, label) in enumerate(
+            (("water", "Remind me to drink water"), ("bedtime", "Tell me when to sleep"))
+        ):
+            box = QCheckBox(label)
+            self._switches[key] = box
+            form.insertRow(row * 2, box)
+        self._bed_at = QTimeEdit()
+        self._bed_at.setDisplayFormat("HH:mm")
+        self._bed_at.setFixedSize(92, 28)
+        self._bed_at.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._bed_at.setButtonSymbols(QTimeEdit.ButtonSymbols.NoButtons)
+        self._bed_at.setAccessibleName("Bedtime")
+        form.addRow("Bedtime", self._bed_at)
+        self._switches["hotkey"] = QCheckBox(f"Add an expense anywhere with {HOTKEY_LABEL}")
+        form.addRow(self._switches["hotkey"])
+        form.setRowVisible(form.rowCount() - 1, sys.platform == "win32")
+        return group
 
     def _claude_group(self) -> QGroupBox:
         group = QGroupBox("Claude and Codex")

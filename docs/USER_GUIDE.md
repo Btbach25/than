@@ -56,7 +56,7 @@ This is a trial version for macOS 14 or newer.
 | Scroll on it, or drag with the right button | Turn it around; tricks still play at their proper angle, and it faces you again after a few seconds |
 | Right-click, or right-click the tray icon | Open the menu |
 
-The menu has **Hide Than**, **PC stats**, **Settings**, **Weekly report**, **Crash log**, **Stay in place**, **Do not disturb** and **Quit**.
+The menu has **Hide Than**, **PC stats**, **Settings**, **Weekly report**, **Crash log**, **Feed Than**, **Collection**, **Add an expense**, **Expenses**, **Stay in place**, **Do not disturb** and **Quit**.
 
 When the PC is fine, Than looks at you, wags its tail and blinks. Every 18 to 40 seconds it does one of its 42 tricks, takes a stroll, or hunts a chicken, a rabbit or a crab.
 
@@ -126,6 +126,34 @@ Right-click Than and choose **Weekly report** for the last 7 days: hours the PC 
 
 To know the heaviest app, Than notes the name of the app using the most RAM every 5 minutes, except in full-screen apps or while you're away. The names stay on your computer and are deleted with the other measurements.
 
+## Care points and snacks
+
+You earn 1 care point for every hour at a PC without trouble, and 3 for fixing something that lasted over half a minute: cooling it down, freeing RAM or disk space, or plugging in a nearly empty battery. The same trouble pays at most once an hour. Points never go down by themselves.
+
+Spend them under **Feed Than**. Each point also counts as 10 minutes together, so a fed Than grows up sooner. **Collection** shows everything Than can do, and you can replay what you've seen.
+
+## Reminders
+
+Off until you tick them in Settings:
+
+- **Drink water:** after an hour at the PC, or the time you set. Five minutes away starts the count again.
+- **Bedtime:** once a night, from the time you set until three hours later.
+
+Both wait until you leave a full-screen app.
+
+## Expenses
+
+Choose **Add an expense** and type what and how much, then press Enter. On Windows you can also turn on a shortcut, Ctrl+Alt+M, in Settings.
+
+| You type | Saved as |
+|---|---|
+| `coffee 35k` | 35,000 |
+| `rent 3.5tr` or `điện 1tr2` | 3,500,000 and 1,200,000 |
+| `pho 45.000` | 45,000 |
+| `taxi 52k #work` | 52,000 in your own category, work |
+
+Than guesses the category from the words, in English or Vietnamese. **Expenses** shows a month, lets you delete entries and saves everything as CSV. They stay in `expenses.db` on your computer and are never deleted by themselves.
+
 ## Claude Code
 
 Tick **Link with Claude** in Settings and open a new Claude Code session.
@@ -148,6 +176,8 @@ Everything is in `%LOCALAPPDATA%\Than`:
 | `config.json` | Settings |
 | `growth.json` | Hours together and level |
 | `history.db` | Measurements of the last 30 days |
+| `care.json` | Care points and the collection |
+| `expenses.db` | Your expenses |
 | `incidents.jsonl` | The latest 200 crashes |
 | `session.json` | The heartbeat used to notice sudden shutdowns |
 | `than.log` | Errors, for bug reports |

@@ -217,6 +217,32 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | WK-04 | A new week begins | Keep Than open | Than mentions the report once | `test_a_new_week_is_mentioned_once` |
 | WK-05 | No data yet | Open it on the first day | It says so | `test_an_empty_week` |
 
+## Care and reminders
+
+| ID | Situation | Steps | Expected | Checked by |
+|---|---|---|---|---|
+| CA-01 | Healthy hours | Use the PC without trouble | 1 point an hour, none while away | `test_one_point_for_each_healthy_hour` |
+| CA-02 | Fixing trouble | Cool down, free RAM or disk, or plug in | 3 points | `test_fixing_trouble_pays` |
+| CA-03 | Farming points | Cause the same trouble again and again | Paid once an hour | `test_trouble_pays_once_an_hour_and_not_for_spikes` |
+| CA-04 | Feed Than | Choose a snack in the menu | Points go down, Than eats and grows a little | `test_feeding_uses_points_and_helps_growth` |
+| CA-05 | Collection | Open it with one trick seen | Others are only shapes; a click plays a seen one | `test_collection_window_hides_what_is_new` |
+| CA-06 | Water | Work for the set time | Than drinks and says so; a break restarts the count | `test_water_after_an_hour_of_work` |
+| CA-07 | Water during a game | The time is up in full screen | Than waits until the game is over | `test_water_reminder_waits_for_the_game_to_end` |
+| CA-08 | Bedtime | Be at the PC at that time | Mentioned once a night, also after midnight | `test_bedtime_is_mentioned_once_a_night` |
+| CA-09 | Reminders off | Change nothing | No reminders | `test_reminders_are_off_by_default` |
+
+## Expenses
+
+| ID | Situation | Steps | Expected | Checked by |
+|---|---|---|---|---|
+| EX-01 | Type an expense | `cafe 35k`, `điện 1tr2`, `pho 45.000` | Right note, amount and category | `test_understands` |
+| EX-02 | Not an expense | No number, or nonsense | Nothing is saved | `test_not_an_expense` |
+| EX-03 | The box above Than | Type and press Enter | Saved; without an amount the box stays open | `test_box_previews_and_saves_on_enter` |
+| EX-04 | The month | Open **Expenses** | Total, categories, every entry; Delete removes one | `test_month_window` |
+| EX-05 | Save as CSV | A note with accents or starting with = | Accents stay, formulas don't run | `test_csv_keeps_accents_and_defuses_formulas` |
+| EX-06 | Shortcut already taken | Another app uses Ctrl+Alt+M | Than says so and switches it off | `test_taken_shortcut_switches_itself_off` |
+| EX-07 | Shortcut | Press it in another app on Windows | The box opens | `test_windows_reports_the_shortcut` |
+
 ## Claude Code
 
 | ID | Situation | Steps | Expected | Checked by |
