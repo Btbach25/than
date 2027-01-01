@@ -1,0 +1,160 @@
+package io.github.btbach25.than
+
+import android.app.ForegroundServiceStartNotAllowedException
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.provider.Settings
+import android.util.Log
+import io.github.btbach25.than.link.PcClient
+import io.github.btbach25.than.link.Status
+import io.github.btbach25.than.ui.Overlay
+import io.github.btbach25.than.widget.Widgets
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import kotlin.math.min
+
+/** Runs only while the user has turned on walking or news, and does both. */
+class Companion : Service() {
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var memory: Memory
+    private var overlay: Overlay? = null
+    private var listener: Listener? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        memory = Memory(this)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == REST) memory.walking = false
+        // Android wants the notification first, whatever comes next.
+        val notice = Notices.ongoing(this, memory.status, memory.walking)
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(Notices.ONGOING_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(Notices.ONGOING_ID, notice)
+        }
+        setWalking(memory.walking && Settings.canDrawOverlays(this))
+        setListening(memory.listening)
+        if (overlay == null && listener == null) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        refresh()
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        setWalking(false)
+        setListening(false)
+        super.onDestroy()
+    }
+
+    private fun setWalking(on: Boolean) {
+        if (on && overlay == null) {
+            overlay = Overlay(this).also(Overlay::show)
+        } else if (!on) {
+            overlay?.hide()
+            overlay = null
+        }
+    }
+
+    /** Starts over if the phone has been paired with another PC. */
+    private fun setListening(on: Boolean) {
+        val pairing = memory.pairing.takeIf { on }
+        if (pairing != null && listener?.key.contentEquals(pairing.key)) return
+        listener?.stop()
+        listener = pairing?.let { Listener(PcClient(it)).also(Listener::start) }
+        isListening = listener != null
+    }
+
+    private fun refresh() {
+        Notices.show(this, Notices.ongoing(this, memory.status, overlay != null))
+        overlay?.show(memory.status)
+        Widgets.refresh(this)
+    }
+
+    /** Asks again and again. The PC holds each answer until something happens, so this is mostly waiting. */
+    private inner class Listener(private val client: PcClient) {
+        val key: ByteArray = client.pairing.key
+        private val wake = Semaphore(0)
+
+        @Volatile
+        private var running = true
+
+        private val network = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = wake.release()
+        }
+
+        fun start() {
+            getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
+            thread(name = "than-listen") { listen() }
+        }
+
+        fun stop() {
+            running = false
+            getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network)
+            client.close()
+            wake.release()
+        }
+
+        private fun listen() {
+            var failures = 0
+            var known: Status? = null // the first question is answered at once
+            while (running) {
+                val answer = client.ask(memory.heard, known?.claude?.state, if (known == null) 0 else WAIT_S)
+                if (!running) return
+                Exchange.keep(this@Companion, client, answer)
+                main.post { if (running) refresh() }
+                known = answer
+                failures = if (answer == null) failures + 1 else 0
+                val pause = if (answer == null) min(FIRST_PAUSE_S shl min(failures, 5), LONGEST_PAUSE_S) else 1L
+                wake.drainPermits()
+                wake.tryAcquire(pause, TimeUnit.SECONDS) // a new network ends the pause
+            }
+        }
+    }
+
+    companion object {
+        const val REST = "io.github.btbach25.than.REST"
+        private const val WAIT_S = 45
+        private const val FIRST_PAUSE_S = 5L
+        private const val LONGEST_PAUSE_S = 120L
+
+        @Volatile
+        var isListening = false
+            private set
+
+        /** Start, change or stop the service to match what is turned on. */
+        fun update(context: Context) {
+            val memory = Memory(context)
+            val intent = Intent(context, Companion::class.java)
+            if (!memory.walking && !(memory.listening && memory.pairing != null)) {
+                context.stopService(intent)
+                return
+            }
+            try {
+                context.startForegroundService(intent)
+            } catch (error: IllegalStateException) {
+                // Only from the background, where newer Androids may say no. Opening the app starts it.
+                if (Build.VERSION.SDK_INT >= 31 && error is ForegroundServiceStartNotAllowedException) {
+                    Log.w("Than", "Android didn't let Than start in the background")
+                } else {
+                    throw error
+                }
+            }
+        }
+    }
+}
