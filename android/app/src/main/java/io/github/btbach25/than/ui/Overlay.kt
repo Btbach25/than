@@ -57,7 +57,7 @@ class Overlay(private val context: Context) {
     private val turned = object : ComponentCallbacks {
         override fun onConfigurationChanged(newConfig: Configuration) = settle()
 
-        @Deprecated("Deprecated in Java")
+        @Deprecated("Part of the interface")
         override fun onLowMemory() = Unit
     }
 

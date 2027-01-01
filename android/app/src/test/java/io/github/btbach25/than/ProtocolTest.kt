@@ -22,7 +22,7 @@ class ProtocolTest {
     fun readsWhatThePcWrote() {
         val sealed = Base64.getDecoder().decode(example.getString("sealed"))
         val message = Protocol.unseal(key, Protocol.ANSWER, sealed)!!
-        assertTrue(message.similar(example.getJSONObject("message")))
+        assertEquals(example.getJSONObject("message").toString(), message.toString())
         assertNull(Protocol.unseal(key, Protocol.ASK, sealed))
         assertNull(Protocol.unseal(key.reversedArray(), Protocol.ANSWER, sealed))
         assertNull(Protocol.unseal(key, Protocol.ANSWER, sealed.copyOf(5)))
