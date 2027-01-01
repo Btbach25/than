@@ -107,6 +107,8 @@ object Notices {
         if (allowed(context)) manager(context).notify(ONGOING_ID, notice)
     }
 
+    fun clearOngoing(context: Context) = manager(context).cancel(ONGOING_ID)
+
     private fun promote(builder: Notification.Builder, session: Double?) {
         if (Build.VERSION.SDK_INT < 36) return
         builder.extras.putBoolean(EXTRA_PROMOTED, true)

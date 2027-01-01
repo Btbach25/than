@@ -59,6 +59,7 @@ class PetService : Service() {
     override fun onDestroy() {
         setWalking(false)
         setListening(false)
+        Notices.clearOngoing(this) // an update on its way would outlive the service
         super.onDestroy()
     }
 
