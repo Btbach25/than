@@ -238,7 +238,7 @@ def is_nearby(address: QHostAddress) -> bool:
 def local_addresses() -> list[str]:
     """This computer's own IPv4 addresses, real adapters first."""
     found: list[tuple[bool, str]] = []
-    flags, kinds = QNetworkInterface.InterfaceFlag, QNetworkInterface.InterfaceType
+    flags = QNetworkInterface.InterfaceFlag
     for adapter in QNetworkInterface.allInterfaces():
         if not adapter.flags() & flags.IsRunning or adapter.flags() & flags.IsLoopBack:
             continue

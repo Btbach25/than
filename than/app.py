@@ -687,7 +687,7 @@ class ThanApp(QObject):
     # --- settings ---
 
     def _apply_dialog(self, config: Config) -> None:
-        """Things without a control in the dialog may have changed while it was open: keep them as they are."""
+        """Keep what has no control in the dialog and may have changed while it was open."""
         if config.claude != is_connected() or config.claude != self.config.claude:
             config = replace(config, claude=self._toggle_claude(config.claude))
         now = self.config
