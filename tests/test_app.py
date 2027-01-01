@@ -1134,7 +1134,7 @@ def test_machine_crash_is_saved_with_the_state_before_it(make_app, qtbot, tmp_pa
 def test_app_crash_is_saved_with_its_error(tmp_path):
     session = str(tmp_path / "session.json")
     crash = (  # as soon as the session has begun, however slow the computer is
-        "import faulthandler, os; crash = QTimer(interval=100); crash.start(); "
+        "import faulthandler, os; crash = QTimer(self, interval=100); crash.start(); "
         f"crash.timeout.connect(lambda: os.path.exists({session!r}) and faulthandler._sigsegv())"
     )
     code, _ = run_main(tmp_path, after=crash)
