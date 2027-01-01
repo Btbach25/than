@@ -2,6 +2,7 @@ package io.github.btbach25.than.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
@@ -15,10 +16,20 @@ class SpriteView(context: Context, private val times: Int) : View(context) {
     private val place = Rect()
     private var stage = 1
 
+    /** The frames between what was on screen and [anim]: out of the one, then into the other. */
+    private val bridge = ArrayDeque<Pair<String, Bitmap>>()
+
+    /** What is being played, or about to be. */
     var anim = "idle"
         private set
     var frame = 0
         private set
+
+    /** False while Than is still getting into [anim]. */
+    val ready: Boolean get() = bridge.isEmpty()
+
+    /** The animation whose picture is on screen. */
+    val shown: String get() = bridge.firstOrNull()?.first ?: anim
 
     /** Mirrors the picture. Sprites walk to the right. */
     var toLeft = false
@@ -44,21 +55,43 @@ class SpriteView(context: Context, private val times: Int) : View(context) {
 
     fun show(name: String, stage: Int) {
         if (name == anim && stage == this.stage) return
+        if (stage != this.stage || !isAttachedToWindow || name in SUDDEN || anim in SUDDEN || name.startsWith("chase_")) {
+            bridge.clear()
+        } else {
+            lead(name)
+        }
         anim = name
         this.stage = stage
         frame = 0
         invalidate()
     }
 
+    private fun lead(name: String) {
+        val next = sprites.get(name, stage)
+        if (!next.enters) return bridge.clear() // the end of a hunt follows at once
+        val halfway = bridge.firstOrNull()
+        val out = if (halfway != null) {
+            val old = sprites.get(halfway.first, stage).lead // turn back from here
+            old.take(old.indexOf(halfway.second) + 1).map { halfway.first to it }
+        } else {
+            sprites.get(anim, stage).lead.map { anim to it }
+        }
+        bridge.clear()
+        bridge.addAll(out.asReversed())
+        bridge.addAll(next.lead.map { name to it })
+    }
+
     fun advance() {
-        frame = (frame + 1) % current().frames.size
+        if (bridge.removeFirstOrNull() == null) frame = (frame + 1) % current().frames.size
         invalidate()
     }
 
     fun current(): Sprites.Anim = sprites.get(anim, stage)
 
+    private fun picture(): Bitmap = bridge.firstOrNull()?.second ?: current().frames.let { it[frame % it.size] }
+
     /** Pixels per second on screen. */
-    fun speed(): Float = current().speedAt(frame) * times
+    fun speed(): Float = if (ready) current().speedAt(frame) * times else 0f
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val picture = sprites.get("idle", stage).frames[0]
@@ -74,7 +107,7 @@ class SpriteView(context: Context, private val times: Int) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        val picture = current().frames.let { it[frame % it.size] }
+        val picture = picture()
         val w = picture.width * times
         val h = picture.height * times
         // Some tricks are wider than the dragon: keep the middle and the feet in place.
@@ -82,5 +115,9 @@ class SpriteView(context: Context, private val times: Int) : View(context) {
         place.set(left, height - h, left + w, height)
         if (toLeft) canvas.scale(-1f, 1f, width / 2f, 0f)
         canvas.drawBitmap(picture, null, place, paint)
+    }
+
+    private companion object {
+        val SUDDEN = setOf("held", "fall", "land")
     }
 }

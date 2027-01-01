@@ -2,6 +2,7 @@ package io.github.btbach25.than.ui
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -9,6 +10,7 @@ import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Switch
@@ -50,6 +52,27 @@ class Blocks(private val context: Context) {
         background = RippleDrawable(ripple, box(if (main) R.color.yellow else R.color.white), null)
         setPadding(dp(16), dp(10), dp(16), dp(10))
         layoutParams = spaced(10)
+        setOnClickListener { onClick() }
+    }
+
+    /** A picture to choose, with its name. The chosen one has a yellow name tag. */
+    fun look(title: String, picture: Bitmap, chosen: Boolean, onClick: () -> Unit) = column().apply {
+        val image = ImageView(context).apply {
+            setImageBitmap(picture)
+            contentDescription = title
+        }
+        addView(image, LinearLayout.LayoutParams(picture.width, picture.height))
+        addView(text(14f, bold = chosen).apply {
+            text = title
+            gravity = Gravity.CENTER
+            background = box(if (chosen) R.color.yellow else R.color.white)
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
+        layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+            topMargin = dp(10)
+            marginEnd = dp(12)
+        }
+        isSelected = chosen
         setOnClickListener { onClick() }
     }
 
