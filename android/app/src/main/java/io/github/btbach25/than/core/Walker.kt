@@ -133,7 +133,7 @@ class Walker(private val random: Random, private val tricks: List<String>) {
 
     private companion object {
         const val IDLE = "idle"
-        const val START = 0.7f
+        const val START = 0.15f // dialogs have their buttons on the right
         const val TRICK_CHANCE = 0.5f
         const val TRICK_S = 9.6f // no trick is shorter than 8 seconds
         const val PET_S = 1.6f

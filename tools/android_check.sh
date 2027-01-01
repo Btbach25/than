@@ -2,6 +2,7 @@
 # Tries the Android app on a running emulator, paired with tools/phone_demo.py on this computer.
 # Needs adb, and the two APKs built with: gradle -p android assembleDebug assembleDebugAndroidTest
 set -euo pipefail
+trap 'echo "Failed at line $LINENO: $BASH_COMMAND"' ERR
 cd "$(dirname "$0")/.."
 app=io.github.btbach25.than
 apks=android/app/build/outputs/apk
@@ -29,6 +30,11 @@ done
 # The same by hand: open it, pair through the link, turn everything on.
 adb shell am start -W -n $app/.ui.MainActivity; sleep 3; shot app-unpaired
 adb shell am start -W -a android.intent.action.VIEW -d "'$link'" $app; sleep 2; shot app-pair
+has() { # words, then what to ask the phone
+    local words=$1; shift
+    local answer; answer=$(adb shell "$@")
+    grep -qF -- "$words" <<< "$answer"
+}
 tap() { # by the text on the screen
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null
     adb shell cat /sdcard/ui.xml | python tools/find_on_screen.py "$1" | xargs adb shell input tap
@@ -37,32 +43,34 @@ tap Pair; sleep 5; shot app-paired
 adb shell input swipe 400 1500 400 700 300; sleep 2
 tap "Tell me about Claude"; sleep 2; shot app-switches
 adb shell input swipe 400 1700 400 300 300; sleep 2
+# A real widget on the home screen. Only the launcher's own words differ between versions.
+tap "Add the widget to the home screen"; sleep 3; shot widget-ask
+tap "Add automatically" || tap "Add to home screen"; sleep 3
+adb shell input keyevent KEYCODE_HOME; sleep 3; shot widget-home
+has "$app/.widget.MediumWidget" dumpsys appwidget
+adb shell am start -W -n $app/.ui.MainActivity; sleep 2
+
 tap "Let Than walk over other apps"; sleep 2; shot app-bottom
 adb shell input keyevent KEYCODE_HOME; sleep 3; shot home
-adb shell dumpsys window windows | grep -q "Window{.* Than}"
 
 touch "$demo/working"; sleep 5; shot claude-chip
 adb shell cmd statusbar expand-notifications; sleep 2; shot claude-working
-adb shell dumpsys notification --noredact | grep -q "Claude is working"
+has "Claude is working" dumpsys notification --noredact
 touch "$demo/done"; sleep 5; shot claude-done
-adb shell dumpsys notification --noredact | grep -q "Claude is done"
+has "Claude is done" dumpsys notification --noredact
 adb shell cmd statusbar collapse; sleep 1
 
 # Turned sideways Than makes room, and comes back afterwards.
-on_screen() { adb shell dumpsys window windows | grep -A30 "Window{.* Than}" | grep -q "isVisible=true"; }
+on_screen() {
+    local windows; windows=$(adb shell dumpsys window windows)
+    awk '/Window #/ {mine = / Than}/} mine && /isVisible=true/ {found = 1} END {exit !found}' <<< "$windows"
+}
 adb shell settings put system accelerometer_rotation 0
 on_screen
 adb shell am start -W -n $app/.ui.MainActivity; adb shell settings put system user_rotation 1; sleep 4; shot landscape
 if on_screen; then echo "Than is in the way in landscape"; exit 1; fi
 adb shell settings put system user_rotation 0; sleep 4
 on_screen
-
-# A real widget on the home screen. Only the launcher's own words differ between versions.
-adb shell input swipe 400 1700 400 300 300; sleep 2
-tap "Add the widget to the home screen"; sleep 3; shot widget-ask
-tap "Add to home screen" || tap "Add automatically"; sleep 2
-adb shell input keyevent KEYCODE_HOME; sleep 3; shot widget-home
-adb shell dumpsys appwidget | grep -q "$app/.widget.MediumWidget"
 
 # Everything survives a restart.
 adb reboot; adb wait-for-device
