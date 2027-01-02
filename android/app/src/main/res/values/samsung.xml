@@ -1,16 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    What One UI reads to offer a widget for its lock screen. Samsung doesn't document these. They are named and
-    numbered as in its own widgets on One UI 9, as others found out.
-    widgetSize: 1 is one cell, 2 is two cells side by side, and 3 is both. The row is one cell high.
-    widgetStyle: 2 is one colour, which the lock screen chooses. targetHost: 6 is the lock screen.
+    What One UI reads to offer a widget for its lock screen. Samsung doesn't document these. The names, the numbers and
+    the use of one widget for each size follow open-source apps that say they work on One UI 7 to 9.
+    The cell of two by one is "small" on One UI 9 and "medium" on One UI 8, which is why it declares both.
 -->
 <resources>
-    <attr name="targetHost" format="integer" />
-    <attr name="widgetSize" format="integer" />
-    <attr name="widgetStyle" format="integer" />
+    <attr name="targetHost" format="integer">
+        <flag name="lock_and_aod" value="0x2" />
+        <flag name="cover" value="0x4" />
+    </attr>
+    <attr name="widgetStyle" format="integer">
+        <flag name="monotone" value="0x2" />
+    </attr>
+    <attr name="widgetSize" format="integer">
+        <flag name="tiny" value="0x1" />
+        <flag name="small" value="0x2" />
+        <flag name="medium" value="0x8" />
+    </attr>
+    <attr name="allowMultipleSizes" format="boolean" />
     <attr name="initialLayoutTiny" format="reference" />
     <attr name="initialLayoutSmall" format="reference" />
+    <attr name="initialLayoutMedium" format="reference" />
     <attr name="previewLayoutTiny" format="reference" />
     <attr name="previewLayoutSmall" format="reference" />
+    <attr name="previewLayoutMedium" format="reference" />
+    <attr name="monotoneInitialLayoutTiny" format="reference" />
+    <attr name="monotoneInitialLayoutSmall" format="reference" />
+    <attr name="monotoneInitialLayoutMedium" format="reference" />
+    <attr name="monotonePreviewLayoutTiny" format="reference" />
+    <attr name="monotonePreviewLayoutSmall" format="reference" />
+    <attr name="monotonePreviewLayoutMedium" format="reference" />
 </resources>

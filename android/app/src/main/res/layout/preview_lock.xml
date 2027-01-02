@@ -4,5 +4,5 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:scaleType="fitCenter"
-    android:contentDescription="@string/widget_lock_about"
+    android:contentDescription="@string/widget_lock_wide_about"
     android:src="@drawable/preview_lock" />

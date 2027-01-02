@@ -67,20 +67,34 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_medium" />
         </receiver>
-        <!-- One UI only offers a widget for the lock screen if it has the second meta-data -->
+        <!-- For the lock screen, One UI wants one widget for each size, open to it, with the second meta-data -->
         <receiver
-            android:name=".widget.LockWidget"
-            android:exported="false"
-            android:label="@string/widget_lock">
+            android:name=".widget.LockTinyWidget"
+            android:exported="true"
+            android:label="@string/widget_lock_tiny">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_lock" />
+                android:resource="@xml/widget_lock_tiny" />
             <meta-data
                 android:name="samsung.appwidget.monotone.info"
-                android:resource="@xml/widget_lock_samsung" />
+                android:resource="@xml/widget_lock_tiny_samsung" />
+        </receiver>
+        <receiver
+            android:name=".widget.LockWideWidget"
+            android:exported="true"
+            android:label="@string/widget_lock_wide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lock_wide" />
+            <meta-data
+                android:name="samsung.appwidget.monotone.info"
+                android:resource="@xml/widget_lock_wide_samsung" />
         </receiver>
 
         <receiver

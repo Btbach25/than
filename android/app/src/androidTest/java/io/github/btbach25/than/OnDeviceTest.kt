@@ -24,7 +24,8 @@ import io.github.btbach25.than.ui.Sprites
 import io.github.btbach25.than.widget.Board
 import io.github.btbach25.than.widget.Design
 import io.github.btbach25.than.widget.LockPainter
-import io.github.btbach25.than.widget.LockWidget
+import io.github.btbach25.than.widget.LockTinyWidget
+import io.github.btbach25.than.widget.LockWideWidget
 import io.github.btbach25.than.widget.MediumWidget
 import io.github.btbach25.than.widget.Painter
 import io.github.btbach25.than.widget.SmallWidget
@@ -205,11 +206,18 @@ class OnDeviceTest {
         val offered = AppWidgetManager.getInstance(context).installedProviders.map { it.provider }.filter { it.packageName == context.packageName }
         assertEquals(setOf(SmallWidget::class.java.name, MediumWidget::class.java.name), offered.map { it.className }.toSet())
 
-        val lock = context.packageManager.getReceiverInfo(ComponentName(context, LockWidget::class.java), PackageManager.GET_META_DATA)
-        assertEquals(R.xml.widget_lock_samsung, lock.metaData.getInt("samsung.appwidget.monotone.info"))
-        val about = context.resources.getXml(lock.metaData.getInt(AppWidgetManager.META_DATA_APPWIDGET_PROVIDER))
-        while (about.next() != XmlPullParser.START_TAG) Unit
-        assertEquals(0x2000, about.getAttributeIntValue("http://schemas.android.com/apk/res/android", "widgetCategory", 0))
+        // One UI 9 calls two cells "small" (2), One UI 8 "medium" (8). Each only lists its own.
+        val sizes = mapOf(LockTinyWidget::class.java to 1, LockWideWidget::class.java to (2 or 8))
+        for ((kind, size) in sizes) {
+            val lock = context.packageManager.getReceiverInfo(ComponentName(context, kind), PackageManager.GET_META_DATA)
+            val about = attributes(lock.metaData.getInt(AppWidgetManager.META_DATA_APPWIDGET_PROVIDER))
+            val samsung = attributes(lock.metaData.getInt("samsung.appwidget.monotone.info"))
+            assertEquals(0x2000, about.getAttributeIntValue("http://schemas.android.com/apk/res/android", "widgetCategory", 0))
+            for (xml in listOf(about, samsung)) {
+                assertEquals(size, xml.getAttributeIntValue("http://schemas.android.com/apk/res-auto", "widgetSize", 0))
+                assertEquals(6, xml.getAttributeIntValue("http://schemas.android.com/apk/res-auto", "targetHost", 0))
+            }
+        }
 
         val views = Widgets.lockViews(context, LockPainter(context, board(PhoneStats(battery = 50), null), 150f, 62f))
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
@@ -219,6 +227,8 @@ class OnDeviceTest {
             }
         }
     }
+
+    private fun attributes(file: Int) = context.resources.getXml(file).apply { while (next() != XmlPullParser.START_TAG) Unit }
 
     /** The home screen refuses widgets with too many pictures: one and a half screens' worth. */
     @Test
