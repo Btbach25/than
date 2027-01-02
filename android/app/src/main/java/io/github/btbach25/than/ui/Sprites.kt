@@ -55,7 +55,8 @@ class Sprites private constructor(private val context: Context) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Anim>) = size > KEEP
     }
 
-    private val loader = Executors.newSingleThreadExecutor()
+    /** Started right away, or the first new animation would have to wait for the thread. */
+    private val loader = Executors.newSingleThreadExecutor().apply { execute {} }
     private val main = Handler(Looper.getMainLooper())
 
     /** Opens the file if needed, which takes too long for a thread that draws. See [fetch]. */
