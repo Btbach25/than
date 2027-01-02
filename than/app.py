@@ -138,6 +138,7 @@ class ThanApp(QObject):
         book = self._book = SpriteBook()
         self.pet = PetWindow(book, self.config, self.growth.level)
         self.panel = StatsPanel(self.config)
+        self.panel.look_changed.connect(self.set_panel_look)
         self.tray = Tray(book, self)
         self.tray.set_points(self.care.points)
         self.expense_box = ExpenseBox()
@@ -264,6 +265,7 @@ class ThanApp(QObject):
         self._mention_week(snap.ts)
         self._look_after(snap)
         if self.panel.isVisible():
+            self._show_than()
             self.panel.update_stats(snap, self._panel_title())
         else:
             self._crash_note = None
@@ -466,12 +468,19 @@ class ThanApp(QObject):
         self._crash_note = self._label_for(Mood.CRASHED) if self._crash else None
         self.panel.update_claude(self.claude.usage)
         self.panel.update_stats(self._snap or Snapshot(ts=time.time()), self._panel_title())
+        self._show_than()
         self._activated_at = time.monotonic()
         self.panel.show_near(self.pet.frameGeometry())
         self._look_at_usage()
         self._refresh_processes()
         self._process_timer.start()
         self.acknowledge_crash()
+
+    def _show_than(self) -> None:
+        self.panel.show_than(self.pet.base, self.config.look or self.growth.level)
+
+    def set_panel_look(self, look: int, layout: int) -> None:
+        self.apply_config(replace(self.config, panel_look=look, panel_layout=layout))
 
     def _refresh_processes(self) -> None:
         if not self.panel.isVisible():
@@ -692,7 +701,8 @@ class ThanApp(QObject):
         if config.claude != is_connected() or config.claude != self.config.claude:
             config = replace(config, claude=self._toggle_claude(config.claude))
         now = self.config
-        kept = {"pos_x": now.pos_x, "muted": now.muted, "week_told": now.week_told, "phone": now.phone}
+        names = ("pos_x", "muted", "week_told", "phone", "panel_look", "panel_layout")
+        kept = {name: getattr(now, name) for name in names}
         self.apply_config(replace(config, **kept))
 
     def set_stay(self, stay: bool) -> None:

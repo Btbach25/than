@@ -124,6 +124,16 @@ Double-click Than to open it, and click anywhere else to close it. It has three 
 
 GPU readings need an NVIDIA card. On battery they pause so the card can sleep.
 
+![Six of the panel's looks, in its three layouts](images/panel.png)
+
+**Looks:** press **Look** to choose one of ten pixel scenes or the plain one, and how it's laid out:
+
+- **Scene on top:** Than stands in a strip above the numbers.
+- **Full scene:** the scene fills the window and Than stands at the bottom.
+- **Wide, like the widget:** a big Than on the left, the numbers on the right.
+
+Clicking Than in the panel moves on to the next look. The looks are those of the phone's widgets, but the PC and the phone each keep their own choice.
+
 ## Settings
 
 - **Warnings:** the limits in the table above.

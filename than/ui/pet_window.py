@@ -159,6 +159,11 @@ class PetWindow(QWidget):
         """The animation on screen."""
         return self._anim
 
+    @property
+    def base(self) -> str:
+        """What Than does between everything else."""
+        return self._base
+
     def set_base(self, anim: str) -> None:
         """Change the base animation. If busy, it's kept for later; a stroll stops."""
         changed, self._base = anim != self._base, anim

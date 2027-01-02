@@ -9,7 +9,7 @@ A voxel dragon that lives on your taskbar and keeps an eye on your PC. When the 
 ## What it does
 
 - **Watches your PC:** graphics card, RAM, battery, disk, network and CPU load. When something happens it changes its act, says a line, then goes back to normal.
-- **Shows the numbers:** double-click it for a stats panel with three tabs: your PC, Claude, and the apps using the most RAM or CPU.
+- **Shows the numbers:** double-click it for a stats panel with three tabs: your PC, Claude, and the apps using the most RAM or CPU. It comes in ten pixel looks and three layouts.
 - **Remembers sudden shutdowns:** after a crash it's dizzy and tells you when the PC cut out.
 - **Keeps a crash log:** every PC or app crash is saved with a chart of the 10 minutes before it.
 - **Sums up your week:** hours, heat, crashes and the app that used the most RAM.
@@ -23,6 +23,8 @@ A voxel dragon that lives on your taskbar and keeps an eye on your PC. When the 
 ![Some of its idle tricks](docs/images/idle.gif)
 
 ![Than hunting a rabbit](docs/images/hunt.gif)
+
+![Six looks of the stats panel](docs/images/panel.png)
 
 ## Install
 

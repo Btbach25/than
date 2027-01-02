@@ -1427,3 +1427,12 @@ def test_phone_status_follows_the_settings(linked):
     assert status["claude"]["state"] == "working" and status["pc"]["ram"] == 40.0
     linked.config = replace(linked.config, claude=False)
     assert "claude" not in linked._phone_status()
+
+
+def test_the_look_of_the_panel_is_remembered(shown):
+    shown.open_panel()
+    shown.panel.look_changed.emit(7, 2)
+    assert (shown.config.panel_look, shown.panel.look.title) == (7, "Desk")
+    assert shown.panel.isVisible()
+    shown._apply_dialog(replace(Config(), ram_full=80))
+    assert (shown.config.panel_look, shown.config.panel_layout, shown.config.ram_full) == (7, 2, 80)

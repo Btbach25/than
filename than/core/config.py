@@ -29,6 +29,8 @@ LIMITS: dict[str, tuple[float, float]] = {
     "keep_days": (1, 365),
     "scale": (1, 3),
     "look": (0, 3),
+    "panel_look": (0, 10),
+    "panel_layout": (0, 2),
     "week_told": (0, 999_999),
     "water_min": (15, 240),
     "bed_at": (0, 1439),
@@ -68,6 +70,8 @@ class Config:
     # display
     scale: int = 2
     look: int = 0  # the form to show; 0 is always the newest one unlocked
+    panel_look: int = 1  # an index of than.ui.looks.LOOKS; 0 is the plain one
+    panel_layout: int = 1  # an index of than.ui.looks.LAYOUTS
     pos_x: int | None = None  # x of the feet; None means the right corner
     # memory
     week_told: int = 0  # the last week whose report was announced, such as 202701
