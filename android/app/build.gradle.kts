@@ -21,6 +21,7 @@ android {
 
     // The same pictures as on the PC. Only the PC turns Than around, so the voxels stay out.
     sourceSets["main"].assets.srcDir(repo.resolve("than/assets/sprites"))
+    sourceSets["main"].assets.srcDir(repo.resolve("than/assets/looks"))
     sourceSets["test"].resources.srcDir(repo.resolve("tests/shared"))
     androidResources { ignoreAssetsPattern = "!*.vox" }
 

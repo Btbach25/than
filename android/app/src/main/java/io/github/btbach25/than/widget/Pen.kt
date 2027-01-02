@@ -11,7 +11,7 @@ import android.graphics.Typeface
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-/** The pictures and the lettering of the widgets, from assets/widget. */
+/** The pictures and the lettering of the widgets, from than/assets/looks. */
 class Art private constructor(private val context: Context) {
     val letters: Typeface = Typeface.createFromAsset(context.assets, "widget/jersey10.ttf")
     private val pictures = HashMap<String, Bitmap>()

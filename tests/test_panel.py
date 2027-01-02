@@ -4,8 +4,9 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel, QWidget
 
 from than.core.claude import ClaudeUsage, UsageWindow
-from than.core.config import Config
+from than.core.config import LIMITS, Config
 from than.core.types import ProcInfo, Snapshot
+from than.ui.looks import ART, LAYOUTS, LOOKS, PLAIN
 from than.ui.panel import GPU_RESTING, UNREADABLE, BlockMeter, Level, StatsPanel
 
 FULL = Snapshot(
@@ -235,3 +236,93 @@ def test_settings_button(panel, qtbot):
     with qtbot.waitSignal(panel.settings_requested):
         QTest.mouseClick(panel.settings_button, Qt.MouseButton.LeftButton)
     assert not panel.isVisible()
+
+
+# --- looks and layouts ---
+
+EVERY_LOOK = [(look, layout) for look in range(len(LOOKS)) for layout in range(len(LAYOUTS) if look else 1)]
+
+
+def test_settings_allow_exactly_the_looks_there_are():
+    assert LIMITS["panel_look"] == (0, len(LOOKS) - 1) and LIMITS["panel_layout"] == (0, len(LAYOUTS) - 1)
+    assert LOOKS[0] is PLAIN
+    assert all((ART / f"{look.scene}.png").exists() for look in LOOKS if look.scene)
+
+
+@pytest.mark.parametrize("look, layout", EVERY_LOOK)
+@pytest.mark.parametrize("stage", [1, 3])
+def test_nothing_is_cut_off_in_any_look(qtbot, qapp, look, layout, stage):
+    panel = StatsPanel(Config(panel_look=look, panel_layout=layout, claude=True))
+    qtbot.addWidget(panel)
+    panel.show_than("hot", stage)
+    for snap in (FULL, Snapshot(ts=2, plugged=False, battery_percent=9)):
+        panel.update_stats(snap, "The PC cut out around 23:59 on 31 Dec")
+        panel.update_claude(ClaudeUsage(NOW, UsageWindow(39), UsageWindow(35)), NOW)
+        for tab in ("overview", "claude", "apps"):
+            panel.show_tab(tab)
+            panel.show_near(QRect(400, 560, 100, 40))
+            qapp.processEvents()
+            for label in panel.findChildren(QLabel):
+                if not label.isVisible() or not label.text():
+                    continue
+                inside = label.contentsRect()
+                wide = label.fontMetrics().horizontalAdvance(label.text())
+                assert label.wordWrap() or wide <= inside.width() + 1, label.text()
+                if label.wordWrap():
+                    assert label.heightForWidth(label.width()) <= label.height(), label.text()
+            for button in (panel.settings_button, panel.incidents_button, panel.look_button):
+                wide = button.fontMetrics().horizontalAdvance(button.text())
+                assert wide <= button.width() - 4, button.text()
+
+
+def test_a_click_on_than_asks_for_the_next_look(panel, qtbot):
+    with qtbot.waitSignal(panel.look_changed) as signal:
+        QTest.mouseClick(panel.than, Qt.MouseButton.LeftButton)
+    assert signal.args == [2, 1]
+    panel.set_config(Config(panel_look=len(LOOKS) - 1))
+    with qtbot.waitSignal(panel.look_changed) as signal:
+        QTest.mouseClick(panel.than, Qt.MouseButton.LeftButton)
+    assert signal.args == [0, 1]
+
+
+def test_a_new_look_keeps_everything_in_place(panel, qtbot):
+    panel.update_stats(FULL, "Feeling great")
+    panel.update_processes(PROCS)
+    panel.show_tab("apps")
+    panel.show_near(QRect(400, 560, 100, 40))
+    for look, layout in ((4, 0), (0, 0), (6, 2)):
+        panel.set_config(Config(panel_look=look, panel_layout=layout))
+        assert panel.isVisible() and panel.tab == "apps" and panel.pages.currentIndex() == 2
+        assert panel.mood.text() == "Feeling great" and panel.ram.value.text() == "8.0/15.9 GB"
+        assert panel._proc_labels[0][0].text() == "app0.exe"
+        assert panel.tab_buttons["apps"].isChecked()
+
+
+def test_the_menu_offers_every_look_and_layout(panel, qtbot):
+    actions = [a for a in panel._look_menu().actions() if not a.isSeparator()]
+    assert [a.text() for a in actions] == [*(look.title for look in LOOKS), *LAYOUTS]
+    assert [a.text() for a in actions if a.isChecked()] == ["Meadow", "Full scene"]
+    with qtbot.waitSignal(panel.look_changed) as signal:
+        actions[-1].trigger()
+    assert signal.args == [1, 2]
+
+
+def test_choosing_a_layout_leaves_the_plain_look(panel, qtbot):
+    panel.set_config(Config(panel_look=0))
+    with qtbot.waitSignal(panel.look_changed) as signal:
+        panel._choose(0, 2)
+    assert signal.args == [1, 2]
+
+
+def test_tiles_leave_no_hole_without_a_battery(panel):
+    panel.update_stats(FULL, "")
+    assert panel._grid.getItemPosition(panel._grid.indexOf(panel.disk)) == (2, 1, 1, 1)
+    panel.update_stats(Snapshot(ts=2), "")
+    assert panel._grid.getItemPosition(panel._grid.indexOf(panel.disk)) == (2, 0, 1, 2)
+
+
+def test_than_rests_while_the_panel_is_closed(panel):
+    panel.show_near(QRect(400, 560, 100, 40))
+    assert panel.than._timer.isActive()
+    panel.close()
+    assert not panel.than._timer.isActive()

@@ -128,7 +128,7 @@ Off by default, and the only part that opens a port (47821, or a free one). `tha
 
 Than on the ground comes straight from `than/assets/sprites` at build time. The flying animations are only for the phone and live in `assets/air`. `tools/build_sprites.py` makes both: an animation either gets beating wings and dangling legs, or a cloud if it needs a floor.
 
-Android widgets can only show simple views, so nearly everything in them is a picture. Only the list scrolls, and Than is four pictures that take turns. The pixel scenes and icons in `assets/widget` can be edited with any pixel editor. `tests/shared/phone.json` is a message sealed by Python that both sides must read, so the two can't drift apart.
+Android widgets can only show simple views, so nearly everything in them is a picture. Only the list scrolls, and Than is four pictures that take turns. The pixel scenes and icons in `than/assets/looks/widget` are shared with the PC's stats panel (`than/ui/looks.py`) and can be edited with any pixel editor. `tests/shared/phone.json` is a message sealed by Python that both sides must read, so the two can't drift apart.
 
 ## Why there is no CPU temperature
 

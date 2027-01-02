@@ -136,6 +136,14 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | PN-09 | Closed panel | New readings arrive after closing | The window isn't touched | `test_a_closed_panel_is_left_alone` |
 | PN-10 | Tabs | Switch between Overview, Claude and Apps | The panel keeps its place and size | `test_tabs_keep_the_panel_in_place` |
 | PN-11 | No Claude numbers yet | Open the Claude tab | It says what to turn on or do | `test_claude_tab_says_how_to_get_numbers` |
+| PN-12 | Every look and layout | Open each tab in all 31 combinations, as a baby and as an adult | No word or button is cut off | `test_nothing_is_cut_off_in_any_look` |
+| PN-13 | Change the look while open | Pick another look on the Apps tab | The numbers, the tab and the window stay | `test_a_new_look_keeps_everything_in_place` |
+| PN-14 | Next look | Click Than in the panel | The next look; after the last comes the plain one | `test_a_click_on_than_asks_for_the_next_look` |
+| PN-15 | Look menu | Press Look | All looks and layouts, with a tick at the current ones | `test_the_menu_offers_every_look_and_layout` |
+| PN-16 | Layout for the plain look | Pick a layout while the plain look is on | Meadow in that layout, since the plain look has just one | `test_choosing_a_layout_leaves_the_plain_look` |
+| PN-17 | No battery | Open Overview on a desktop PC | The tiles close the gap | `test_tiles_leave_no_hole_without_a_battery` |
+| PN-18 | The look is remembered | Choose a look, then save Settings | The look stays | `test_the_look_of_the_panel_is_remembered` |
+| PN-19 | Closed panel costs nothing | Close the panel | Than in it stops moving | `test_than_rests_while_the_panel_is_closed` |
 
 ## Settings
 
@@ -387,6 +395,7 @@ Automated tests have no real screen, so nothing below has been checked by them. 
 - [ ] Type in Word or Notepad while Than talks, strolls and changes mood: the text cursor stays.
 - [ ] Than has no taskbar button and isn't in Alt+Tab.
 - [ ] Click outside the stats panel: it closes, also when opened from the tray.
+- [ ] Press **Look** in the panel: the menu opens, the panel stays, and the choice shows at once.
 
 **Taskbar and screens**
 
