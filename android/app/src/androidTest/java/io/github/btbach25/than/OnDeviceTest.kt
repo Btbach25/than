@@ -2,7 +2,9 @@ package io.github.btbach25.than
 
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.provider.Settings
@@ -22,7 +24,9 @@ import io.github.btbach25.than.widget.Board
 import io.github.btbach25.than.widget.Design
 import io.github.btbach25.than.widget.LockPainter
 import io.github.btbach25.than.widget.LockWidget
+import io.github.btbach25.than.widget.MediumWidget
 import io.github.btbach25.than.widget.Painter
+import io.github.btbach25.than.widget.SmallWidget
 import io.github.btbach25.than.widget.Widgets
 import java.io.File
 import org.json.JSONObject
@@ -34,6 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.xmlpull.v1.XmlPullParser
 
 /** On a phone or emulator, against tools/phone_demo.py on the computer. See tools/android_check.sh. */
 @RunWith(AndroidJUnit4::class)
@@ -195,9 +200,15 @@ class OnDeviceTest {
     /** The home screens of other phones must not offer it, where white on white can't be read. */
     @Test
     fun onlySamsungsLockScreenIsOfferedTheLockWidget() {
-        val offered = AppWidgetManager.getInstance(context).installedProviders.filter { it.provider.packageName == context.packageName }
-        val lock = offered.single { it.provider.className == LockWidget::class.java.name }
-        assertEquals(0x2000, lock.widgetCategory)
+        val offered = AppWidgetManager.getInstance(context).installedProviders.map { it.provider }.filter { it.packageName == context.packageName }
+        assertEquals(setOf(SmallWidget::class.java.name, MediumWidget::class.java.name), offered.map { it.className }.toSet())
+
+        val lock = context.packageManager.getReceiverInfo(ComponentName(context, LockWidget::class.java), PackageManager.GET_META_DATA)
+        assertEquals(R.xml.widget_lock_samsung, lock.metaData.getInt("samsung.appwidget.monotone.info"))
+        val about = context.resources.getXml(lock.metaData.getInt(AppWidgetManager.META_DATA_APPWIDGET_PROVIDER))
+        while (about.next() != XmlPullParser.START_TAG) Unit
+        assertEquals(0x2000, about.getAttributeIntValue("http://schemas.android.com/apk/res/android", "widgetCategory", 0))
+
         val views = Widgets.lockViews(context, LockPainter(context, board(PhoneStats(battery = 50), null), 150f, 62f))
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             assertNotNull(views.apply(context, FrameLayout(context)))
