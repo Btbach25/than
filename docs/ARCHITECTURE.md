@@ -56,7 +56,7 @@ The level and the look are separate. `Config.look` picks an unlocked form, or 0 
 - The animations are written in beats, 10 a second, and shown at 20 frames a second. Every second frame mixes the poses around it, joint by joint.
 - Most sheets end with a *lead*: 10 frames from the resting pose into the first frame, in which Than turns, moves its arms and takes out its things. Played backwards it's the way out. `PetWindow` and the Android `SpriteView` put the two together as a bridge between any two animations. Dragging, falling and the steps of a hunt follow at once, without one.
 - The app shows the PNG sheets. Only while Than is turned does `Turntable` draw the voxels with QPainter, using the same projection and light, which are stored in `manifest.json`.
-- The landing page in `site` uses the same sprites and voxels. `python tools/build_site.py` puts it together in `dist/site`, and `pages.yml` publishes it.
+- The landing page in `site` uses the same sprites and voxels. `python tools/build_site.py` puts it together in `dist/site`, and `pages.yml` publishes it. The Android button only appears once the newest release has `than.apk`; the release workflow rebuilds the page for that.
 - When an action starts at another angle, the body turns into it instead of jumping.
 - `speed` in the manifest is in voxels per second. The window moves at exactly that speed, so planted feet don't slide.
 - A hunt is a queue of scenes: `sneak_*`, `chase_*`, then `catch_*` or `miss_*`.
