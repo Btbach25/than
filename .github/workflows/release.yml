@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # to rebuild the landing page
 
 jobs:
   mac:
@@ -82,3 +83,4 @@ jobs:
           pattern: than-*
           merge-multiple: true
       - run: gh release create "$TAG" than.zip than-mac.zip $(ls than.apk 2>/dev/null || true) --target "$GITHUB_SHA" --title "Than $TAG" --notes-file notes.md
+      - run: gh workflow run pages.yml --ref main

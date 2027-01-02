@@ -34,6 +34,23 @@ def test_the_page_loads_nothing_from_other_sites(site):
         assert "$" in target or (site / target).is_file(), target
 
 
+def test_the_flying_than_and_the_widgets_are_included(site):
+    page = (site / "index.html").read_text(encoding="utf-8")
+    names = set(re.findall(r"'(\w+)'", re.search(r"FLIGHTS = \[(.+?)\]", page)[1]))
+    stages = json.loads((site / "sprites/manifest.json").read_text(encoding="utf-8"))["stages"]
+    assert names == set(stages["air"])
+    assert all((site / "sprites/air" / f"{name}.png").is_file() for name in names)
+    assert page.count("data-look=") == 10
+
+
+def test_android_is_offered_only_once_a_release_has_it(site):
+    link = "/releases/latest/download/than.apk"
+    assert link not in (site / "index.html").read_text(encoding="utf-8")
+    subprocess.run([sys.executable, str(ROOT / "tools/build_site.py"), "--apk"], check=True)
+    assert link in (site / "index.html").read_text(encoding="utf-8")
+    subprocess.run([sys.executable, str(ROOT / "tools/build_site.py")], check=True)
+
+
 def test_both_downloads_are_there(site):
     page = (site / "index.html").read_text(encoding="utf-8")
     for file in ("than.zip", "than-mac.zip"):

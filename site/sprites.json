@@ -5,5 +5,6 @@
         "chase_chicken", "catch_chicken", "miss_chicken", "sneak_crab", "chase_crab", "catch_crab", "miss_crab"],
   "2": ["idle"],
   "3": ["idle"],
+  "air": ["air_idle", "balloons", "birdfriend", "airmail", "starcatch"],
   "turning": ["idle", "hello", "petted", "hot", "ram", "lowbattery", "charging", "crashed", "sleep"]
 }
