@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.provider.Settings
+import android.os.Debug
 import android.widget.FrameLayout
 import android.widget.RemoteViews
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -144,9 +145,10 @@ class OnDeviceTest {
         for (name in listOf("air_guitar", "air_idle", "snowman", "air_held", "cruise", "fishing")) {
             var took = 0L
             main.runOnMainSync {
-                val began = SystemClock.elapsedRealtimeNanos()
+                // Its own work only: a busy emulator may pause it at any moment.
+                val began = Debug.threadCpuTimeNanos()
                 view.show(name, 3)
-                took = (SystemClock.elapsedRealtimeNanos() - began) / 1_000_000
+                took = (Debug.threadCpuTimeNanos() - began) / 1_000_000
             }
             assertTrue("$name took $took ms", took < 8)
             waitFor(name) { view.ready && view.shown == name }
