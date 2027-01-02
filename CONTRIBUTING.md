@@ -38,10 +38,20 @@ ruff format --check .
 - Keep the promises in the README's privacy section. `tests/test_privacy.py` checks them.
 - Than's own character and original props only. No characters or logos from games, films or brands.
 
+### The Android app
+
+Open the `android` folder in Android Studio, or build it with Gradle 8.14, Java 17 and the Android SDK:
+
+```bash
+gradle -p android testDebugUnitTest lintDebug assembleDebug
+```
+
+`tools/android_check.sh` tries the app on a running emulator, paired with a made-up PC. CI does all of this for every pull request.
+
 ## Adding an idle trick
 
-1. Add an entry to the animations in `tools/dragon.js`: `n` is the number of frames (10 per second), `k` the most typical frame, and `f` draws frame `t` at stage `s`.
-2. Run `python tools/build_sprites.py`.
+1. Add an entry to the animations in `tools/dragon.js`: `n` is the number of beats (10 per second), `k` the most typical frame, and `f` draws beat `t` at stage `s`. The frames in between, the way in and out, and the flying version for the phone are made from that.
+2. Run `python tools/build_sprites.py`. It takes a few minutes.
 3. Add its name and weight to `IDLE_WEIGHTS` in `than/core/brain.py`.
 
 Keep movement believable: thrown things follow `toss`, tails follow `whip`, walking feet use `gait`.
@@ -53,3 +63,13 @@ Keep movement believable: thrown things follow `toss`, tails follow `whip`, walk
 3. On GitHub, open **Actions**, **Release**, then press **Run workflow**.
 
 It runs the tests, tags the version and publishes `than.zip`. The download link in the README always points to the latest one.
+
+### Signing the Android app
+
+Android only installs an update signed with the same key, so releases contain `than.apk` only once a key exists. Create it once, and keep a copy somewhere safe: without it, everyone has to uninstall before updating.
+
+```bash
+keytool -genkeypair -keystore than.keystore -alias than -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Under **Settings, Secrets and variables, Actions**, add `ANDROID_KEYSTORE` (the file in base64) and `ANDROID_KEYSTORE_PASSWORD`. Never commit the file.

@@ -58,6 +58,25 @@ LINES: dict[Mood, tuple[str, ...]] = {
     ),
 }
 
+WATER_LINES = (
+    "Water break! Your keyboard can wait.",
+    "Time for a glass of water. I'll keep watch.",
+    "You've been at it for a while. Drink something!",
+)
+BED_LINES = (
+    "It's bedtime. Save your work and go to sleep.",
+    "Yawn. Shall we call it a day?",
+    "Late enough! The PC needs rest, and so do you.",
+)
+FED_LINES = ("Yum!", "Delicious, thank you!", "More of that, please!", "Nom nom nom.")
+FIXED_LINES = {
+    "heat": "You cooled us down! 3 care points.",
+    "ram": "So much room! 3 care points.",
+    "disk": "Lovely and tidy. 3 care points.",
+    "battery": "Saved in time! 3 care points.",
+}
+COLLECTION_DONE = "You've seen everything I can do!"
+
 # The last run was cut off but the PC wasn't: don't blame the PC.
 APP_CRASH_LINES: tuple[str, ...] = (
     "I got cut off earlier, but I'm back!",

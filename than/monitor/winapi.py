@@ -17,6 +17,8 @@ log = logging.getLogger(__name__)
 _TICK_RANGE = 1 << 32  # GetTickCount wraps to 0 after about 49.7 days
 _TICK_JITTER_MS = 60_000
 
+_SM_CMONITORS = 80
+_MOD_CTRL_ALT_ONCE = 0x0001 | 0x0002 | 0x4000  # holding it down doesn't repeat
 _QUNS_BUSY = 2
 _QUNS_RUNNING_D3D_FULL_SCREEN = 3
 _QUNS_PRESENTATION_MODE = 4
@@ -73,6 +75,25 @@ def is_fullscreen_app() -> bool:
     except OSError:
         return False
     return hresult == 0 and state.value in _FULLSCREEN_STATES
+
+
+def screen_count() -> int | None:
+    """How many displays the desktop is spread over."""
+    metrics = _function("user32", "GetSystemMetrics", ctypes.c_int, ctypes.c_int)
+    return (metrics(_SM_CMONITORS) or None) if metrics else None
+
+
+def register_hotkey(hotkey_id: int) -> bool:
+    """Ask Windows to report Ctrl+Alt+M to this thread. False if another app has it."""
+    register = _function(
+        "user32", "RegisterHotKey", wintypes.BOOL, wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT
+    )
+    return bool(register and register(None, hotkey_id, _MOD_CTRL_ALT_ONCE, ord("M")))
+
+
+def unregister_hotkey(hotkey_id: int) -> None:
+    if remove := _function("user32", "UnregisterHotKey", wintypes.BOOL, wintypes.HWND, ctypes.c_int):
+        remove(None, hotkey_id)
 
 
 def short_path(path: str) -> str:

@@ -9,7 +9,7 @@ import than
 
 ROOT = Path(__file__).resolve().parent.parent
 MANUAL = "Manual"
-AREAS = 16
+AREAS = 21
 
 
 def rows() -> list[list[str]]:
@@ -19,7 +19,11 @@ def rows() -> list[list[str]]:
 
 
 def existing_tests() -> set[str]:
-    return {
+    kotlin = (ROOT / "android" / "app" / "src").glob("*/java/**/*Test.kt")
+    on_phone = {
+        n for path in kotlin for n in re.findall(r"@Test\s+fun (\w+)", path.read_text(encoding="utf-8"))
+    }
+    return on_phone | {
         node.name
         for path in (ROOT / "tests").glob("test_*.py")
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))

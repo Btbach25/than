@@ -61,11 +61,15 @@ QPushButton#step {{ padding: 0; font-weight: bold; }}
 QPushButton#primary {{ background: {YELLOW}; font-weight: bold; }}
 QPushButton#primary:hover, QPushButton#primary:focus {{ background: {MINT}; }}
 
-QSpinBox {{
+QSpinBox, QTimeEdit, QLineEdit {{
     background: {WHITE}; border: {BORDER}px solid {INK}; border-radius: 0; padding: 3px 6px;
     selection-background-color: {INDIGO}; selection-color: {WHITE};
 }}
-QSpinBox:focus {{ border-color: {INDIGO}; background: {YELLOW}; }}
+QSpinBox:focus, QTimeEdit:focus {{ border-color: {INDIGO}; background: {YELLOW}; }}
+
+QToolButton#tile {{ background: {PAPER}; border: {BORDER}px solid {INK}; padding: 2px; }}
+QToolButton#tile:hover, QToolButton#tile:focus {{ background: {MINT}; }}
+QToolButton#tile:disabled {{ border-color: #B9C0D6; color: {MUTED_INK}; }}
 
 /* Drawn here, because the system's own boxes are white on white when the computer is in dark mode. */
 QCheckBox {{ spacing: 8px; }}
@@ -79,6 +83,7 @@ QToolTip {{ background: {WHITE}; color: {INK}; border: 1px solid {INK}; padding:
 QMenu {{ background: {WHITE}; border: {BORDER}px solid {INK}; padding: 4px; }}
 QMenu::item {{ padding: 6px 24px; }}
 QMenu::item:selected {{ background: {INDIGO}; color: {WHITE}; }}
+QMenu::item:disabled {{ color: #9AA2BD; }}
 QMenu::indicator {{ width: 8px; height: 8px; left: 7px; border: {BORDER}px solid {INK}; }}
 QMenu::indicator:checked {{ background: {CORAL}; }}
 QMenu::separator {{ height: {BORDER}px; background: {INK}; margin: 4px; }}

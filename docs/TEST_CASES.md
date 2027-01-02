@@ -43,6 +43,9 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | DM-13 | Steps match movement | Stroll for a second | The window moves exactly as far as the feet step | `test_feet_do_not_slide_while_walking` |
 | DM-14 | Turn into a side view | Start a stroll | The body turns smoothly instead of jumping | `test_body_turns_smoothly_into_a_side_view` |
 | DM-15 | Turned picture matches the sprite | Compare both at angle 0 | Same shape and shading | `test_drawn_voxels_match_the_sprite` |
+| DM-16 | Start a trick | Than stands | It moves into the trick and back out, without a jump | `test_than_moves_into_a_trick_and_back_out` |
+| DM-17 | Change of mind | The mood changes back halfway | Than returns the same way | `test_a_change_of_mind_goes_back_the_same_way` |
+| DM-18 | Dragged or hunting | Something sudden | No way in, it happens at once | `test_sudden_things_have_no_way_in` |
 
 ## Hunting
 
@@ -133,6 +136,14 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | PN-09 | Closed panel | New readings arrive after closing | The window isn't touched | `test_a_closed_panel_is_left_alone` |
 | PN-10 | Tabs | Switch between Overview, Claude and Apps | The panel keeps its place and size | `test_tabs_keep_the_panel_in_place` |
 | PN-11 | No Claude numbers yet | Open the Claude tab | It says what to turn on or do | `test_claude_tab_says_how_to_get_numbers` |
+| PN-12 | Every look and layout | Open each tab in all 31 combinations, as a baby and as an adult | No word or button is cut off | `test_nothing_is_cut_off_in_any_look` |
+| PN-13 | Change the look while open | Pick another look on the Apps tab | The numbers, the tab and the window stay | `test_a_new_look_keeps_everything_in_place` |
+| PN-14 | Next look | Click Than in the panel | The next look; after the last comes the plain one | `test_a_click_on_than_asks_for_the_next_look` |
+| PN-15 | Look menu | Press Look | All looks and layouts, with a tick at the current ones | `test_the_menu_offers_every_look_and_layout` |
+| PN-16 | Layout for the plain look | Pick a layout while the plain look is on | Meadow in that layout, since the plain look has just one | `test_choosing_a_layout_leaves_the_plain_look` |
+| PN-17 | No battery | Open Overview on a desktop PC | The tiles close the gap | `test_tiles_leave_no_hole_without_a_battery` |
+| PN-18 | The look is remembered | Choose a look, then save Settings | The look stays | `test_the_look_of_the_panel_is_remembered` |
+| PN-19 | Closed panel costs nothing | Close the panel | Than in it stops moving | `test_than_rests_while_the_panel_is_closed` |
 
 ## Settings
 
@@ -171,6 +182,8 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | HI-04 | Corrupt history file | Put junk in `history.db` | Set aside, and a new file is made | `test_corrupt_file_is_set_aside` |
 | HI-05 | Corruption while running | The file breaks while in use | Recreated, and recording goes on | `test_corruption_while_running_starts_over` |
 | HI-06 | Folder can't be written | Put a file where the folder should be | Than runs without history | `test_read_only_data_folder` |
+| HI-07 | File from an older version | Open it with this version | The new columns are added, old samples stay | `test_a_file_from_an_older_version_gets_the_new_columns` |
+| HI-08 | Heaviest app | Use the PC for a while | Noted every 5 minutes, not in games or while away | `test_heaviest_app_is_noted_every_five_minutes` |
 
 ## Sudden shutdowns
 
@@ -201,6 +214,87 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | LG-09 | Open the log repeatedly | Choose Crash log three times | Only one window | `test_only_one_incidents_window` |
 | LG-10 | An error on every tick | The same error many times | Logged only a few times | `test_repeated_error_does_not_flood_the_log` |
 | LG-11 | A real crash on Windows | See the list to try by hand | The right kind of entry | Manual |
+| LG-12 | The 10 minutes before | The PC cuts out | The entry keeps them and draws a chart | `test_the_last_ten_minutes_are_kept_with_the_crash` |
+| LG-13 | Screen unplugged just before | Unplug a screen, then cut the power | The entry says so | `test_a_screen_unplugged_just_before_is_mentioned` |
+| LG-14 | Entries from older versions | Open the log | They still show, without a chart | `test_old_entries_without_a_trail_still_open` |
+
+## Weekly report
+
+| ID | Situation | Steps | Expected | Checked by |
+|---|---|---|---|---|
+| WK-01 | Hours per day | Turn the PC on and off | Time it was off isn't counted | `test_hours_per_day_skip_the_time_it_was_off` |
+| WK-02 | Overheating | Get hot twice, with a short break in one | Two spells, and the highest temperature | `test_heat_is_counted_in_spells` |
+| WK-03 | Open the report | Menu, **Weekly report** | One window with the last 7 days | `test_weekly_report_opens_from_the_menu` |
+| WK-04 | A new week begins | Keep Than open | Than mentions the report once | `test_a_new_week_is_mentioned_once` |
+| WK-05 | No data yet | Open it on the first day | It says so | `test_an_empty_week` |
+
+## Care and reminders
+
+| ID | Situation | Steps | Expected | Checked by |
+|---|---|---|---|---|
+| CA-01 | Healthy hours | Use the PC without trouble | 1 point an hour, none while away | `test_one_point_for_each_healthy_hour` |
+| CA-02 | Fixing trouble | Cool down, free RAM or disk, or plug in | 3 points | `test_fixing_trouble_pays` |
+| CA-03 | Farming points | Cause the same trouble again and again | Paid once an hour | `test_trouble_pays_once_an_hour_and_not_for_spikes` |
+| CA-04 | Feed Than | Choose a snack in the menu | Points go down, Than eats and grows a little | `test_feeding_uses_points_and_helps_growth` |
+| CA-05 | Collection | Open it with one trick seen | Others are only shapes; a click plays a seen one | `test_collection_window_hides_what_is_new` |
+| CA-06 | Water | Work for the set time | Than drinks and says so; a break restarts the count | `test_water_after_an_hour_of_work` |
+| CA-07 | Water during a game | The time is up in full screen | Than waits until the game is over | `test_water_reminder_waits_for_the_game_to_end` |
+| CA-08 | Bedtime | Be at the PC at that time | Mentioned once a night, also after midnight | `test_bedtime_is_mentioned_once_a_night` |
+| CA-09 | Reminders off | Change nothing | No reminders | `test_reminders_are_off_by_default` |
+
+## Expenses
+
+| ID | Situation | Steps | Expected | Checked by |
+|---|---|---|---|---|
+| EX-01 | Type an expense | `cafe 35k`, `điện 1tr2`, `pho 45.000` | Right note, amount and category | `test_understands` |
+| EX-02 | Not an expense | No number, or nonsense | Nothing is saved | `test_not_an_expense` |
+| EX-03 | The box above Than | Type and press Enter | Saved; without an amount the box stays open | `test_box_previews_and_saves_on_enter` |
+| EX-04 | The month | Open **Expenses** | Total, categories, every entry; Delete removes one | `test_month_window` |
+| EX-05 | Save as CSV | A note with accents or starting with = | Accents stay, formulas don't run | `test_csv_keeps_accents_and_defuses_formulas` |
+| EX-06 | Shortcut already taken | Another app uses Ctrl+Alt+M | Than says so and switches it off | `test_taken_shortcut_switches_itself_off` |
+| EX-07 | Shortcut | Press it in another app on Windows | The box opens | `test_windows_reports_the_shortcut` |
+
+## Phone link
+
+| ID | Situation | Steps | Expected | Checked by |
+|---|---|---|---|---|
+| PH-01 | Off by default | Open Than | No port is open | `test_phone_link_is_off_until_turned_on` |
+| PH-02 | A paired phone asks | Scan the code, open the app | It gets the numbers | `test_a_paired_phone_gets_an_answer` |
+| PH-03 | A stranger asks | Connect without the key | No answer, connection closed | `test_strangers_get_silence` |
+| PH-04 | From the internet | An address outside private networks | Refused | `test_only_the_local_network` |
+| PH-05 | Claude is done | The phone is waiting | It hears at once, and only once | `test_news_arrives_at_once_and_only_once` |
+| PH-06 | During a game | Claude finishes in full screen | Than keeps quiet on the PC, the phone hears it | `test_phone_hears_about_claude_even_during_a_game` |
+| PH-07 | The PC gets a new address | The phone searches the network | The PC answers its own phone | `test_the_phone_finds_a_pc_that_moved` |
+| PH-08 | Unpair | Press **Unpair all phones** | Old phones get nothing | `test_unpairing_locks_old_phones_out` |
+| PH-09 | What is shared | Look at the message | Numbers and moods, nothing personal | `test_status_has_numbers_and_nothing_personal` |
+| PH-10 | Same language on both sides | The shared example file | Python and Kotlin read it alike | `test_shared_example_with_the_android_app` |
+
+## Android app
+
+| ID | Situation | Steps | Expected | Checked by |
+|---|---|---|---|---|
+| AN-01 | Same language as the PC | Read the shared example | Every field arrives, and a changed byte or wrong key is refused | `readsWhatThePcWrote` |
+| AN-02 | Someone else's code | Scan another QR code | Refused | `refusesOtherLinks` |
+| AN-03 | An address on the internet | A link with a public address | It is never contacted | `staysOnPrivateNetworks` |
+| AN-04 | Ask the PC | Pair and open the app | The PC's numbers | `asksThePc` |
+| AN-05 | The PC has a new address | Ask at the old one | The phone finds it again | `comesBackToAPcThatMoved` |
+| AN-06 | A window has ended | The 5 hours are over | No percentage until the PC knows the new one | `understandsTheStatus` |
+| AN-07 | The phone is in trouble | Hot, low, warm or full | The most pressing mood wins | `moodFollowsThePhone`, `claudeComesAfterTrouble` |
+| AN-08 | Widgets | Every look in four sizes, paired and alone | All numbers fit | `everyDesignDrawsInEverySize` |
+| AN-09 | Weight of a widget | Every look with Than's four pictures | Light enough for the home screen, and the list is long enough to scroll | `widgetsAreNotTooHeavy` |
+| AN-10 | Change the look | Tap Than on one widget, then choose a look in the app | First only that widget changes, then all | `widgetsRememberTheirOwnLook` |
+| AN-11 | Turn news and walking on and off | Use both switches | One notification, and none left behind | `listensAndWalksInTheBackground` |
+| AN-12 | Than out on the screen | Four hours with eight different kinds of luck | Everything happens, and never outside the screen | `walksFliesAndStaysOnTheScreen` |
+| AN-13 | In the air and on the floor | Watch which animation plays where | Flying ones only in the air, ground ones only on the floor | `theRightKindOfAnimationInTheRightPlace` |
+| AN-14 | Flying | Watch for eight hours | Less than a sixth of the time in the air is spent moving | `hardlyMovesWhileFlying` |
+| AN-15 | Starting something new | Than is still turning | It doesn't move yet | `waitsUntilThePictureIsReady` |
+| AN-16 | Pick Than up | Drag it a little and let go | It hangs, falls and lands | `canBeCarriedAndFallsDown` |
+| AN-17 | Pick Than up and lift it high | Let go | It spreads its wings and stays there | `spreadsItsWingsWhenLetGoHighUp` |
+| AN-18 | Claude works | Than is out | It stays and forges iron, on a cloud if it's flying | `staysPutWhileClaudeWorks` |
+| AN-19 | Landscape, widget on the home screen, restart | `tools/android_check.sh` | Than makes room, the widget scrolls and changes its look, all comes back | Manual |
+| AN-20 | A Samsung phone | Install, pair, lock the phone, let Claude finish | The news arrives while locked | Manual |
+| AN-21 | Smooth changes | Start an animation that isn't loaded | The screen never waits for it | `changingAnimationsNeverHoldsUpTheScreen` |
+| AN-22 | Stay in one place | Turn it on while Than flies | It hovers there and does tricks, until turned off | `staysInOnePlace` |
 
 ## Claude Code
 
@@ -301,6 +395,7 @@ Automated tests have no real screen, so nothing below has been checked by them. 
 - [ ] Type in Word or Notepad while Than talks, strolls and changes mood: the text cursor stays.
 - [ ] Than has no taskbar button and isn't in Alt+Tab.
 - [ ] Click outside the stats panel: it closes, also when opened from the tray.
+- [ ] Press **Look** in the panel: the menu opens, the panel stays, and the choice shows at once.
 
 **Taskbar and screens**
 
@@ -341,6 +436,15 @@ Automated tests have no real screen, so nothing below has been checked by them. 
 - [ ] End Than in Task Manager and reopen: there's a "Than stopped unexpectedly" entry and Than isn't dizzy.
 - [ ] Sign out while another app takes over 10 seconds to close: no new entry next time.
 - [ ] After a real power cut: "The PC cut out" has a sensible time and temperature, and the folder button works.
+
+**Phone**
+
+- [ ] Windows: turn sharing on. The firewall asks once, and after allowing private networks the phone connects.
+- [ ] Scan the code with the app's scanner and with the camera app.
+- [ ] Samsung: every look, small and wide, also after resizing.
+- [ ] Samsung: Than takes off, hovers and lands smoothly, and the buttons beside it still work.
+- [ ] Samsung: news arrives with the screen locked for an hour.
+- [ ] Turn the PC off: the phone says it's out of reach, and reconnects by itself later.
 
 **Claude Code**
 

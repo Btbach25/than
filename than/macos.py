@@ -118,6 +118,11 @@ def is_fullscreen_app() -> bool:
         _release(windows)
 
 
+def screen_count() -> int | None:
+    """How many displays are in use."""
+    return len(_displays()) or None
+
+
 def _window_rect(window: int) -> tuple[float, ...] | None:
     """The bounds of an ordinary window. None for menus, the Dock and other special layers."""
     lookup = _function(

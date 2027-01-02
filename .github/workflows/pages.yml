@@ -3,7 +3,7 @@ name: Landing page
 on:
   push:
     branches: [main]
-    paths: ["site/**", "tools/build_site.py", "than/assets/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "tools/build_site.py", "than/assets/**", "docs/images/widgets.png", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/build_site.py
+      - name: Offer the Android app once a release has it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view --json assets -q '.assets[].name' | grep -qx than.apk; then apk=--apk; fi
+          python3 tools/build_site.py $apk
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

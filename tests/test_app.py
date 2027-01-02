@@ -24,10 +24,12 @@ from than.claude.connect import Outcome
 from than.claude.usage import Problem
 from than.core import config as config_module
 from than.core.brain import IDLE_WEIGHTS
+from than.core.care import FOODS, Care
 from than.core.claude import ClaudeEvent, ClaudeMessage, ClaudeUsage, UsageWindow
 from than.core.config import Config, load_config, save_config
-from than.core.lines import LINES, _for_this_computer, mood_text
+from than.core.lines import LINES, WATER_LINES, _for_this_computer, mood_text
 from than.core.types import CrashInfo, Mood, ProcInfo, Snapshot
+from than.ledger import Ledger
 from than.monitor.incidents import IncidentLog
 from than.monitor.session import SessionGuard
 from than.monitor.store import Store
@@ -1130,7 +1132,12 @@ def test_machine_crash_is_saved_with_the_state_before_it(make_app, qtbot, tmp_pa
 
 
 def test_app_crash_is_saved_with_its_error(tmp_path):
-    code, _ = run_main(tmp_path, after="import faulthandler; QTimer.singleShot(300, faulthandler._sigsegv)")
+    session = str(tmp_path / "session.json")
+    crash = (  # as soon as the session has begun, however slow the computer is
+        "import faulthandler, os; crash = QTimer(self, interval=100); crash.start(); "
+        f"crash.timeout.connect(lambda: os.path.exists({session!r}) and faulthandler._sigsegv())"
+    )
+    code, _ = run_main(tmp_path, after=crash)
     assert code != 0
     code, out = run_main(tmp_path, after="QTimer.singleShot(1500, app.QApplication.quit)")
     assert code == 0, out
@@ -1267,3 +1274,165 @@ def test_moved_python_is_repaired_on_start(make_app, claude_settings, monkeypatc
     save_config(tmp_path / "config.json", Config(claude=True))
     make_app().start()
     assert "/old/python" not in claude_settings.read_text(encoding="utf-8")
+
+
+# --- the weekly report ---
+
+
+def test_weekly_report_opens_from_the_menu(make_app, machine, qtbot):
+    app = make_app()
+    app.start()
+    qtbot.waitUntil(lambda: machine.samples > 0)
+    for _ in range(2):
+        app._week = None
+        app.tray.open_week.emit()
+        qtbot.waitUntil(lambda: app._week is not None and app._week.isVisible())
+    app._week.close()
+
+
+def test_a_new_week_is_mentioned_once(shown):
+    feed(shown)
+    assert shown.config.week_told and not shown.pet._bubble.isVisible()  # the first week has no past
+    week = 7 * 24 * 3600
+    feed(shown, T0 + week)
+    assert shown.pet._bubble.text == than.app.WEEK_LINE
+    shown.pet._bubble.hide()
+    feed(shown, T0 + week + 3)
+    assert not shown.pet._bubble.isVisible()
+
+
+def test_heaviest_app_is_noted_every_five_minutes(tmp_path, machine):
+    worker = MonitorWorker(tmp_path, 3, 30)
+    worker.start()
+    clock = [0.0]
+    machine.sample = lambda: replace(machine.snap, ts=time.time() + clock[0])
+    try:
+        for minutes, changes in ((6, {}), (7, {}), (12, {"fullscreen": True}), (13, {"idle_seconds": 900.0})):
+            clock[0] = minutes * 60
+            machine.snap = replace(HEALTHY, **changes)
+            worker._tick()
+        assert list(worker._store.heaviest_apps(0).values()) == [5.0]
+    finally:
+        worker.stop()
+
+
+# --- care, reminders and expenses ---
+
+
+def test_feeding_uses_points_and_helps_growth(shown, tmp_path):
+    shown.care.points = 5
+    before = shown.growth.seconds
+    shown.feed(FOODS[0])
+    assert shown.care.points == 5 - FOODS[0].price and shown.pet.anim == "treat"
+    assert shown.growth.seconds > before
+    assert "treat" in Care.load(tmp_path / "care.json").seen
+    shown.care.points = 0
+    shown.pet.stop_act()
+    shown.feed(FOODS[0])
+    assert shown.pet.anim != "treat"
+
+
+def test_water_reminder_waits_for_the_game_to_end(shown):
+    shown.apply_config(replace(shown.config, water=True, water_min=15))
+    ts = feed(shown, seconds=16 * 60, fullscreen=True)
+    assert shown.pet.anim != "water"
+    feed(shown, ts, seconds=30)
+    assert shown.pet.anim == "water" and shown.pet._bubble.text in map(_for_this_computer, WATER_LINES)
+
+
+def test_bedtime_is_mentioned_once_a_night(shown):
+    now = time.localtime(T0)
+    shown.apply_config(replace(shown.config, bedtime=True, bed_at=now.tm_hour * 60 + now.tm_min))
+    ts = feed(shown)
+    assert shown.pet.anim == "bedtime"
+    shown.pet.stop_act()
+    feed(shown, ts, seconds=60)
+    assert shown.pet.anim != "bedtime"
+
+
+def test_reminders_are_off_by_default(shown):
+    feed(shown, seconds=70 * 60, step=30)
+    assert shown.pet.anim not in ("water", "bedtime")
+
+
+def test_fixing_the_heat_is_celebrated(shown):
+    ts = feed(shown, seconds=90, gpu_temp=95.0)
+    feed(shown, ts, seconds=30)
+    assert shown.care.points == 3
+
+
+def test_an_expense_from_the_menu(shown, tmp_path):
+    shown.tray.add_expense.emit()
+    assert shown.expense_box.isVisible()
+    shown.expense_box.line.setText("coffee 35k")
+    shown.expense_box._enter()
+    assert [e.amount for e in Ledger(tmp_path / "expenses.db").between(0, 1e12)] == [35_000]
+    assert shown.pet.anim == "treat"
+    shown.tray.open_expenses.emit()
+    assert "35,000" in shown._expenses.title.text()
+    shown._expenses.close()
+    assert shown._expenses is None
+
+
+def test_taken_shortcut_switches_itself_off(shown, monkeypatch, tray_messages):
+    monkeypatch.setattr("than.monitor.winapi.register_hotkey", lambda _id: False)
+    shown.apply_config(replace(shown.config, hotkey=True))
+    assert shown.config.hotkey is False and "expense" in tray_messages[0]
+
+
+def test_collection_opens_and_plays(shown):
+    shown.care.see("yoyo")
+    shown.tray.open_collection.emit()
+    shown._collection.play_requested.emit("yoyo")
+    assert shown.pet.anim == "yoyo"
+    shown._collection.close()
+    assert shown._collection is None
+
+
+# --- the phone ---
+
+
+def test_phone_link_is_off_until_turned_on(shown):
+    shown.start()
+    assert not shown.phone.running
+    shown.tray.open_phone.emit()
+    shown.phone._wanted_port = 0
+    shown._phone.switch.click()
+    assert shown.phone.running and shown.config.phone
+    shown.apply_config(replace(shown.config, walk=False))
+    assert shown.config.phone
+    shown.stop()
+    assert not shown.phone.running
+
+
+def test_phone_hears_about_claude_even_during_a_game(linked):
+    feed(linked, time.time(), fullscreen=True)
+    from_claude(linked, ClaudeEvent.REPORTED)
+    assert [n.kind for n in linked.phone._news] == ["claudedone"]
+    linked.set_muted(True)
+    from_claude(linked, ClaudeEvent.WAITING)
+    assert len(linked.phone._news) == 1
+
+
+def test_phone_hears_about_overheating(shown):
+    feed(shown, seconds=90, gpu_temp=95.0)
+    assert [n.kind for n in shown.phone._news] == ["hot"]
+
+
+def test_phone_status_follows_the_settings(linked):
+    feed(linked, time.time())
+    from_claude(linked, ClaudeEvent.STARTED)
+    linked._remember_tokens(object())
+    status = linked._phone_status()
+    assert status["claude"]["state"] == "working" and status["pc"]["ram"] == 40.0
+    linked.config = replace(linked.config, claude=False)
+    assert "claude" not in linked._phone_status()
+
+
+def test_the_look_of_the_panel_is_remembered(shown):
+    shown.open_panel()
+    shown.panel.look_changed.emit(7, 2)
+    assert (shown.config.panel_look, shown.panel.look.title) == (7, "Desk")
+    assert shown.panel.isVisible()
+    shown._apply_dialog(replace(Config(), ram_full=80))
+    assert (shown.config.panel_look, shown.config.panel_layout, shown.config.ram_full) == (7, 2, 80)

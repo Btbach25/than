@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TypeVar
 
 from than.core.types import Snapshot
+from than.core.week import Row
 
 log = logging.getLogger(__name__)
 T = TypeVar("T")
@@ -45,10 +46,23 @@ PRAGMA user_version = {SCHEMA_VERSION};
 COMMIT;
 """
 
-_COLUMNS = tuple(f.name for f in fields(Snapshot) if f.name != "heat")  # heat has no use later on
+_COLUMNS = tuple(f.name for f in fields(Snapshot))
+# Added later. Older versions name their columns, so they can still use a file that has these.
+_NEW_COLUMNS = {"heat": "INTEGER", "screens": "INTEGER"}
 _BOOL_COLUMNS = frozenset({"plugged", "net_ok", "fullscreen"})  # SQLite returns 0/1
 _INSERT = f"INSERT INTO samples ({', '.join(_COLUMNS)}) VALUES ({', '.join('?' * len(_COLUMNS))})"
 _SELECT = f"SELECT {', '.join(_COLUMNS)} FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts"
+
+
+_LOCAL_DAY = "date(?, 'unixepoch', 'localtime')"
+_WEEK = "SELECT ts, gpu_temp, heat, ram_percent FROM samples WHERE ts >= ? ORDER BY ts"
+_ADD_APP = f"""
+INSERT INTO apps (day, name, minutes) VALUES ({_LOCAL_DAY}, ?, ?)
+ON CONFLICT (day, name) DO UPDATE SET minutes = minutes + excluded.minutes
+"""
+_APPS = f"""
+SELECT name, sum(minutes) FROM apps WHERE day >= {_LOCAL_DAY} GROUP BY name
+"""
 
 
 class _UnknownSchemaError(Exception):
@@ -71,9 +85,22 @@ class Store:
         rows = self._run(lambda db: db.execute(_SELECT, (now - seconds, now)).fetchall(), [])
         return [_to_snapshot(row) for row in rows]
 
+    def week_rows(self, since: float) -> list[Row]:
+        """Only what the weekly report needs, because a week has around 200,000 samples."""
+        return self._run(lambda db: db.execute(_WEEK, (since,)).fetchall(), [])
+
+    def add_heaviest(self, name: str, minutes: float, now: float) -> None:
+        """Note which app used the most RAM. One row per app and day."""
+        self._run(lambda db: db.execute(_ADD_APP, (now, name, minutes)), None)
+
+    def heaviest_apps(self, since: float) -> dict[str, float]:
+        """Minutes each app was the heaviest."""
+        return dict(self._run(lambda db: db.execute(_APPS, (since,)).fetchall(), []))
+
     def prune(self, keep_days: int, now: float) -> int:
         """Delete samples older than keep_days and return how many went."""
         limit = now - keep_days * _DAY_S
+        self._run(lambda db: db.execute(f"DELETE FROM apps WHERE day < {_LOCAL_DAY}", (limit,)), None)
         return self._run(lambda db: db.execute("DELETE FROM samples WHERE ts < ?", (limit,)).rowcount, 0)
 
     def close(self) -> None:
@@ -126,10 +153,22 @@ def _connect(path: Path) -> sqlite3.Connection:
         db.execute("PRAGMA synchronous = NORMAL")  # safe enough with WAL, without an fsync per write
         if version == 0:
             db.executescript(_SCHEMA)
+        _add_missing(db)
     except BaseException:
         db.close()  # Windows won't rename an open file
         raise
     return db
+
+
+def _add_missing(db: sqlite3.Connection) -> None:
+    present = {row[1] for row in db.execute("PRAGMA table_info(samples)")}
+    for name, kind in _NEW_COLUMNS.items():
+        if name not in present:
+            db.execute(f"ALTER TABLE samples ADD COLUMN {name} {kind}")
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS apps"
+        " (day TEXT NOT NULL, name TEXT NOT NULL, minutes REAL NOT NULL, PRIMARY KEY (day, name))"
+    )
 
 
 def _is_corrupt(exc: Exception) -> bool:

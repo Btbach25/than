@@ -94,7 +94,8 @@ def test_the_scan_catches_every_import_style():
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.relative_to(PACKAGE).as_posix())
 def test_no_network_hooks_or_screenshots(path):
     tree = parse(path)
-    assert not matches(imports(tree), NETWORK | INPUT_HOOKS | SCREENSHOT)
+    allowed = {"PySide6.QtNetwork", "urllib"} if path.parent.name == "phone" else set()
+    assert not matches(imports(tree), (NETWORK - allowed) | INPUT_HOOKS | SCREENSHOT)
     assert not words(tree) & WIN32_FORBIDDEN
 
 
@@ -115,3 +116,12 @@ def test_only_three_modules_run_programs():
     assert users == {"monitor/session.py", "claude/connect.py", "claude/usage.py"}
     for path in FILES:
         assert not words(parse(path)) & OS_RUNS_PROGRAMS, path
+
+
+def test_the_phone_link_only_listens():
+    """It may open a port for the paired phone, but never connects anywhere by itself."""
+    calls_out = {"connectToHost", "connectToHostEncrypted", "QNetworkAccessManager", "urlopen"}
+    for path in (PACKAGE / "phone").glob("*.py"):
+        assert not words(parse(path)) & calls_out
+    users = {p.parent.name for p in FILES if "PySide6.QtNetwork" in imports(parse(p))}
+    assert users == {"phone"}

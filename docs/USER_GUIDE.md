@@ -46,6 +46,37 @@ This is a trial version for macOS 14 or newer.
 - Data is kept in `~/Library/Application Support/Than`.
 - On a MacBook with a notch, a full-screen app may not be noticed, so Than doesn't fade there.
 
+## On an Android phone
+
+Needs Android 9 or newer. The app works on its own, and shows your PC and Claude once paired.
+
+**Install:** download `than.apk` to the phone and open it. Android asks once to allow installing from your browser or file app. Samsung's **Auto Blocker** (Settings, Security and privacy) refuses such files while it is on. With a cable and USB debugging, `adb install than.apk` works too. A test build may refuse to install over another one: uninstall the old one first.
+
+**Pair:** turn sharing on under [Phone](#phone) on the PC, then tap **Pair with a PC** and scan the code. Without Google Play services, scan it with the camera app or paste the link.
+
+**Widgets:** tap **Add the widget to the home screen**, or hold an empty spot on the home screen and choose Widgets, Than. The small one shows Than, battery and temperature. The wide one adds memory, storage, the PC and Claude.
+
+There are ten looks: Meadow, Handheld, Arena, Night city, Inventory, Sea, Desk, Forge, Spaceship and Dark glass. Choose one for all widgets in the app, or **tap Than on a widget** for the next one on that widget only. Scroll the numbers to see more, or use the Phone, PC and Claude buttons on Handheld and Night city. Tap anywhere else to open the app.
+
+Than's mood follows the phone:
+
+| It shows | When |
+|---|---|
+| Overheating | The battery reaches 45 °C, or Android reports severe heat |
+| Battery is low | 15% or less, not plugged in |
+| Getting warm | 40 °C |
+| Memory or storage is full | Android runs out of memory, or less than 5% storage is free |
+| Claude is working, Claude needs you | The PC says so |
+| Charging, sleeping | Plugged in, or between 23:00 and 6:00 |
+
+Widgets refresh every 15 minutes, the most Android allows, and right away while **Tell me about Claude** is on. Old PC numbers carry their time.
+
+**Tell me about Claude:** a notification when Claude is done or needs you. While Claude works, Android 16 can show it as a live update in the status bar. On Samsung phones that depends on the One UI version. The app keeps one connection to the PC open for this, which costs some battery. If news comes late, set Than's battery use to **Unrestricted** (Settings, Apps, Than, Battery).
+
+**Let Than out over other apps:** Android asks you to allow Than to appear on top. If that switch is greyed out, open Settings, Apps, Than, the three dots, and choose **Allow restricted settings** first. At the bottom Than walks, rests, does tricks and hunts. Now and then it takes off, and then mostly hovers in one place with tricks of its own. Up there it hunts ducks, dragonflies and bats, or sleeps hanging from the top edge. Tap to pet it, hold it to open the app, or drag it: let go near the bottom and it lands, let go higher up and it flies. It covers what is under it, so drag it away, or choose **Put away** in its notification. With **Stay there** in the notification, or **Stay in one place** in the app, it stays where you put it, on the floor or in the air, and only does tricks on the spot. It hides in landscape.
+
+After a restart, whatever you turned on starts again by itself.
+
 ## Everyday use
 
 | Do this | To get this |
@@ -56,7 +87,7 @@ This is a trial version for macOS 14 or newer.
 | Scroll on it, or drag with the right button | Turn it around; tricks still play at their proper angle, and it faces you again after a few seconds |
 | Right-click, or right-click the tray icon | Open the menu |
 
-The menu has **Hide Than**, **PC stats**, **Settings**, **Crash log**, **Stay in place**, **Do not disturb** and **Quit**.
+The menu has **Hide Than**, **PC stats**, **Settings**, **Phone**, **Weekly report**, **Crash log**, **Feed Than**, **Collection**, **Add an expense**, **Expenses**, **Stay in place**, **Do not disturb** and **Quit**.
 
 When the PC is fine, Than looks at you, wags its tail and blinks. Every 18 to 40 seconds it does one of its 42 tricks, takes a stroll, or hunts a chicken, a rabbit or a crab.
 
@@ -93,6 +124,16 @@ Double-click Than to open it, and click anywhere else to close it. It has three 
 
 GPU readings need an NVIDIA card. On battery they pause so the card can sleep.
 
+![Six of the panel's looks, in its three layouts](images/panel.png)
+
+**Looks:** press **Look** to choose one of ten pixel scenes or the plain one, and how it's laid out:
+
+- **Scene on top:** Than stands in a strip above the numbers.
+- **Full scene:** the scene fills the window and Than stands at the bottom.
+- **Wide, like the widget:** a big Than on the left, the numbers on the right.
+
+Clicking Than in the panel moves on to the next look. The looks are those of the phone's widgets, but the PC and the phone each keep their own choice.
+
 ## Settings
 
 - **Warnings:** the limits in the table above.
@@ -118,6 +159,52 @@ Under **Settings, Look** you can go back to any form you've unlocked. **Newest**
 
 Every time the PC cuts out or Than crashes, an entry is saved with the time, the last temperature, the peak of the 10 minutes before, RAM and battery. Open it from the menu. Than can say when it happened, not why. A temperature near the limit is a hint about heat, and a normal one points elsewhere, for example to power or a driver.
 
+If there were measurements, the entry also has a chart of the last 10 minutes, and says how many screens were in use and whether that had just changed. The right edge of the chart is the moment the PC cut out.
+
+## Weekly report
+
+Right-click Than and choose **Weekly report** for the last 7 days: hours the PC was on, how often it got too hot, the highest GPU temperature, average RAM, the app that used the most RAM, and how often the PC cut out. Than mentions it once at the start of a new week.
+
+To know the heaviest app, Than notes the name of the app using the most RAM every 5 minutes, except in full-screen apps or while you're away. The names stay on your computer and are deleted with the other measurements.
+
+## Care points and snacks
+
+You earn 1 care point for every hour at a PC without trouble, and 3 for fixing something that lasted over half a minute: cooling it down, freeing RAM or disk space, or plugging in a nearly empty battery. The same trouble pays at most once an hour. Points never go down by themselves.
+
+Spend them under **Feed Than**. Each point also counts as 10 minutes together, so a fed Than grows up sooner. **Collection** shows everything Than can do, and you can replay what you've seen.
+
+## Reminders
+
+Off until you tick them in Settings:
+
+- **Drink water:** after an hour at the PC, or the time you set. Five minutes away starts the count again.
+- **Bedtime:** once a night, from the time you set until three hours later.
+
+Both wait until you leave a full-screen app.
+
+## Expenses
+
+Choose **Add an expense** and type what and how much, then press Enter. On Windows you can also turn on a shortcut, Ctrl+Alt+M, in Settings.
+
+| You type | Saved as |
+|---|---|
+| `coffee 35k` | 35,000 |
+| `rent 3.5tr` or `điện 1tr2` | 3,500,000 and 1,200,000 |
+| `pho 45.000` | 45,000 |
+| `taxi 52k #work` | 52,000 in your own category, work |
+
+Than guesses the category from the words, in English or Vietnamese. **Expenses** shows a month, lets you delete entries and saves everything as CSV. They stay in `expenses.db` on your computer and are never deleted by themselves.
+
+## Phone
+
+Choose **Phone** in the menu, tick **Share with my phone** and scan the code with the Than app for Android. If Windows asks about the firewall, allow private networks. The phone then shows your PC's and Claude's numbers and tells you when Claude is done.
+
+Installing the app and what it can do are described in [On an Android phone](#on-an-android-phone).
+
+- Both must be on the same Wi-Fi. Away from home the phone shows the last numbers and their time.
+- The code is the key. Anyone who scans it can read these numbers on your network, so don't share a picture of it. **Unpair all phones** makes a new one.
+- The phone gets numbers, moods and Than's own lines. It never gets app names, files, chats or expenses.
+
 ## Claude Code
 
 Tick **Link with Claude** in Settings and open a new Claude Code session.
@@ -140,6 +227,9 @@ Everything is in `%LOCALAPPDATA%\Than`:
 | `config.json` | Settings |
 | `growth.json` | Hours together and level |
 | `history.db` | Measurements of the last 30 days |
+| `care.json` | Care points and the collection |
+| `expenses.db` | Your expenses |
+| `phone.json` | The key shared with your phone |
 | `incidents.jsonl` | The latest 200 crashes |
 | `session.json` | The heartbeat used to notice sudden shutdowns |
 | `than.log` | Errors, for bug reports |
