@@ -295,6 +295,9 @@ The **Checked by** column names a test function in `tests/`, or says "Manual". `
 | AN-20 | A Samsung phone | Install, pair, lock the phone, let Claude finish | The news arrives while locked | Manual |
 | AN-21 | Smooth changes | Start an animation that isn't loaded | The screen never waits for it | `changingAnimationsNeverHoldsUpTheScreen` |
 | AN-22 | Stay in one place | Turn it on while Than flies | It hovers there and does tricks, until turned off | `staysInOnePlace` |
+| AN-23 | Lock screen widget | Both sizes, paired, alone and with old numbers | White on nothing, with words for TalkBack | `theLockScreenWidgetIsWhiteInBothSizes` |
+| AN-24 | Only for Samsung | Look at what the phone may offer | Only the category of Samsung's lock screen | `onlySamsungsLockScreenIsOfferedTheLockWidget` |
+| AN-25 | On a real Samsung | On One UI 8 and on 9: hold the lock screen, tap the widgets, add both sizes, change the clock's colour | Than is listed, fits, and changes colour too | Manual |
 
 ## Claude Code
 

@@ -58,6 +58,8 @@ Needs Android 9 or newer. The app works on its own, and shows your PC and Claude
 
 There are ten looks: Meadow, Handheld, Arena, Night city, Inventory, Sea, Desk, Forge, Spaceship and Dark glass. Choose one for all widgets in the app, or **tap Than on a widget** for the next one on that widget only. Scroll the numbers to see more, or use the Phone, PC and Claude buttons on Handheld and Night city. Tap anywhere else to open the app.
 
+**On a Samsung lock screen:** hold the lock screen, tap the row of widgets under the clock and choose Than. The one-cell size shows Than and Claude's 5-hour limit, the two-cell size adds what Than is up to and the week. Without a PC it shows battery and memory. It takes the colour of the clock. Samsung has no official way for other apps to do this, so it depends on the One UI version. If Than isn't in the list, restart the phone once. If it still isn't there, Samsung's free **Good Lock** app can do it: install its **LockStar** module, hold the lock screen, and tap **LockStar**, **App Widgets**. That way the home screen widgets work there as well. Anyone who picks up the phone can read it.
+
 Than's mood follows the phone:
 
 | It shows | When |

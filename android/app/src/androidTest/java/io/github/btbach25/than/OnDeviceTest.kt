@@ -1,10 +1,16 @@
 package io.github.btbach25.than
 
 import android.app.NotificationManager
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.provider.Settings
+import android.os.Debug
+import android.widget.FrameLayout
+import android.widget.RemoteViews
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.btbach25.than.core.Mood
@@ -17,7 +23,14 @@ import io.github.btbach25.than.ui.SpriteView
 import io.github.btbach25.than.ui.Sprites
 import io.github.btbach25.than.widget.Board
 import io.github.btbach25.than.widget.Design
+import io.github.btbach25.than.widget.LockPainter
+import io.github.btbach25.than.widget.LockTinyWidget
+import io.github.btbach25.than.widget.LockWideWidget
+import io.github.btbach25.than.widget.MediumWidget
 import io.github.btbach25.than.widget.Painter
+import io.github.btbach25.than.widget.SmallWidget
+import io.github.btbach25.than.widget.Widgets
+import java.io.File
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,7 +40,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
+import org.xmlpull.v1.XmlPullParser
 
 /** On a phone or emulator, against tools/phone_demo.py on the computer. See tools/android_check.sh. */
 @RunWith(AndroidJUnit4::class)
@@ -133,9 +146,10 @@ class OnDeviceTest {
         for (name in listOf("air_guitar", "air_idle", "snowman", "air_held", "cruise", "fishing")) {
             var took = 0L
             main.runOnMainSync {
-                val began = SystemClock.elapsedRealtimeNanos()
+                // Its own work only: a busy emulator may pause it at any moment.
+                val began = Debug.threadCpuTimeNanos()
                 view.show(name, 3)
-                took = (SystemClock.elapsedRealtimeNanos() - began) / 1_000_000
+                took = (Debug.threadCpuTimeNanos() - began) / 1_000_000
             }
             assertTrue("$name took $took ms", took < 8)
             waitFor(name) { view.ready && view.shown == name }
@@ -166,6 +180,55 @@ class OnDeviceTest {
             Painter(context, design, board(PhoneStats(), Status(JSONObject())), 600f, 500f).still()
         }
     }
+
+    /** Samsung colours it itself, so anything but white would come out wrong. */
+    @Test
+    fun theLockScreenWidgetIsWhiteInBothSizes() {
+        val fine = PhoneStats(battery = 82, batteryTemp = 31.0, ramUsed = 71, diskFree = 40)
+        val boards = listOf(board(fine, busy()), board(fine, null), board(fine, busy(now() - 9000)), board(PhoneStats(), Status(JSONObject())))
+        boards.forEachIndexed { i, board ->
+            for ((w, h) in listOf(68f to 62f, 150f to 62f, 180f to 84f, 45f to 45f)) {
+                val picture = LockPainter(context, board, w, h).picture()
+                save("lock-$i-${w.toInt()}", picture)
+                val pixels = IntArray(picture.width * picture.height)
+                picture.getPixels(pixels, 0, picture.width, 0, 0, picture.width, picture.height)
+                assertTrue(pixels.all { it ushr 24 == 0 || it and 0xFFFFFF == 0xFFFFFF })
+                assertTrue("$i at $w", pixels.count { it ushr 24 > 200 } > 100)
+            }
+        }
+        assertEquals("Claude is working, 5 hours 35%, Week 39%", LockPainter(context, boards[0], 150f, 62f).words)
+        assertEquals("Battery 82%, RAM 71%", LockPainter(context, boards[1], 150f, 62f).words.substringAfter(", "))
+    }
+
+    /** The home screens of other phones must not offer it, where white on white can't be read. */
+    @Test
+    fun onlySamsungsLockScreenIsOfferedTheLockWidget() {
+        val offered = AppWidgetManager.getInstance(context).installedProviders.map { it.provider }.filter { it.packageName == context.packageName }
+        assertEquals(setOf(SmallWidget::class.java.name, MediumWidget::class.java.name), offered.map { it.className }.toSet())
+
+        // One UI 9 calls two cells "small" (2), One UI 8 "medium" (8). Each only lists its own.
+        val sizes = mapOf(LockTinyWidget::class.java to 1, LockWideWidget::class.java to (2 or 8))
+        for ((kind, size) in sizes) {
+            val lock = context.packageManager.getReceiverInfo(ComponentName(context, kind), PackageManager.GET_META_DATA)
+            val about = attributes(lock.metaData.getInt(AppWidgetManager.META_DATA_APPWIDGET_PROVIDER))
+            val samsung = attributes(lock.metaData.getInt("samsung.appwidget.monotone.info"))
+            assertEquals(0x2000, about.getAttributeIntValue("http://schemas.android.com/apk/res/android", "widgetCategory", 0))
+            for (xml in listOf(about, samsung)) {
+                assertEquals(size, xml.getAttributeIntValue("http://schemas.android.com/apk/res-auto", "widgetSize", 0))
+                assertEquals(6, xml.getAttributeIntValue("http://schemas.android.com/apk/res-auto", "targetHost", 0))
+            }
+        }
+
+        val views = Widgets.lockViews(context, LockPainter(context, board(PhoneStats(battery = 50), null), 150f, 62f))
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            assertNotNull(views.apply(context, FrameLayout(context)))
+            for (layout in listOf(R.layout.preview_lock, R.layout.preview_lock_tiny)) {
+                assertNotNull(RemoteViews(context.packageName, layout).apply(context, FrameLayout(context)))
+            }
+        }
+    }
+
+    private fun attributes(file: Int) = context.resources.getXml(file).apply { while (next() != XmlPullParser.START_TAG) Unit }
 
     /** The home screen refuses widgets with too many pictures: one and a half screens' worth. */
     @Test

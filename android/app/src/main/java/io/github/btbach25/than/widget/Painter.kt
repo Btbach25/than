@@ -84,19 +84,6 @@ class Painter(
         return Flipbook(area, frames)
     }
 
-    private fun filled(picture: Bitmap): Rect {
-        val pixels = IntArray(picture.width * picture.height)
-        picture.getPixels(pixels, 0, picture.width, 0, 0, picture.width, picture.height)
-        val used = Rect(picture.width, picture.height, 0, 0)
-        pixels.forEachIndexed { i, color ->
-            if (Color.alpha(color) == 0) return@forEachIndexed
-            val x = i % picture.width
-            val y = i / picture.width
-            used.set(min(used.left, x), min(used.top, y), max(used.right, x + 1), max(used.bottom, y + 1))
-        }
-        return used
-    }
-
     private fun tinted(picture: Bitmap): Bitmap {
         val pixels = IntArray(picture.width * picture.height)
         picture.getPixels(pixels, 0, picture.width, 0, 0, picture.width, picture.height)
@@ -138,4 +125,18 @@ class Painter(
         private const val CHIP = 30f
         private const val STAGE_1_H = 112f
     }
+}
+
+/** The smallest box around the pixels that [counts]. Empty if there are none. */
+internal fun filled(picture: Bitmap, counts: (Int) -> Boolean = { Color.alpha(it) != 0 }): Rect {
+    val pixels = IntArray(picture.width * picture.height)
+    picture.getPixels(pixels, 0, picture.width, 0, 0, picture.width, picture.height)
+    val used = Rect(picture.width, picture.height, 0, 0)
+    pixels.forEachIndexed { i, color ->
+        if (!counts(color)) return@forEachIndexed
+        val x = i % picture.width
+        val y = i / picture.width
+        used.set(min(used.left, x), min(used.top, y), max(used.right, x + 1), max(used.bottom, y + 1))
+    }
+    return used
 }
