@@ -1,10 +1,13 @@
 package io.github.btbach25.than
 
 import android.app.NotificationManager
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.provider.Settings
+import android.widget.FrameLayout
+import android.widget.RemoteViews
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.btbach25.than.core.Mood
@@ -17,7 +20,11 @@ import io.github.btbach25.than.ui.SpriteView
 import io.github.btbach25.than.ui.Sprites
 import io.github.btbach25.than.widget.Board
 import io.github.btbach25.than.widget.Design
+import io.github.btbach25.than.widget.LockPainter
+import io.github.btbach25.than.widget.LockWidget
 import io.github.btbach25.than.widget.Painter
+import io.github.btbach25.than.widget.Widgets
+import java.io.File
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,7 +34,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /** On a phone or emulator, against tools/phone_demo.py on the computer. See tools/android_check.sh. */
 @RunWith(AndroidJUnit4::class)
@@ -164,6 +170,40 @@ class OnDeviceTest {
             save("$name-c", Painter(context, design, board(fine.copy(batteryTemp = 46.0), busy()), 340f, 130f, tab = 1).still())
             save("$name-d", Painter(context, design, board(fine, busy(now() - 9000), hour = 23), 150f, 160f).still())
             Painter(context, design, board(PhoneStats(), Status(JSONObject())), 600f, 500f).still()
+        }
+    }
+
+    /** Samsung colours it itself, so anything but white would come out wrong. */
+    @Test
+    fun theLockScreenWidgetIsWhiteInBothSizes() {
+        val fine = PhoneStats(battery = 82, batteryTemp = 31.0, ramUsed = 71, diskFree = 40)
+        val boards = listOf(board(fine, busy()), board(fine, null), board(fine, busy(now() - 9000)), board(PhoneStats(), Status(JSONObject())))
+        boards.forEachIndexed { i, board ->
+            for ((w, h) in listOf(68f to 62f, 150f to 62f, 180f to 84f, 45f to 45f)) {
+                val picture = LockPainter(context, board, w, h).picture()
+                save("lock-$i-${w.toInt()}", picture)
+                val pixels = IntArray(picture.width * picture.height)
+                picture.getPixels(pixels, 0, picture.width, 0, 0, picture.width, picture.height)
+                assertTrue(pixels.all { it ushr 24 == 0 || it and 0xFFFFFF == 0xFFFFFF })
+                assertTrue("$i at $w", pixels.count { it ushr 24 > 200 } > 100)
+            }
+        }
+        assertEquals("Claude is working, 5 hours 35%, Week 39%", LockPainter(context, boards[0], 150f, 62f).words)
+        assertEquals("Battery 82%, RAM 71%", LockPainter(context, boards[1], 150f, 62f).words.substringAfter(", "))
+    }
+
+    /** The home screens of other phones must not offer it, where white on white can't be read. */
+    @Test
+    fun onlySamsungsLockScreenIsOfferedTheLockWidget() {
+        val offered = AppWidgetManager.getInstance(context).installedProviders.filter { it.provider.packageName == context.packageName }
+        val lock = offered.single { it.provider.className == LockWidget::class.java.name }
+        assertEquals(0x2000, lock.widgetCategory)
+        val views = Widgets.lockViews(context, LockPainter(context, board(PhoneStats(battery = 50), null), 150f, 62f))
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            assertNotNull(views.apply(context, FrameLayout(context)))
+            for (layout in listOf(R.layout.preview_lock, R.layout.preview_lock_tiny)) {
+                assertNotNull(RemoteViews(context.packageName, layout).apply(context, FrameLayout(context)))
+            }
         }
     }
 

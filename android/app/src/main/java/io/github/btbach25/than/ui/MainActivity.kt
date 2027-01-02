@@ -163,6 +163,11 @@ class MainActivity : Activity() {
                 })
                 addView(blocks.button("Add the widget to the home screen") { addWidget() })
             })
+            if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+                addView(blocks.card("On the lock screen").apply {
+                    addView(blocks.note("Hold the lock screen, tap the row of widgets under the clock, and choose Than. There is a one-cell and a two-cell size. This needs a recent One UI: if Than isn't in the list, yours doesn't take widgets from other apps yet."))
+                })
+            }
         }
         return ScrollView(this).apply {
             isFillViewport = true

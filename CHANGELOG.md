@@ -7,6 +7,7 @@
 - Care points for a healthy PC, snacks to spend them on, and a collection of everything Than can do.
 - Smoother motion: twice the frames, and Than now moves into and out of everything it does.
 - An Android app: home screen widgets in ten looks, news when Claude is done, and a Than that walks and flies over your other apps. It gets its numbers from your PC, encrypted and only on your own network.
+- Than on the Samsung lock screen, in one or two cells, where One UI allows widgets from other apps.
 - The stats panel comes in ten pixel looks and three layouts. Press **Look** in it, or click Than there. The plain one is still on the list.
 - Optional reminders to drink water and go to bed.
 - Expenses in one line, such as `coffee 35k`, with a monthly overview and CSV.

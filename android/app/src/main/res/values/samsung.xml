@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    What One UI reads to offer a widget for its lock screen. Samsung doesn't document these. They are named and
+    numbered as in its own widgets on One UI 9, as others found out.
+    widgetSize: 1 is one cell, 2 is two cells side by side, and 3 is both. The row is one cell high.
+    widgetStyle: 2 is one colour, which the lock screen chooses. targetHost: 6 is the lock screen.
+-->
+<resources>
+    <attr name="targetHost" format="integer" />
+    <attr name="widgetSize" format="integer" />
+    <attr name="widgetStyle" format="integer" />
+    <attr name="initialLayoutTiny" format="reference" />
+    <attr name="initialLayoutSmall" format="reference" />
+    <attr name="previewLayoutTiny" format="reference" />
+    <attr name="previewLayoutSmall" format="reference" />
+</resources>

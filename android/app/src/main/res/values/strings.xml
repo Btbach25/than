@@ -5,5 +5,7 @@
     <string name="widget_medium">Than and your numbers</string>
     <string name="widget_small_about">Than and your battery</string>
     <string name="widget_medium_about">Phone, PC and Claude at a glance</string>
+    <string name="widget_lock">Than</string>
+    <string name="widget_lock_about">Than and Claude\'s limits, or your battery</string>
     <string name="next_design">Than. Tap for the next look</string>
 </resources>

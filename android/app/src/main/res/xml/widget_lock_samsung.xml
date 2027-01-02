@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No allowMultipleSizes: with it One UI offers only one of the two sizes. -->
+<samsung-appwidget-info xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:initialLayoutSmall="@layout/widget_lock"
+    app:initialLayoutTiny="@layout/widget_lock"
+    app:previewLayoutSmall="@layout/preview_lock"
+    app:previewLayoutTiny="@layout/preview_lock_tiny"
+    app:targetHost="6"
+    app:widgetSize="3" />

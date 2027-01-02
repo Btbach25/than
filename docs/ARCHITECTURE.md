@@ -124,6 +124,7 @@ Off by default, and the only part that opens a port (47821, or a free one). `tha
 | `ui` | The screen and the small window Than lives in over other apps |
 | `widget` | `Board` holds the numbers, each `Design` draws one look, and `Painter` turns both into the pictures a widget shows |
 | `PetService` | Runs only while walking or news is turned on |
+| `widget/LockPainter` | The white widget for Samsung's lock screen. What One UI needs to list it is in `res/values/samsung.xml` |
 | `RefreshJob` | Refreshes the widgets every 15 minutes |
 
 Than on the ground comes straight from `than/assets/sprites` at build time. The flying animations are only for the phone and live in `assets/air`. `tools/build_sprites.py` makes both: an animation either gets beating wings and dangling legs, or a cloud if it needs a floor.

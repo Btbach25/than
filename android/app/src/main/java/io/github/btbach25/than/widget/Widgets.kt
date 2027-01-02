@@ -28,6 +28,9 @@ class SmallWidget : ThanWidget()
 
 class MediumWidget : ThanWidget()
 
+/** For Samsung's lock screen only. Other phones don't know its category and never offer it. */
+class LockWidget : ThanWidget()
+
 abstract class ThanWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         refresh(context)
@@ -63,6 +66,8 @@ abstract class ThanWidget : AppWidgetProvider() {
 }
 
 object Widgets {
+    private const val LOCK_W = 150f
+    private const val LOCK_H = 62f
     private val FRAMES = intArrayOf(R.id.than_0, R.id.than_1, R.id.than_2, R.id.than_3)
     private val TABS = listOf(R.id.tab_0 to R.id.tab_0_box, R.id.tab_1 to R.id.tab_1_box, R.id.tab_2 to R.id.tab_2_box)
 
@@ -83,8 +88,10 @@ object Widgets {
     private fun draw(context: Context) {
         val manager = AppWidgetManager.getInstance(context) ?: return
         val widgets = ids(context, manager)
-        if (widgets.isEmpty()) return
+        val locks = manager.getAppWidgetIds(ComponentName(context, LockWidget::class.java))
+        if (widgets.isEmpty() && locks.isEmpty()) return
         val board = board(context)
+        for (id in locks) manager.updateAppWidget(id, lockViews(context, lockPainter(context, id, board)))
         for ((id, kind) in widgets) {
             manager.updateAppWidget(id, views(context, painter(context, id, board), id, kind))
             @Suppress("DEPRECATION") // its successor needs Android 12
@@ -99,12 +106,30 @@ object Widgets {
         }
     }
 
-    fun painter(context: Context, id: Int, board: Board): Painter {
-        val memory = Memory(context)
+    /** The space for a widget in dp, as the phone is held now. 0 when nobody said. */
+    private fun size(context: Context, id: Int): Pair<Int, Int> {
         val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
         val upright = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
         val w = options.getInt(if (upright) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
         val h = options.getInt(if (upright) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+        return w to h
+    }
+
+    private fun lockPainter(context: Context, id: Int, board: Board): LockPainter {
+        val (w, h) = size(context, id)
+        return LockPainter(context, board, if (w > 0) w.coerceIn(40, 400).toFloat() else LOCK_W, if (h > 0) h.coerceIn(40, 200).toFloat() else LOCK_H)
+    }
+
+    fun lockViews(context: Context, painter: LockPainter) = RemoteViews(context.packageName, R.layout.widget_lock).apply {
+        setImageViewBitmap(R.id.lock, painter.picture())
+        setContentDescription(R.id.lock, painter.words)
+        val open = Intent(context, MainActivity::class.java)
+        setOnClickPendingIntent(R.id.lock, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
+    }
+
+    fun painter(context: Context, id: Int, board: Board): Painter {
+        val memory = Memory(context)
+        val (w, h) = size(context, id)
         val small = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider?.className == SmallWidget::class.java.name
         return Painter(
             context, Design.ALL[memory.design(id)], board,

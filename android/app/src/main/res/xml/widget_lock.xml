@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0x2000 is Samsung's own category for its lock screen. Other phones don't know it. See values/samsung.xml -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:description="@string/widget_lock_about"
+    android:initialLayout="@layout/widget_lock"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:previewImage="@drawable/preview_lock"
+    android:previewLayout="@layout/preview_lock"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="0x2000"
+    app:previewLayoutSmall="@layout/preview_lock"
+    app:previewLayoutTiny="@layout/preview_lock_tiny"
+    app:targetHost="6"
+    app:widgetSize="3"
+    app:widgetStyle="2"
+    tools:targetApi="31" />
